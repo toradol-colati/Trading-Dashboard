@@ -3,7 +3,7 @@ import asyncio
 import os
 import time
 import redis.asyncio as redis
-from binance.websocket.spot.websocket_client import SpotWebsocketClient
+from binance.websocket.spot.websocket_stream import SpotWebsocketStreamClient
 import structlog
 
 logger = structlog.get_logger()
@@ -12,17 +12,24 @@ class BinanceWS:
     def __init__(self, symbols: list):
         self.symbols = [s.lower() for s in symbols]
         self.redis = redis.from_url(os.getenv("REDIS_URL", "redis://redis:6379"))
-        self.client = SpotWebsocketClient(on_message=self.on_message)
+        # Client and loop are created in start(): the client connects as soon as it is built,
+        # and its callbacks run on a separate thread that needs the main event loop.
+        self.client = None
+        self.loop = None
 
     def on_message(self, _, message):
         try:
-            data = json.loads(message)
-            event = data.get("e")
-            
-            if event == "aggTrade":
-                asyncio.run_coroutine_threadsafe(self.process_trade(data), asyncio.get_event_loop())
-            elif "depth20" in data.get("stream", ""):
-                asyncio.run_coroutine_threadsafe(self.process_depth(data['data'], data['stream'].split('@')[0]), asyncio.get_event_loop())
+            msg = json.loads(message)
+            # Combined streams wrap each event as {"stream": "<symbol>@<type>", "data": {...}}
+            stream = msg.get("stream", "")
+            data = msg.get("data")
+            if not stream or data is None:
+                return  # subscription acks and other control messages
+
+            if "@aggTrade" in stream:
+                asyncio.run_coroutine_threadsafe(self.process_trade(data), self.loop)
+            elif "@depth" in stream:
+                asyncio.run_coroutine_threadsafe(self.process_depth(data, stream.split('@')[0]), self.loop)
         except Exception as e:
             logger.error("binance_ws_msg_error", error=str(e))
 
@@ -49,6 +56,8 @@ class BinanceWS:
 
     async def start(self):
         logger.info("binance_ws_starting", symbols=self.symbols)
+        self.loop = asyncio.get_running_loop()
+        self.client = SpotWebsocketStreamClient(on_message=self.on_message, is_combined=True)
         for s in self.symbols:
             self.client.agg_trade(symbol=s)
             self.client.partial_book_depth(symbol=s, level=20, speed=100)
