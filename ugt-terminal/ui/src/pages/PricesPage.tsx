@@ -63,12 +63,12 @@ export const PricesPage = ({ isWidget }: { isWidget?: boolean }) => {
   const volume = ticks.length > 0 ? (ticks[ticks.length - 1]?.volume || 0) : 0;
 
   return (
-    <div className={clsx("flex flex-col h-full bg-black/40 font-mono", isWidget ? "p-2" : "p-6")}>
-      <div className="grid grid-cols-12 gap-6 h-full overflow-hidden">
+    <div className={clsx("flex flex-col h-full bg-black/40 font-mono", isWidget ? "p-2" : "p-6 max-md:p-3")}>
+      <div className="grid grid-cols-12 gap-6 h-full overflow-hidden max-md:overflow-y-auto">
         {/* Chart and Main Display */}
         <div className={clsx("flex flex-col gap-6", isWidget ? "col-span-12" : "col-span-12 lg:col-span-9")}>
           <header className="flex justify-between items-end border-b border-white/5 pb-4">
-            <div className="flex gap-6 items-baseline">
+            <div className="flex gap-6 items-baseline max-md:flex-wrap max-md:gap-3 max-md:min-w-0">
               <div className="relative group">
                 <select 
                   value={selectedSymbol} 
@@ -82,8 +82,8 @@ export const PricesPage = ({ isWidget }: { isWidget?: boolean }) => {
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-neoGreen/50 text-[10px]">▼</div>
               </div>
               <div className="flex flex-col">
-                <div className="flex items-baseline gap-3">
-                  <span className="text-4xl font-bold tracking-tighter text-white">€{latestPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <div className="flex items-baseline gap-3 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1">
+                  <span className="text-4xl max-md:text-3xl font-bold tracking-tighter text-white">€{latestPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                   <span className={`text-sm font-bold ${change >= 0 ? 'text-neoGreen' : 'text-[#ff3e3e]'}`}>
                     {change >= 0 ? '▲' : '▼'} {Math.abs(change).toFixed(2)} ({((change / (prevPrice || 1)) * 100).toFixed(2)}%)
                   </span>
@@ -132,10 +132,10 @@ export const PricesPage = ({ isWidget }: { isWidget?: boolean }) => {
 
         {/* Sidebars: Book and Ticks */}
         {!isWidget && (
-          <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 overflow-hidden border-l border-white/5 pl-6">
-             <div className="flex flex-col h-1/2 overflow-hidden">
+          <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 overflow-hidden border-l border-white/5 pl-6 max-md:border-l-0 max-md:pl-0 max-md:overflow-visible">
+             <div className="flex flex-col h-1/2 overflow-hidden max-md:h-auto max-md:shrink-0">
                <div className="text-[10px] font-bold text-white/40 mb-3 border-b border-white/5 pb-1">ORDER_BOOK_L2</div>
-               <div className="flex-1 font-mono text-[9px] space-y-0.5 overflow-hidden">
+               <div className="flex-1 max-md:flex-none font-mono text-[9px] space-y-0.5 overflow-hidden">
                   <div className="text-[#ff3e3e]/70 space-y-0.5">
                     {[65050, 65040, 65030, 65020, 65010].map((p, i) => (
                       <div key={i} className="flex justify-between items-center px-1 hover:bg-[#ff3e3e05] transition-colors">
@@ -159,7 +159,7 @@ export const PricesPage = ({ isWidget }: { isWidget?: boolean }) => {
                </div>
              </div>
 
-             <div className="flex flex-col h-1/2 overflow-hidden">
+             <div className="flex flex-col h-1/2 overflow-hidden max-md:h-auto max-md:shrink-0">
                 <div className="text-[10px] font-bold text-white/40 mb-3 border-b border-white/5 pb-1">EXECUTION_HISTORY</div>
                 <div className="flex-1 overflow-y-auto space-y-1.5 pr-2 custom-scrollbar">
                    {ticks.slice().reverse().map((t, i) => (

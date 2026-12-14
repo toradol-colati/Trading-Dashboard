@@ -27,16 +27,16 @@ export const PacPage = ({ isWidget }: { isWidget?: boolean }) => {
   }, []);
 
   return (
-    <div className={clsx("h-full overflow-y-auto custom-scrollbar bg-black/20 font-mono flex flex-col", isWidget ? "p-2" : "p-6")}>
+    <div className={clsx("h-full overflow-y-auto custom-scrollbar bg-black/20 font-mono flex flex-col", isWidget ? "p-2" : "p-6 max-md:p-3")}>
       {!isWidget && (
-        <header className="flex justify-between items-center bg-white/[0.03] p-6 border border-white/5 mb-6">
-          <div className="flex items-center gap-6">
+        <header className="flex justify-between items-center bg-white/[0.03] p-6 border border-white/5 mb-6 max-md:flex-col max-md:items-start max-md:gap-4 max-md:p-4">
+          <div className="flex items-center gap-6 max-md:gap-4">
             <div className="p-4 bg-neoGreen/10 border border-neoGreen/30 rounded-sm">
                <CalendarClock className="text-neoGreen animate-pulse" size={28} />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tighter text-white uppercase">SAVINGS_ENGINE_v1.2</h1>
-              <span className="text-[10px] font-bold text-[#606060] uppercase tracking-[0.3em]">AUTOMATED_EXECUTION_ADVISORY</span>
+              <h1 className="text-2xl max-md:text-base max-md:break-all font-bold tracking-tighter text-white uppercase">SAVINGS_ENGINE_v1.2</h1>
+              <span className="text-[10px] font-bold text-[#606060] uppercase tracking-[0.3em] max-md:tracking-[0.12em] max-md:break-all">AUTOMATED_EXECUTION_ADVISORY</span>
             </div>
           </div>
           <button className="px-6 py-2 bg-neoGreen text-black font-bold text-[10px] uppercase tracking-widest hover:bg-white transition-all shadow-[0_0_15px_rgba(0,255,65,0.2)]">
@@ -56,12 +56,12 @@ export const PacPage = ({ isWidget }: { isWidget?: boolean }) => {
                  </div>
                )}
                {plans.map((plan, i) => (
-                 <div key={i} className="bg-white/[0.02] p-5 border border-white/5 flex justify-between items-center group hover:border-neoGreen/30 transition-all">
+                 <div key={i} className="bg-white/[0.02] p-5 max-md:p-4 border border-white/5 flex justify-between items-center max-md:gap-3 group hover:border-neoGreen/30 transition-all">
                     <div className="flex flex-col gap-1">
                        <span className="text-base font-bold text-white group-hover:text-neoGreen transition-colors">{plan.label}</span>
                        <span className="text-[9px] font-bold text-[#444] uppercase tracking-widest leading-none">FREQ: {plan.frequency} | AMT: {plan.contribution_amount} {plan.contribution_currency}</span>
                     </div>
-                    <div className="text-right flex flex-col gap-1 border-l border-white/5 pl-6">
+                    <div className="text-right flex flex-col gap-1 border-l border-white/5 pl-6 max-md:pl-3 max-md:shrink-0">
                        <span className="text-[9px] font-bold text-[#444] uppercase tracking-widest">NEXT_WINDOW</span>
                        <span className="text-xs font-bold text-cyberBlue">{new Date(plan.next_execution_date).toLocaleDateString()}</span>
                     </div>

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { SentimentBadge, TerminalCard } from '../components/Shared';
 import { useStream } from '../hooks/useStream';
+import { isMobileViewport } from '../hooks/useIsMobile';
 
 type NewsArticleCard = {
   id: string;
@@ -446,7 +447,7 @@ function NewsDrawer({
   return (
     <aside
       className={clsx(
-        'absolute inset-y-0 right-0 w-full border-l border-[#1f2530] bg-[linear-gradient(180deg,#0b0f16,#090c12)] shadow-[-28px_0_64px_rgba(0,0,0,0.38)]',
+        'absolute inset-y-0 right-0 w-full max-md:fixed max-md:inset-0 max-md:z-[90] border-l border-[#1f2530] bg-[linear-gradient(180deg,#0b0f16,#090c12)] shadow-[-28px_0_64px_rgba(0,0,0,0.38)]',
         'xl:w-[24rem]',
       )}
     >
@@ -704,6 +705,9 @@ export const NewsPage = ({
 
   useEffect(() => {
     if (selectedArticle || flattenedArticles.length === 0) return;
+    // Su telefono il dettaglio copre tutto lo schermo: se si riaprisse da solo
+    // la lista delle news non sarebbe mai raggiungibile.
+    if (isMobileViewport()) return;
     setSelectedArticle(flattenedArticles[0]);
   }, [flattenedArticles, selectedArticle]);
 
@@ -789,9 +793,9 @@ export const NewsPage = ({
   }
 
   return (
-    <div className="relative h-full overflow-hidden bg-[#080b11] p-6">
+    <div className="relative h-full overflow-hidden max-md:overflow-y-auto bg-[#080b11] p-6 max-md:p-3">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(111,140,255,0.18),transparent_32%),radial-gradient(circle_at_top_right,rgba(20,180,120,0.14),transparent_28%)]" />
-      <div className="relative flex h-full flex-col gap-4">
+      <div className="relative flex h-full max-md:h-auto flex-col gap-4">
         <div className="rounded-2xl border border-[#1d2430] bg-[rgba(8,10,14,0.94)] px-4 py-3 backdrop-blur">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-[#8ea0bf]">
@@ -842,7 +846,7 @@ export const NewsPage = ({
               </button>
             </div>
 
-            <div className="flex min-w-[18rem] flex-1 items-center gap-2 rounded-full border border-[#263040] bg-[#0d121a] px-3 py-2 text-[10px] uppercase tracking-[0.18em] text-[#8ea0bf]">
+            <div className="flex min-w-[18rem] max-md:min-w-0 max-md:basis-full max-md:flex-wrap max-md:rounded-2xl flex-1 items-center gap-2 rounded-full border border-[#263040] bg-[#0d121a] px-3 py-2 text-[10px] uppercase tracking-[0.18em] text-[#8ea0bf]">
               <Sparkles size={11} />
               <span className="text-[#71819f]">Watchlist</span>
               <div className="flex flex-wrap gap-2">
@@ -888,7 +892,7 @@ export const NewsPage = ({
           </div>
 
           {showTickerEditor && (
-            <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#212936] bg-[#0d1117] px-3 py-3">
+            <div className="mt-3 flex items-center gap-3 max-md:flex-wrap rounded-2xl border border-[#212936] bg-[#0d1117] px-3 py-3">
               <input
                 value={watchlistDraft}
                 onChange={(event) => setWatchlistDraft(event.target.value)}
@@ -914,8 +918,8 @@ export const NewsPage = ({
           )}
         </div>
 
-        <div className="relative min-h-0 flex-1 overflow-hidden">
-          <div className={clsx('h-full overflow-y-auto pr-1', selectedArticle ? 'xl:pr-[26rem]' : '')}>
+        <div className="relative min-h-0 flex-1 overflow-hidden max-md:flex-none max-md:overflow-visible">
+          <div className={clsx('h-full overflow-y-auto pr-1 max-md:h-auto max-md:overflow-visible max-md:pr-0', selectedArticle ? 'xl:pr-[26rem]' : '')}>
             {loading ? (
               <div className="flex h-full items-center justify-center">
                 <div className="inline-flex items-center gap-3 rounded-full border border-[#273247] bg-[#0d1117] px-4 py-3 text-[12px] uppercase tracking-[0.24em] text-[#93a2c2]">

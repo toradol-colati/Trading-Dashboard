@@ -17,15 +17,15 @@ export const DecisionPage = ({ isWidget }: { isWidget?: boolean }) => {
   ];
 
   return (
-    <div className={clsx("h-full overflow-y-auto custom-scrollbar bg-black/20 font-mono", isWidget ? "p-2" : "p-6")}>
+    <div className={clsx("h-full overflow-y-auto custom-scrollbar bg-black/20 font-mono", isWidget ? "p-2" : "p-6 max-md:p-3")}>
       {!isWidget && (
-        <header className="flex items-center gap-6 border-b border-white/5 pb-6 mb-6">
+        <header className="flex items-center gap-6 max-md:gap-4 border-b border-white/5 pb-6 mb-6">
           <div className="p-4 bg-neoGreen/10 border border-neoGreen/30 rounded-sm">
             <Target className="text-neoGreen animate-pulse" size={28} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tighter text-white uppercase">STRATEGIC_DECISION_ENGINE</h1>
-            <span className="text-[10px] text-[#606060] tracking-[0.3em] font-bold">UNIFIED_INTELLIGENCE_LAYER_v1.0.5</span>
+            <h1 className="text-2xl max-md:text-base max-md:break-all font-bold tracking-tighter text-white uppercase">STRATEGIC_DECISION_ENGINE</h1>
+            <span className="text-[10px] text-[#606060] tracking-[0.3em] max-md:tracking-[0.12em] max-md:break-all font-bold">UNIFIED_INTELLIGENCE_LAYER_v1.0.5</span>
           </div>
         </header>
       )}
@@ -69,7 +69,7 @@ export const DecisionPage = ({ isWidget }: { isWidget?: boolean }) => {
           <div className="p-6 bg-neoGreen/5 border border-neoGreen/20 text-center relative overflow-hidden group">
              <div className="absolute top-0 right-0 p-1 text-[8px] text-neoGreen/20 font-bold">STANCE_v1.0.5</div>
              <span className="text-[9px] text-neoGreen/60 font-bold tracking-[0.4em] block mb-3 uppercase">Current_Strategic_Stance</span>
-             <div className="text-5xl font-bold text-neoGreen tracking-tighter group-hover:scale-105 transition-transform duration-500">ACCUMULATE</div>
+             <div className="text-5xl max-md:text-4xl font-bold text-neoGreen tracking-tighter group-hover:scale-105 transition-transform duration-500">ACCUMULATE</div>
              <p className="mt-4 text-[10px] text-neoGreen/40 font-bold tracking-widest border-t border-neoGreen/10 pt-4 uppercase">Targets: BTC (60%) | ETH (30%) | SOL (10%)</p>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3">
