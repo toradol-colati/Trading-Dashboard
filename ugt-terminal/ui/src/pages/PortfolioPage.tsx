@@ -50,21 +50,21 @@ export const PortfolioPage = ({ isWidget }: { isWidget?: boolean }) => {
   const COLORS = ['#00ff41', '#00d4ff', '#ffb800', '#ff3e3e', '#606060'];
 
   return (
-    <div className={clsx("h-full overflow-y-auto custom-scrollbar bg-black/20 font-mono flex flex-col", isWidget ? "p-2" : "p-6")}>
+    <div className={clsx("h-full overflow-y-auto custom-scrollbar bg-black/20 font-mono flex flex-col", isWidget ? "p-2" : "p-6 max-md:p-3")}>
       {!isWidget && (
-        <div className="flex justify-between items-center bg-white/[0.03] p-6 border border-white/5 mb-6">
-          <div className="flex items-center gap-6">
+        <div className="flex justify-between items-center bg-white/[0.03] p-6 border border-white/5 mb-6 max-md:flex-col max-md:items-start max-md:gap-4 max-md:p-4">
+          <div className="flex items-center gap-6 max-md:gap-4">
             <div className="p-4 bg-neoGreen/10 border border-neoGreen/30 rounded-sm shadow-[0_0_15px_rgba(0,255,65,0.1)]">
                <Wallet className="text-neoGreen animate-pulse" size={28} />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tighter text-white">GLOBAL_PORTFOLIO_CORE</h1>
-              <span className="text-[10px] font-bold text-[#606060] uppercase tracking-[0.3em]">AGGREGATED_ASSETS_LAYER_0</span>
+              <h1 className="text-2xl max-md:text-base max-md:break-all font-bold tracking-tighter text-white">GLOBAL_PORTFOLIO_CORE</h1>
+              <span className="text-[10px] font-bold text-[#606060] uppercase tracking-[0.3em] max-md:tracking-[0.12em] max-md:break-all">AGGREGATED_ASSETS_LAYER_0</span>
             </div>
           </div>
-          <div className="text-right border-l border-white/5 pl-8">
+          <div className="text-right border-l border-white/5 pl-8 max-md:text-left max-md:border-l-0 max-md:pl-0">
             <span className="text-[9px] font-bold text-[#444] uppercase tracking-widest">NET_ESTIMATED_VALUE</span>
-            <div className="text-4xl font-bold text-neoGreen tracking-tighter">€{totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+            <div className="text-4xl max-md:text-3xl font-bold text-neoGreen tracking-tighter">€{totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
           </div>
         </div>
       )}

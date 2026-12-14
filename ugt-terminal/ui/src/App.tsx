@@ -21,10 +21,17 @@ import { PricesPage } from './pages/PricesPage'
 import { DecisionPage } from './pages/DecisionPage'
 import { PortfolioPage } from './pages/PortfolioPage'
 import { PacPage } from './pages/PacPage'
+import { useIsMobile } from './hooks/useIsMobile'
 
 const ResponsiveGrid = RGL.Responsive
 const WidthProvider = RGL.WidthProvider
 const ResponsiveGridLayout = WidthProvider(ResponsiveGrid)
+
+// Altezza della card su telefono. Le news hanno una lista che scorre al suo
+// interno, quindi serve un'altezza fissa; le altre card crescono col contenuto.
+const MOBILE_CARD_HEIGHT: Record<string, string> = {
+  news: 'h-[34rem]',
+}
 
 type WidgetDefinition = {
   id: string
@@ -35,6 +42,7 @@ type WidgetDefinition = {
 
 function App() {
   const [isSystemOnline] = useState(true)
+  const isMobile = useIsMobile()
   const [expandedWidgetId, setExpandedWidgetId] = useState<string | null>(null)
   const [expandedNewsArticleId, setExpandedNewsArticleId] = useState<string | null>(null)
 
@@ -93,21 +101,51 @@ function App() {
     return <Component isWidget={isWidget} />
   }
 
+  const renderCard = (widget: WidgetDefinition, className = '') => (
+    <div
+      key={widget.id}
+      className={`${className} bg-[#0d0d0d] border border-[#1a1a1a] flex flex-col group hover:border-neoGreen/50 transition-all duration-300 shadow-[0_0_20px_rgba(0,0,0,0.5)]`}
+    >
+      <div className="h-8 border-b border-[#1a1a1a] bg-[#121212] flex items-center justify-between px-3 widget-drag-handle cursor-grab active:cursor-grabbing group-hover:bg-[#1a1a1a]">
+        <div className="flex items-center gap-2">
+          <widget.icon size={12} className="text-neoGreen opacity-70" />
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#888] group-hover:text-neoGreen transition-colors flex items-center gap-2">
+            {widget.title}
+            <div className="h-1 w-1 rounded-full bg-neoGreen opacity-0 group-hover:opacity-100" />
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={() => openWidget(widget.id)}
+            className="text-[#333] hover:text-white transition-colors"
+          >
+            <Maximize2 size={10} />
+          </button>
+        </div>
+      </div>
+      <div className="flex-1 overflow-hidden relative bg-black/40">
+        {renderWidget(widget, true)}
+      </div>
+    </div>
+  )
+
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#0a0a0a] text-white overflow-hidden font-mono selection:bg-[#00ff41] selection:text-black">
-      <header className="h-14 border-b border-neoGreen/20 flex items-center justify-between px-6 bg-black z-50">
-        <div className="flex items-center gap-4">
-          <TerminalIcon className="text-neoGreen animate-pulse" size={20} />
-          <h1 className="font-bold tracking-tighter text-xl text-neoGreen">
+    <div className="flex flex-col h-screen max-md:h-[100dvh] w-screen bg-[#0a0a0a] text-white overflow-hidden font-mono selection:bg-[#00ff41] selection:text-black">
+      <header className="h-14 border-b border-neoGreen/20 flex items-center justify-between px-6 max-md:px-3 bg-black z-50">
+        <div className="flex items-center gap-4 max-md:gap-2 max-md:min-w-0">
+          <TerminalIcon className="text-neoGreen animate-pulse max-md:shrink-0" size={20} />
+          <h1 className="font-bold tracking-tighter text-xl max-md:text-base whitespace-nowrap text-neoGreen">
             UGT.STRAT v1.0.5 <span className="text-[10px] bg-neoGreen/10 px-1 border border-neoGreen/30 ml-2">STABLE</span>
           </h1>
-          <div className="h-4 w-px bg-[#2a2a2a] mx-2" />
+          <div className="h-4 w-px bg-[#2a2a2a] mx-2 max-md:hidden" />
           <div className="flex items-center gap-2 text-[10px] text-[#606060] uppercase tracking-[0.2em]">
             <Circle size={6} fill={isSystemOnline ? '#00ff41' : '#ff3e3e'} className={isSystemOnline ? 'animate-pulse' : ''} />
-            <span>CORE_STATUS: {isSystemOnline ? 'HEALTHY' : 'CRITICAL'}</span>
+            <span className="max-md:hidden">CORE_STATUS: {isSystemOnline ? 'HEALTHY' : 'CRITICAL'}</span>
           </div>
         </div>
-        <div className="flex items-center gap-6 text-[10px] uppercase text-[#606060] font-bold">
+        <div className="flex items-center gap-6 text-[10px] uppercase text-[#606060] font-bold max-md:shrink-0">
           <div className="hidden lg:flex gap-6">
             <span className="border-l border-[#222] pl-4">MEM: 124MB</span>
             <span className="border-l border-[#222] pl-4 text-white">CPU: 4.2%</span>
@@ -120,54 +158,32 @@ function App() {
       </header>
 
       <main className="flex-1 overflow-y-auto p-2 bg-[#050505]">
-        <ResponsiveGridLayout
-          className="layout"
-          layouts={layouts}
-          breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
-          cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
-          rowHeight={80}
-          draggableHandle=".widget-drag-handle"
-          margin={[10, 10]}
-        >
-          {widgets.map((widget) => (
-            <div
-              key={widget.id}
-              className="bg-[#0d0d0d] border border-[#1a1a1a] flex flex-col group hover:border-neoGreen/50 transition-all duration-300 shadow-[0_0_20px_rgba(0,0,0,0.5)]"
-            >
-              <div className="h-8 border-b border-[#1a1a1a] bg-[#121212] flex items-center justify-between px-3 widget-drag-handle cursor-grab active:cursor-grabbing group-hover:bg-[#1a1a1a]">
-                <div className="flex items-center gap-2">
-                  <widget.icon size={12} className="text-neoGreen opacity-70" />
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#888] group-hover:text-neoGreen transition-colors flex items-center gap-2">
-                    {widget.title}
-                    <div className="h-1 w-1 rounded-full bg-neoGreen opacity-0 group-hover:opacity-100" />
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onMouseDown={(event) => event.stopPropagation()}
-                    onClick={() => openWidget(widget.id)}
-                    className="text-[#333] hover:text-white transition-colors"
-                  >
-                    <Maximize2 size={10} />
-                  </button>
-                </div>
-              </div>
-              <div className="flex-1 overflow-hidden relative bg-black/40">
-                {renderWidget(widget, true)}
-              </div>
-            </div>
-          ))}
-        </ResponsiveGridLayout>
+        {isMobile ? (
+          <div className="flex flex-col gap-[10px] p-[10px]">
+            {widgets.map((widget) => renderCard(widget, MOBILE_CARD_HEIGHT[widget.id] || ''))}
+          </div>
+        ) : (
+          <ResponsiveGridLayout
+            className="layout"
+            layouts={layouts}
+            breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
+            cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
+            rowHeight={80}
+            draggableHandle=".widget-drag-handle"
+            margin={[10, 10]}
+          >
+            {widgets.map((widget) => renderCard(widget))}
+          </ResponsiveGridLayout>
+        )}
       </main>
 
       {expandedWidget && (
-        <div className="fixed inset-0 z-[80] bg-[rgba(2,4,10,0.82)] backdrop-blur-sm p-4">
-          <div className="flex h-full flex-col rounded-[28px] border border-[#1d2533] bg-[#06090f] shadow-[0_28px_100px_rgba(0,0,0,0.55)]">
-            <div className="flex h-14 items-center justify-between border-b border-[#18202e] px-5">
-              <div className="flex items-center gap-3">
+        <div className="fixed inset-0 z-[80] bg-[rgba(2,4,10,0.82)] backdrop-blur-sm p-4 max-md:p-0">
+          <div className="flex h-full flex-col rounded-[28px] max-md:rounded-none border border-[#1d2533] bg-[#06090f] shadow-[0_28px_100px_rgba(0,0,0,0.55)]">
+            <div className="flex h-14 items-center justify-between border-b border-[#18202e] px-5 max-md:px-3">
+              <div className="flex items-center gap-3 max-md:min-w-0">
                 <expandedWidget.icon size={14} className="text-[#8fb0ff]" />
-                <span className="text-[12px] uppercase tracking-[0.26em] text-[#dfe7ff]">{expandedWidget.title}</span>
+                <span className="text-[12px] uppercase tracking-[0.26em] max-md:tracking-[0.14em] max-md:truncate text-[#dfe7ff]">{expandedWidget.title}</span>
               </div>
               <button
                 type="button"
@@ -185,14 +201,14 @@ function App() {
         </div>
       )}
 
-      <footer className="h-8 border-t border-[#1a1a1a] bg-[#050505] flex items-center px-4 justify-between text-[9px] font-bold uppercase text-[#333]">
+      <footer className="h-8 border-t border-[#1a1a1a] bg-[#050505] flex items-center px-4 justify-between text-[9px] font-bold uppercase text-[#333] max-md:whitespace-nowrap max-md:overflow-hidden">
         <div className="flex gap-8">
           <span className="flex items-center gap-2 italic">
             <div className="h-1.5 w-1.5 rounded-full bg-neoGreen animate-ping" /> ROOT@TERMINAL:~# DATA_INGESTION_ACTIVE
           </span>
-          <span className="text-neoGreen/40">U.G.T. CORE SYSTEM v1.0.5-ULTRA OPERATIONAL</span>
+          <span className="text-neoGreen/40 max-md:hidden">U.G.T. CORE SYSTEM v1.0.5-ULTRA OPERATIONAL</span>
         </div>
-        <div className="flex gap-6 items-center">
+        <div className="flex gap-6 items-center max-md:hidden">
           <span className="hover:text-white transition-colors cursor-help">LATENCY: 0.002MS</span>
           <span className="h-3 w-px bg-[#1a1a1a]" />
           <span>SYSTEM_TIME: {new Date().toISOString()}</span>
