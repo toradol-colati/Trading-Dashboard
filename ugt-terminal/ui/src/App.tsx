@@ -3,6 +3,7 @@ import {
   BarChart3,
   CalendarClock,
   Circle,
+  GraduationCap,
   LayoutDashboard,
   type LucideIcon,
   Maximize2,
@@ -21,6 +22,7 @@ import { PricesPage } from './pages/PricesPage'
 import { DecisionPage } from './pages/DecisionPage'
 import { PortfolioPage } from './pages/PortfolioPage'
 import { PacPage } from './pages/PacPage'
+import { ExamPage } from './pages/ExamPage'
 import { useIsMobile } from './hooks/useIsMobile'
 
 const ResponsiveGrid = RGL.Responsive
@@ -52,6 +54,7 @@ function App() {
     { i: 'decision', x: 6, y: 4, w: 6, h: 5 },
     { i: 'portfolio', x: 0, y: 6, w: 4, h: 3 },
     { i: 'pac', x: 4, y: 6, w: 2, h: 3 },
+    { i: 'exam', x: 0, y: 9, w: 12, h: 4 },
   ]
 
   const layouts = {
@@ -68,6 +71,7 @@ function App() {
     { id: 'decision', title: 'STRATEGIC_DECISION', component: DecisionPage, icon: LayoutDashboard },
     { id: 'portfolio', title: 'BROKER_PORTFOLIO', component: PortfolioPage, icon: Wallet },
     { id: 'pac', title: 'PAC_ENGINE', component: PacPage, icon: CalendarClock },
+    { id: 'exam', title: 'EXAM_PROJECTS', component: ExamPage, icon: GraduationCap },
   ]
 
   const expandedWidget = useMemo(

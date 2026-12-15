@@ -1,0 +1,74 @@
+# Exam projects
+
+Two university projects that run inside UGT on the same data: `bayesian/` (Bayesian
+Econometrics) and, later, `pbf/` (Predictive Business and Finance). Both forecast the
+one-day-ahead density of the daily return of the nine assets of the news watchlist and are
+scored with the same rules (`common/scoring.R`). The UGT page `EXAM_PROJECTS` shows the
+results; it is read-only and places no orders.
+
+## Data (`data/`)
+
+`collect.py` (Python standard library) downloads 5-minute closing prices:
+
+| assets | history | last days |
+|---|---|---|
+| BTC, ETH, SOL, SUI | Binance public archive | Binance daily files, REST API |
+| SPX, NASDAQ, DXY, EURUSD, GOLD | HistData 1-minute bars (zip per year, per month in the current year) | Dukascopy 1-minute candles (one file per day) |
+
+Dukascopy throttles series of requests after a few files, so it serves only the days not yet
+published by HistData. Each UTC day comes from one source, recorded in
+`raw/<ASSET>/manifest.csv`. Index, dollar index, currency and gold quotes are broker/CFD
+quotes, not exchange data. Market data are never committed: the repository is public.
+
+`build_daily.R` turns the bars into `daily/<ASSET>.csv` (date, close, r, rv, nbars):
+
+* trading day: the UTC day for crypto; the day ending at 17:00 New York time (daylight saving
+  included) for the other assets, so Sunday evening belongs to Monday;
+* `r` = close-to-close log return in percent; `rv` = sum of the squared 5-minute returns;
+  the first 5-minute return of a day starts from the previous close, so Monday's `rv` includes
+  the weekend gap and the 5-minute returns add up exactly to `r`;
+* a day with less than half the usual bars is merged into the next day;
+* the 5-minute return across a change of source is set to zero.
+
+```
+python3 data/collect.py --root DIR [--assets BTC,SPX] [--from 2018-01-01] [--pause 3]
+cd data && Rscript build_daily.R DIR
+```
+
+## Common evaluation
+
+Window: from 1 January 2021, or from the 501st day of the asset if later (SOL, SUI).
+A model gives, for each day, its predictive density of `r` as a mixture of normal or Student t
+components (`common/scoring.R`), scored by log score, CRPS, PIT and value at risk at 1% and 5%.
+Forecasts of log RV given as location, scale and degrees of freedom are turned into such a
+mixture by `mix_logrv()`. The Bayesian evaluation reads the PBF forecasts, if present, from
+`pbf/output/forecasts_logrv.csv` (columns asset, model, date, m, s, df: forecast of log RV of
+that date made the day before).
+
+## Bayesian project (`bayesian/R/`)
+
+Run from `bayesian/R` with `EXAM_DATA=DIR` (folder with `assets.csv` and `daily/`):
+
+| script | content |
+|---|---|
+| `1_regression.R` | conjugate Normal-Inverse-Gamma regression of log RV: sequential, rolling, OLS comparison, prior sensitivity |
+| `2_tests.R` | Bayes factors: day-of-week effect (fractional BF), value-at-risk coverage with local and non-local priors |
+| `3a_jpr_simulation.R` | replication of the sampling experiment of Jacquier, Polson and Rossi (1994) |
+| `3b_sv_assets.R` | SV and SV-t on the nine assets: full-sample posterior, out-of-sample forecasts |
+| `4_evaluation.R` | common scores, value-at-risk tests of every model, Bayesian model averaging |
+| `5_decision.R` | weekly two-action decision on the accumulation plan |
+| `daily.R` | daily update of all of the above, then `export_ugt.R` (files of the UGT page) |
+
+Tables go to `bayesian/output/`, figures to `bayesian/figures/` (both rebuilt, not committed).
+
+## On the server
+
+The `exam-projects` service of `docker-compose.yml` runs `pipeline.sh` at start and then every
+day at 00:30 UTC, on the volume `exam-data` (raw data, daily series, outputs, logs). The API
+reads that volume read-only (`/api/exam/bayesian/summary`, `/api/exam/bayesian/asset/<ASSET>`,
+`/api/exam/status`). The first run rebuilds the history and the out-of-sample replay, which
+takes a few hours on the server; later runs take minutes.
+
+```
+cd ~/ugt/trading-dashboard/ugt-terminal && git pull && docker compose up -d --build exam-projects api ui
+```
