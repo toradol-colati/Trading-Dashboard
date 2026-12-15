@@ -2,15 +2,22 @@
 """Download 5-minute closing prices for the assets listed in assets.csv.
 
 Crypto comes from the public Binance archive (5-minute klines, last trade
-price). The other assets come from Dukascopy (1-minute BID candles, aggregated
-here to 5 minutes; minutes without ticks are dropped).
+price). For the other assets the history comes from HistData (1-minute BID
+bars, one zip per year, one per month in the current year) and the days not
+covered yet, including the daily updates, from Dukascopy (1-minute BID
+candles, one file per day; minutes without ticks are dropped). Dukascopy
+throttles series of requests after a few files, so it is used only for the
+last days. Both are aggregated here to 5 minutes. Each day comes from one
+source only; the manifest records which, and build_daily.R drops the return
+that crosses a change of source (the two feeds may quote different levels).
 
 Output, one file per asset and month:
     <root>/raw/<ASSET>/<YYYY-MM>.csv.gz   columns: time, close
 time is the opening time of the 5-minute bar in Unix seconds (UTC) and close
-is its last price. A manifest per asset (<root>/raw/<ASSET>/manifest.csv)
-lists the days already fetched, so an interrupted run resumes where it stopped
-and the daily run on the server downloads only the new days.
+is its last price. A manifest per asset (<root>/raw/<ASSET>/manifest.csv,
+columns date, nbars, src) lists the UTC days already fetched and their source,
+so an interrupted run resumes where it stopped and the daily run on the server
+downloads only the new days.
 
 Standard-library Python only. The statistics are done in R (build_daily.R).
 
@@ -25,10 +32,12 @@ import io
 import json
 import lzma
 import os
+import re
 import struct
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -37,17 +46,19 @@ UA = {"User-Agent": "Mozilla/5.0 (UGT exam-projects collector)"}
 BINANCE = ["https://data.binance.vision",
            "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"]
 DUKASCOPY = "https://datafeed.dukascopy.com/datafeed"
+HISTDATA = "https://www.histdata.com"
 
 
 class Missing(Exception):
     """The source answered that the file does not exist (HTTP 404/403)."""
 
 
-def get(url, tries=6, pause=2.0):
-    """GET with retries and exponential back-off on throttling or network errors."""
+def get(url, tries=6, pause=2.0, data=None, headers=None):
+    """GET (POST if data is given) with retries and exponential back-off on throttling or
+    network errors."""
     for k in range(tries):
         try:
-            req = urllib.request.Request(url, headers=UA)
+            req = urllib.request.Request(url, data=data, headers=dict(UA, **(headers or {})))
             with urllib.request.urlopen(req, timeout=60) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
@@ -152,6 +163,97 @@ def dukascopy_day(sym, d, point):
 
 
 # ----------------------------------------------------------------------------
+# HistData: 1-minute BID bars in a zip, one file per past year and one per month
+# of the current year. The download page carries a token (tk) that must be sent
+# back, with the page as Referer, to get.php. Rows: "YYYYMMDD HHMMSS;open;high;
+# low;close;volume", time in EST without daylight saving (UTC - 5 hours).
+# ----------------------------------------------------------------------------
+def histdata_unit(sym, year, month=None):
+    page = "%s/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes/%s/%d" % (
+        HISTDATA, sym.lower(), year)
+    if month is not None:
+        page += "/%d" % month
+    html = get(page, tries=3).decode("utf-8", "replace")
+    tk = re.search(r'id="tk"[^>]*value="([^"]+)"', html) or re.search(
+        r'value="([^"]+)"[^>]*id="tk"', html)
+    if not tk:
+        raise Missing(page)  # no file for this period (not published yet)
+    form = {"tk": tk.group(1), "date": str(year),
+            "datemonth": "%d%02d" % (year, month) if month else str(year),
+            "platform": "ASCII", "timeframe": "M1", "fxpair": sym.upper()}
+    raw = get(HISTDATA + "/get.php", tries=3, data=urllib.parse.urlencode(form).encode(),
+              headers={"Referer": page, "Origin": HISTDATA,
+                       "Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        z = zipfile.ZipFile(io.BytesIO(raw))
+    except zipfile.BadZipFile:
+        raise Missing(page)
+    bars = {}
+    for name in z.namelist():
+        if not name.lower().endswith(".csv"):
+            continue  # the zip also holds a status report
+        for line in io.TextIOWrapper(z.open(name), "ascii"):
+            f = line.strip().split(";")
+            if len(f) < 5:
+                continue
+            ts = dt.datetime.strptime(f[0], "%Y%m%d %H%M%S").replace(tzinfo=dt.timezone.utc)
+            t = int(ts.timestamp()) + 5 * 3600
+            bars[t - t % 300] = float(f[4])  # rows in time order: keep the last close
+    return sorted(bars.items())
+
+
+def histdata_fill(a, start, last, out, man, pause):
+    """Fill from HistData every UTC day in [start, last] not yet in the manifest, by year for
+    past years and by month in the current year (the current month is never published)."""
+    today = dt.datetime.now(dt.timezone.utc).date()
+    units = [(y, None) for y in range(start.year, min(last.year, today.year - 1) + 1)]
+    if last.year == today.year:
+        units += [(today.year, m) for m in range(1, today.month)]
+    spill = []  # bars of the last EST hours of a file fall on the next UTC day (next file)
+    for y, m in units:
+        lo = max(start, dt.date(y, m or 1, 1))
+        hi = min(last, dt.date(y + 1, 1, 1) - dt.timedelta(days=1) if m is None else
+                 (dt.date(y, m + 1, 1) if m < 12 else dt.date(y + 1, 1, 1)) - dt.timedelta(days=1))
+        days = [d for d in day_range(lo, hi) if d.weekday() != 5 and d.isoformat() not in man]
+        if not days:
+            spill = []
+            continue
+        try:
+            rows = histdata_unit(a["hist"], y, m)
+        except Missing:
+            print("  HistData has no file for %s %d%s" % (a["hist"], y, "-%02d" % m if m else ""),
+                  file=sys.stderr)
+            spill = []
+            continue
+        except IOError as e:
+            print("  skipped HistData %s %d%s (%s)" % (a["hist"], y, "-%02d" % m if m else "", e),
+                  file=sys.stderr)
+            spill = []
+            continue
+        want = {d.isoformat() for d in days}
+        by_month, count, nxt = {}, {}, []
+        for t, c in spill + rows:
+            day = dt.datetime.fromtimestamp(t, dt.timezone.utc).date()
+            if day > hi:
+                nxt.append((t, c))
+            elif day.isoformat() in want:
+                by_month.setdefault(month_key(day), {})[t] = c
+                count[day.isoformat()] = count.get(day.isoformat(), 0) + 1
+        spill = nxt
+        for mk, new in sorted(by_month.items()):
+            path = os.path.join(out, mk + ".csv.gz")
+            bars = read_month(path)
+            bars.update(new)
+            write_month(path, bars)
+        for d in want:
+            man[d] = (count.get(d, 0), "histdata")
+        write_manifest(os.path.join(out, "manifest.csv"), man)
+        print("%s %d%s: %d bars from HistData, %d days" % (
+            a["asset"], y, "-%02d" % m if m else "", sum(count.values()), len(want)))
+        time.sleep(max(pause, 2.0))
+
+
+# ----------------------------------------------------------------------------
 # Cache on disk
 # ----------------------------------------------------------------------------
 def read_month(path):
@@ -172,19 +274,21 @@ def write_month(path, bars):
     os.replace(tmp, path)
 
 
-def read_manifest(path):
+def read_manifest(path, source):
+    """{date: (nbars, source)}; manifests written before the src column get the asset's source."""
     if not os.path.exists(path):
         return {}
     with open(path) as f:
-        return {row["date"]: int(row["nbars"]) for row in csv.DictReader(f)}
+        return {row["date"]: (int(row["nbars"]), row.get("src") or source)
+                for row in csv.DictReader(f)}
 
 
 def write_manifest(path, man):
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
-        f.write("date,nbars\n")
+        f.write("date,nbars,src\n")
         for d in sorted(man):
-            f.write("%s,%d\n" % (d, man[d]))
+            f.write("%s,%d,%s\n" % (d, man[d][0], man[d][1]))
     os.replace(tmp, path)
 
 
@@ -192,9 +296,11 @@ def collect(a, first, last, root, pause):
     out = os.path.join(root, "raw", a["asset"])
     os.makedirs(out, exist_ok=True)
     man_path = os.path.join(out, "manifest.csv")
-    man = read_manifest(man_path)
+    man = read_manifest(man_path, a["source"])
     start = max(first, dt.date.fromisoformat(a["start"]))
     today = dt.datetime.now(dt.timezone.utc).date()
+    if a.get("hist"):
+        histdata_fill(a, start, last, out, man, pause)
     months = sorted({month_key(d) for d in day_range(start, last)})
     for mk in months:
         days = [d for d in day_range(start, last) if month_key(d) == mk]
@@ -217,7 +323,7 @@ def collect(a, first, last, root, pause):
                     key = dt.datetime.fromtimestamp(t, dt.timezone.utc).date().isoformat()
                     count[key] = count.get(key, 0) + 1
                 for d in days:
-                    man[d.isoformat()] = count.get(d.isoformat(), 0)
+                    man[d.isoformat()] = (count.get(d.isoformat(), 0), "binance")
                 todo = []
         except Missing:
             pass  # monthly file missing: fall back to the daily files
@@ -236,7 +342,7 @@ def collect(a, first, last, root, pause):
             if d >= today - dt.timedelta(days=1) and not rows:
                 continue  # possibly not published yet: do not mark as done
             bars.update(rows)
-            man[d.isoformat()] = len(rows)
+            man[d.isoformat()] = (len(rows), a["source"])
             n_ok += 1
             time.sleep(pause)
         write_month(path, bars)
