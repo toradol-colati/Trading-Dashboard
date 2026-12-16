@@ -18,7 +18,7 @@ type Interval = { mean: number; lo: number; hi: number };
 type AssetSummary = {
   asset: string; data_through: string; next_date: string; last_return: number; last_realized_vol: number;
   models: ModelRow[]; best_model: string;
-  posterior: { persistence: Interval; sv_delta: Interval; sv_sigv: Interval; sv_nu: Interval; sv_estimated_on: string };
+  posterior: { persistence: Interval; sv_delta: Interval; sv_sigv: Interval; sv_nu: Interval; hart_nu?: Interval; sv_estimated_on: string };
   decision: {
     date: string; week_from: string; p_high: number; threshold_weekly_rv: number;
     forecast_median_weekly_rv: number; action_equal_losses: 'keep' | 'reduce'; realized_high: number | null;
@@ -36,7 +36,7 @@ const PROJECTS = [
   { id: 'pbf', label: 'PBF', course: 'Predictive Business and Finance' },
 ];
 const MODEL_COLORS: Record<string, string> = {
-  BMA: '#00ff41', HAR: '#00d4ff', 'HAR-nodum': '#5b7cff', 'HAR-roll250': '#9b6bff', 'HAR-roll60': '#c77dff',
+  BMA: '#00ff41', HAR: '#00d4ff', 'HAR-nodum': '#5b7cff', 'HAR-roll250': '#9b6bff', 'HAR-roll60': '#c77dff', 'HAR-t': '#ff7ad9',
   SV: '#ffb800', 'SV-t': '#ff3e3e',
 };
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -93,7 +93,7 @@ const AssetTable = ({ assets, selected, onSelect, compact }: {
           <th className="py-2 pr-3 text-right">VaR 5%</th>
           {!compact && <th className="py-2 pr-3 text-right">VaR 1%</th>}
           {!compact && <th className="py-2 pr-3">Modello top</th>}
-          <th className="py-2 pr-3">Test VaR</th>
+          <th className="py-2 pr-3">Test VaR 1% · 5%</th>
           <th className="py-2 pr-3 text-right">P(sett. alta)</th>
           <th className="py-2">PAC</th>
         </tr>
@@ -109,7 +109,9 @@ const AssetTable = ({ assets, selected, onSelect, compact }: {
               <td className="py-2 pr-3 text-right text-[#ff3e3e]">{pct(bma?.var5)}</td>
               {!compact && <td className="py-2 pr-3 text-right text-[#ff3e3e]">{pct(bma?.var1)}</td>}
               {!compact && <td className="py-2 pr-3 text-cyberBlue">{a.best_model}</td>}
-              <td className="py-2 pr-3">{bma && <StatusBadge status={bma.status5} />}</td>
+              <td className="py-2 pr-3">
+                {bma && <span className="inline-flex gap-1"><StatusBadge status={bma.status1} /><StatusBadge status={bma.status5} /></span>}
+              </td>
               <td className="py-2 pr-3 text-right">{num(a.decision.p_high * 100, 0)}%</td>
               <td className={clsx('py-2', a.decision.action_equal_losses === 'reduce' ? 'text-[#ffb800]' : 'text-neoGreen')}>
                 {a.decision.action_equal_losses === 'reduce' ? 'RIDURRE' : 'MANTENERE'}
@@ -229,9 +231,10 @@ const AssetDetail = ({ project, asset }: { project: string; asset: AssetSummary 
             { l: 'δ (SV-t)', v: p.sv_delta },
             { l: 'σv (SV-t)', v: p.sv_sigv },
             { l: 'ν (SV-t)', v: p.sv_nu },
+            ...(p.hart_nu ? [{ l: 'ν (HAR-t, rendimento)', v: p.hart_nu }] : []),
           ].map((x) => (
             <div key={x.l} className="bg-white/[0.03] border border-white/5 p-2">
-              <div className="text-[#606060] uppercase text-[9px]">{x.l}</div>
+              <div className="text-[#606060] text-[9px]">{x.l}</div>
               <div className="text-white text-sm">{num(x.v.mean, 3)}</div>
               <div className="text-[#555]">95%: [{num(x.v.lo, 3)}, {num(x.v.hi, 3)}]</div>
             </div>

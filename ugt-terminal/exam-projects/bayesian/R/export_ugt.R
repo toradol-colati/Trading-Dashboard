@@ -40,11 +40,18 @@ lbf_status <- function(lbf, hit, th0) {                    # Jeffreys: |log BF| 
   if (lbf > log(10)) { if (hit > th0) 'too_many_breaches' else 'too_few_breaches' }
   else if (lbf < -log(10)) 'coverage_ok' else 'inconclusive'
 }
+# posterior of nu in HAR-t: mean over the finite values, 2.5% and 97.5% quantiles of the grid
+hart_nu <- function(T) {
+  p <- exp(T$lp - max(T$lp)); p <- tapply(p/sum(p), T$grid$nu, sum); nu <- as.numeric(names(p))
+  q <- function(a) nu[which(cumsum(p) >= a)[1]]
+  list(mean=sum(p[is.finite(nu)]*nu[is.finite(nu)])/sum(p[is.finite(nu)]), lo=q(.025), hi=q(.975))
+}
 summ <- list(); today <- Sys.Date()
 for (a in names(ev)) {
   f1 <- p1[[a]]; s3 <- p3[[a]]; e <- ev[[a]]
   F <- list(); nm <- c(S='HAR', S0='HAR-nodum', R250='HAR-roll250', R60='HAR-roll60')
   for (m in names(nm)) F[[nm[m]]] <- mix_logrv(f1$nxt[m, 'm'], f1$nxt[m, 's'], f1$nxt[m, 'df'], f1$c_next)
+  F[['HAR-t']] <- f1$T$next_mix
   F[['SV']] <- s3$SV$next_mix; F[['SV-t']] <- s3$SVt$next_mix
   ok <- intersect(colnames(e$W), names(F)); F <- F[ok]     # models with a forecast of the next day
   LS <- sapply(e$scores[ok], function(s) s[, 'logscore'])
@@ -67,6 +74,7 @@ for (a in names(ev)) {
                sv_delta=list(mean=mean(dr[, 'delta']), lo=q(dr[, 'delta'])[1], hi=q(dr[, 'delta'])[2]),
                sv_sigv=list(mean=mean(dr[, 'sigv']), lo=q(dr[, 'sigv'])[1], hi=q(dr[, 'sigv'])[2]),
                sv_nu=list(mean=mean(dr[, 'nu']), lo=q(dr[, 'nu'])[1], hi=q(dr[, 'nu'])[2]),
+               hart_nu=hart_nu(f1$T),
                sv_estimated_on=format(s3$date[s3$SVt$est - 1]))
   d <- dec[dec$asset == a, ]; d <- d[nrow(d), ]
   summ[[length(summ) + 1]] <- list(asset=a, data_through=format(max(e$date)), next_date=format(f1$next_date),

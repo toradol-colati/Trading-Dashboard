@@ -1,8 +1,8 @@
 # Part 4. Common evaluation of the one-day-ahead predictive densities of the return r_t, on the
 # window and with the scores shared with the PBF project (log score, CRPS, PIT, value at risk).
 # Models: Part 1 (conjugate regression on log RV: sequential, without day dummies, rolling 250 and
-# 60 days), Part 3 (SV, SV-t), their Bayesian model average and, when present, the forecasts of the
-# PBF project. The Bayes factors of Part 2 are applied to the value at risk of every model.
+# 60 days, and HAR-t, the Student t return scaled by the sequential forecast), Part 3 (SV, SV-t),
+# their Bayesian model average and, when present, the forecasts of the PBF project. The Bayes factors of Part 2 are applied to the value at risk of every model.
 # Run: Rscript 4_evaluation.R      (after 1_regression.R and 3b_sv_assets.R)
 source('functions.R')
 p1 <- readRDS('../output/part1_fit.rds'); p3 <- readRDS('../output/part3_sv.rds')
@@ -25,6 +25,7 @@ forecasts <- function(a) {
     F[[c(S='HAR', S0='HAR-nodum', R250='HAR-roll250', R60='HAR-roll60')[m]]] <-
       lapply(i, function(k) mix_logrv(g$m[k], g$s[k], if (length(g$df) > 1) g$df[k] else g$df, f1$c[k]))
   }
+  F[['HAR-t']] <- f1$T$mix[i]
   F[['SV']] <- s3$SV$mix[t]; F[['SV-t']] <- s3$SVt$mix[t]
   if (!is.null(pbf)) for (m in unique(pbf$model[pbf$asset == a])) {
     P <- pbf[pbf$asset == a & pbf$model == m, ]; k <- match(date, P$date)

@@ -134,9 +134,41 @@ c_seq <- function(r, rv, ac=10, c0=1) {
   (ac*c0 + S)/(ac + n - 2)
 }
 #######################################################################
+# HAR-t: the return given the forecast of the regression. Turning the forecast of log RV into a
+# return density through r | RV ~ N(0, c RV) (mix_logrv in common/scoring.R) gives tails that are
+# too thin: on the days when RV turns out higher than forecast, |r|/sqrt(RV) is also larger than
+# usual, so the 1% value at risk of the regressions is breached on about 2% of the days (Part 4).
+# HAR-t keeps the forecast as the scale of the return and lets the data choose the tails:
+#   r_t | data up to t-1 ~ t_nu(0, c exp(m_t)),
+# with m_t the forecast of log RV_t of the sequential regression (nig_seq) and (c, nu) unknown.
+# Prior uniform on a grid: log c on 300 points between log 0.1 and log 3 (steps of 0.011, a third
+# of the posterior standard deviation of log c after eight years of BTC) and nu in {3, ..., 10,
+# 12, 15, 20, 30, 50, Inf} (Inf = normal), the support of nu used for the SV-t model. The posterior on the grid follows from Bayes' rule one day at a time,
+#   post_t(c, nu) prop. to post_{t-1}(c, nu) t_nu(r_t; 0, c exp(m_t)),
+# so no simulation is needed. The predictive of day t is the mixture of the t densities of the grid
+# points weighted by post_{t-1}; points with weight below 1e-6 of the largest are dropped.
+# Output: mix[[t]] for t >= from (forecast of day t), the log posterior lp after the last day.
+#######################################################################
+hart_grid <- function(r, m, from, lc=seq(log(.1), log(3), length.out=300),
+                      nus=c(3:10, 12, 15, 20, 30, 50, Inf)) {
+  G <- expand.grid(lc=lc, nu=nus); sc <- exp(G$lc/2); lp <- rep(0, nrow(G))
+  mix <- vector('list', length(r))
+  for (t in seq_along(r)) {
+    if (t >= from) mix[[t]] <- hart_pred(list(grid=G, lp=lp), m[t])
+    lp <- lp + dt(r[t]/(sc*exp(m[t]/2)), G$nu, log=TRUE) - log(sc)
+  }
+  list(mix=mix, grid=G, lp=lp)
+}
+# Predictive mixture with forecast m of log RV and log posterior o$lp on the grid o$grid
+hart_pred <- function(o, m) {
+  p <- exp(o$lp - max(o$lp)); k <- p > 1e-6
+  list(w=p[k]/sum(p[k]), v=exp(o$grid$lc[k] + m), nu=o$grid$nu[k])
+}
+#######################################################################
 # All the Part 1 fits of one asset: sequential posterior (S), the same without day dummies (S0),
-# OLS path (O), rolling windows of 60 and 250 days, scale c of the return, and the forecasts of
-# the day after the data (nxt: one row per model, location, scale and dof of log RV, and c).
+# OLS path (O), rolling windows of 60 and 250 days, scale c of the return, the forecasts of the
+# day after the data (nxt: one row per model, location, scale and dof of log RV, and c) and the
+# HAR-t return model (T).
 #######################################################################
 fit_part1 <- function(a) {
   w <- assets$week[assets$asset == a]
@@ -147,6 +179,8 @@ fit_part1 <- function(a) {
   f$nxt <- rbind(S=nig_next(Z$y, Z$X, pr, xn$x), S0=nig_next(Z$y, Z$X[, 1:4], pr0, xn$x[1:4]),
                  R250=nig_next(Z$y, Z$X, pr, xn$x, 250), R60=nig_next(Z$y, Z$X, pr, xn$x, 60))
   n <- length(Z$r); f$c_next <- (10*1 + sum(Z$r^2/Z$rv))/(10 + n - 2); f$next_date <- xn$date
+  f$T <- hart_grid(Z$r, f$S$m, which(Z$date >= eval_start(D$date))[1])
+  f$T$next_mix <- hart_pred(f$T, f$nxt['S', 'm'])
   f
 }
 #######################################################################
