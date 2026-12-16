@@ -73,8 +73,11 @@ Tables go to `bayesian/output/`, figures to `bayesian/figures/` (both rebuilt, n
 The `exam-projects` service of `docker-compose.yml` runs `pipeline.sh` at start and then every
 day at 00:30 UTC, on the volume `exam-data` (raw data, daily series, outputs, logs). The API
 reads that volume read-only (`/api/exam/bayesian/summary`, `/api/exam/bayesian/asset/<ASSET>`,
-`/api/exam/status`). The first run rebuilds the history and the out-of-sample replay, which
-takes a few hours on the server; later runs take minutes.
+`/api/exam/status`). The page shows the time and outcome of the last run, so a failed run is
+visible, and labels each model's value-at-risk coverage from the Bayes factor with the non-local
+prior (Part 2). The first run rebuilds the history and the out-of-sample replay, which takes a few
+hours on the server; later runs take minutes. A day that a source does not serve (network error,
+file not yet published) is skipped and retried at the next run.
 
 ```
 cd ~/ugt/trading-dashboard/ugt-terminal && git pull && docker compose up -d --build exam-projects api ui

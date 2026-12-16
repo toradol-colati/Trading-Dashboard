@@ -36,6 +36,8 @@ json <- function(x, digits=5) {
 #######################################################################
 mix_stats <- function(f) { nu <- nu_of(f)
   c(sd=sqrt(sum(f$w*f$v*ifelse(is.finite(nu), nu/(nu - 2), 1))), var1=qmix(.01, f), var5=qmix(.05, f)) }
+# Status of the coverage test from the non-local prior (Part 2): it confirms a correct rate after a
+# few hundred days, where the local prior needs years, and flags a wrong rate almost as fast.
 lbf_status <- function(lbf, hit, th0) {                    # Jeffreys: |log BF| > log 10 is strong
   if (lbf > log(10)) { if (hit > th0) 'too_many_breaches' else 'too_few_breaches' }
   else if (lbf < -log(10)) 'coverage_ok' else 'inconclusive'
@@ -60,11 +62,11 @@ for (a in names(ev)) {
                      nu=unlist(lapply(F[names(W)], nu_of)))
   models <- do.call(rbind, lapply(names(F), function(m) {
     s <- e$scores[[m]]; n <- nrow(s); S1 <- sum(s[, 'hit1']); S5 <- sum(s[, 'hit5'])
-    l1 <- lbf_local(S1, n, .01); l5 <- lbf_local(S5, n, .05)
+    l1 <- lbf_nonlocal(S1, n, .01); l5 <- lbf_nonlocal(S5, n, .05)
     data.frame(model=m, weight=if (m %in% names(W)) W[[m]] else NA, t(mix_stats(F[[m]])),
                logscore=mean(s[, 'logscore']), crps=mean(s[, 'crps']), days=n,
-               hit1=S1/n, lbf1_local=l1, lbf1_nonlocal=lbf_nonlocal(S1, n, .01), status1=lbf_status(l1, S1/n, .01),
-               hit5=S5/n, lbf5_local=l5, lbf5_nonlocal=lbf_nonlocal(S5, n, .05), status5=lbf_status(l5, S5/n, .05))
+               hit1=S1/n, lbf1_local=lbf_local(S1, n, .01), lbf1_nonlocal=l1, status1=lbf_status(l1, S1/n, .01),
+               hit5=S5/n, lbf5_local=lbf_local(S5, n, .05), lbf5_nonlocal=l5, status5=lbf_status(l5, S5/n, .05))
   }))
   # posterior of the main parameters: persistence of the regression, SV-t at the last re-estimation
   n <- length(f1$Z$y); j <- c('lag1', 'week', 'month'); v <- c(0, 1, 1, 1, rep(0, ncol(f1$Z$X) - 4))

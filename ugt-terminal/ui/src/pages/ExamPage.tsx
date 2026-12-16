@@ -25,6 +25,8 @@ type AssetSummary = {
   };
 };
 type Summary = { project: string; generated: string; assets: AssetSummary[] };
+// esito dell'ultima esecuzione giornaliera del servizio (scritto da run_daily.sh)
+type PipelineStatus = { last_start: string; last_end: string; ok: boolean; log: string };
 type Series = {
   asset: string;
   series: Record<string, (number | string | null)[]>;
@@ -214,7 +216,8 @@ const AssetDetail = ({ project, asset }: { project: string; asset: AssetSummary 
         </div>
         <p className="mt-2 text-[9px] text-[#555] leading-snug">
           H0: frequenza di violazione uguale al livello nominale. log BF di H1 contro H0 con prior locale / non locale
-          (Parte 2). Oltre +2.3: evidenza forte di copertura sbagliata; sotto −2.3: copertura confermata.
+          (Parte 2). Oltre +2.3: evidenza forte di copertura sbagliata; sotto −2.3: copertura confermata. L'esito usa la
+          prior non locale, che conferma una copertura corretta molto prima di quella locale.
           Dal {String(data?.series.date?.[0] ?? '')} su {asset.models[0]?.days} giorni.
         </p>
       </TerminalCard>
@@ -273,6 +276,8 @@ export const ExamPage = ({ isWidget }: { isWidget?: boolean }) => {
   const [project, setProject] = useState('bayesian');
   const [selected, setSelected] = useState<string | null>(null);
   const { data, error } = useJson<Summary>(`/api/exam/${project}/summary`);
+  const { data: run } = useJson<PipelineStatus>('/api/exam/status');
+  const utc = (t: string) => `${t.slice(0, 16).replace('T', ' ')} UTC`;
   const current = data?.assets.find((a) => a.asset === selected) || null;
   const info = PROJECTS.find((p) => p.id === project)!;
 
@@ -300,8 +305,16 @@ export const ExamPage = ({ isWidget }: { isWidget?: boolean }) => {
             {p.label}
           </button>
         ))}
-        {data && <span className="ml-auto text-[9px] text-[#444] font-bold self-center uppercase">agg. {data.generated.slice(0, 16).replace('T', ' ')} UTC</span>}
+        {data && <span className="ml-auto text-[9px] text-[#444] font-bold self-center uppercase">agg. {utc(data.generated)}</span>}
+        {run && (
+          <span className={clsx('text-[9px] font-bold self-center uppercase', run.ok ? 'text-[#444]' : 'text-[#ff3e3e]')}>
+            · esecuzione {utc(run.last_end)} {run.ok ? 'ok' : 'fallita'}
+          </span>
+        )}
       </div>
+      {run && !run.ok && (
+        <Notice text={`Ultima esecuzione del servizio fallita (${utc(run.last_end)}): i dati mostrati sono dell'ultima riuscita. Log: ${run.log}`} />
+      )}
       {error && <Notice text={`${info.course}: ${error}`} />}
       {!error && !data && <Notice text="Caricamento..." />}
       {data && (
@@ -310,8 +323,8 @@ export const ExamPage = ({ isWidget }: { isWidget?: boolean }) => {
           {!isWidget && !current && (
             <p className="mt-3 text-[9px] text-[#555]">
               Previsioni per il prossimo giorno di borsa. Vol: deviazione standard del rendimento giornaliero prevista dalla
-              regressione HAR. VaR: quantili dalla media bayesiana dei modelli (BMA); i modelli a code spesse hanno quantili
-              corretti ma una deviazione standard gonfiata dalle code, per questo la vol viene da HAR. Test VaR: Bayes factor
+              regressione HAR (sulle crypto i modelli a code spesse hanno quantili corretti ma una deviazione standard gonfiata
+              dalle code; sull'oro HAR la sottostima di circa il 10%). VaR: quantili dalla media bayesiana dei modelli (BMA). Test VaR: Bayes factor
               sulla frequenza di violazione all'1% e al 5%. PAC: probabilità che la prossima settimana sia ad alta volatilità e
               azione di Bayes con perdite uguali. Seleziona un asset per il dettaglio.
             </p>
