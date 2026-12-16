@@ -18,7 +18,10 @@ results; it is read-only and places no orders.
 Dukascopy throttles series of requests after a few files, so it serves only the days not yet
 published by HistData. Each UTC day comes from one source, recorded in
 `raw/<ASSET>/manifest.csv`. Index, dollar index, currency and gold quotes are broker/CFD
-quotes, not exchange data. Market data are never committed: the repository is public.
+quotes, not exchange data. HistData documents its times as EST without daylight saving, but
+they are UTC-5 only in the European winter and UTC-4 in the European summer (checked against
+Dukascopy, whose candles HistData reproduces exactly); `collect.py` converts them to UTC
+accordingly. Market data are never committed: the repository is public.
 
 `build_daily.R` turns the bars into `daily/<ASSET>.csv` (date, close, r, rv, nbars):
 
@@ -59,7 +62,7 @@ Run from `bayesian/R` with `EXAM_DATA=DIR` (folder with `assets.csv` and `daily/
 | `2_tests.R` | Bayes factors: day-of-week effect (fractional BF), value-at-risk coverage with local and non-local priors |
 | `3a_jpr_simulation.R` | replication of the sampling experiment of Jacquier, Polson and Rossi (1994) |
 | `3b_sv_assets.R` | SV and SV-t on the nine assets: full-sample posterior, out-of-sample forecasts |
-| `4_evaluation.R` | common scores, value-at-risk tests of every model, Bayesian model averaging |
+| `4_evaluation.R` | common scores, value-at-risk tests of every model (regressions, HAR-t: Student t return scaled by the regression forecast, SV, SV-t), Bayesian model averaging |
 | `5_decision.R` | weekly two-action decision on the accumulation plan |
 | `daily.R` | daily update of all of the above, then `export_ugt.R` (files of the UGT page) |
 

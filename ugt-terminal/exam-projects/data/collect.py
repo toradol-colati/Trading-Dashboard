@@ -166,8 +166,34 @@ def dukascopy_day(sym, d, point):
 # HistData: 1-minute BID bars in a zip, one file per past year and one per month
 # of the current year. The download page carries a token (tk) that must be sent
 # back, with the page as Referer, to get.php. Rows: "YYYYMMDD HHMMSS;open;high;
-# low;close;volume", time in EST without daylight saving (UTC - 5 hours).
+# low;close;volume". HistData describes the time as EST without daylight saving
+# (UTC - 5 hours), but that holds only in the European winter: in the European
+# summer the time is UTC - 4 hours. Checked against Dukascopy, whose 1-minute
+# BID candles HistData reproduces exactly (EURUSD, 2025): on 9 January, 13 March
+# and 30 October the bars coincide with time + 5 hours, on 3 April and 10 July
+# with time + 4 hours (13 March and 30 October are in American but not in
+# European summer time).
 # ----------------------------------------------------------------------------
+_EU_SUMMER = {}
+
+
+def eu_summer(t):
+    """True if European summer time is in effect at Unix time t: from 01:00 UTC on the last
+    Sunday of March to 01:00 UTC on the last Sunday of October."""
+    y = dt.datetime.fromtimestamp(t, dt.timezone.utc).year
+    if y not in _EU_SUMMER:
+        def last_sunday(month):
+            d = dt.datetime(y, month + 1, 1, 1, tzinfo=dt.timezone.utc) - dt.timedelta(days=1)
+            return (d - dt.timedelta(days=(d.weekday() + 1) % 7)).timestamp()
+        _EU_SUMMER[y] = (last_sunday(3), last_sunday(10))
+    return _EU_SUMMER[y][0] <= t < _EU_SUMMER[y][1]
+
+
+def histdata_utc(stamp):
+    """Unix time (UTC) of a HistData time stamp 'YYYYMMDD HHMMSS'."""
+    t = int(dt.datetime.strptime(stamp, "%Y%m%d %H%M%S").replace(tzinfo=dt.timezone.utc).timestamp())
+    t += 5 * 3600  # UTC in the European winter
+    return t - 3600 if eu_summer(t - 3600) else t
 def histdata_unit(sym, year, month=None):
     page = "%s/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes/%s/%d" % (
         HISTDATA, sym.lower(), year)
@@ -196,8 +222,7 @@ def histdata_unit(sym, year, month=None):
             f = line.strip().split(";")
             if len(f) < 5:
                 continue
-            ts = dt.datetime.strptime(f[0], "%Y%m%d %H%M%S").replace(tzinfo=dt.timezone.utc)
-            t = int(ts.timestamp()) + 5 * 3600
+            t = histdata_utc(f[0])
             bars[t - t % 300] = float(f[4])  # rows in time order: keep the last close
     return sorted(bars.items())
 

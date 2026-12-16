@@ -7,16 +7,19 @@ source('functions.R')
 dir.create('../figures', showWarnings=FALSE); dir.create('../output', showWarnings=FALSE)
 show <- c('BTC', 'SPX')                       # assets shown in the figures (one crypto, one index)
 show <- intersect(show, available()); if (!length(show)) show <- available()[1]
-fit <- list()
+fit <- list(); chk <- NULL
 #######################################################################
-# Estimation for every asset
+# Estimation for every asset; check: the sum of the one-step log predictive densities equals the
+# closed-form log marginal likelihood
 #######################################################################
 for (a in available()) {
   fit[[a]] <- f <- fit_part1(a)                          # see functions.R
+  chk <- rbind(chk, data.frame(asset=a, n=length(f$Z$y), sum_lpd=sum(f$S$lpd), logml=nig_logml(f$Z$y, f$Z$X, f$pr)))
   cat(sprintf('%-6s n = %4d | sum of log predictive densities %.3f = log m(y) %.3f\n',
-              a, length(f$Z$y), sum(f$S$lpd), nig_logml(f$Z$y, f$Z$X, f$pr)))
+              a, chk$n[nrow(chk)], chk$sum_lpd[nrow(chk)], chk$logml[nrow(chk)]))
 }
 saveRDS(fit, '../output/part1_fit.rds')
+write.csv(chk, '../output/logml_check.csv', row.names=FALSE)
 #######################################################################
 # Table 1: posterior at the end of the sample vs OLS
 #######################################################################

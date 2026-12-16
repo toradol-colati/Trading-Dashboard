@@ -143,7 +143,9 @@ c_seq <- function(r, rv, ac=10, c0=1) {
 # with m_t the forecast of log RV_t of the sequential regression (nig_seq) and (c, nu) unknown.
 # Prior uniform on a grid: log c on 300 points between log 0.1 and log 3 (steps of 0.011, a third
 # of the posterior standard deviation of log c after eight years of BTC) and nu in {3, ..., 10,
-# 12, 15, 20, 30, 50, Inf} (Inf = normal), the support of nu used for the SV-t model. The posterior on the grid follows from Bayes' rule one day at a time,
+# 12, 15, 20, 30, 50, Inf} (Inf = normal), with the lower bound of the prior of nu in SV-t (a grid
+# down to 2.25 lowers the log score of BTC and ETH). The posterior on the grid follows from Bayes'
+# rule one day at a time,
 #   post_t(c, nu) prop. to post_{t-1}(c, nu) t_nu(r_t; 0, c exp(m_t)),
 # so no simulation is needed. The predictive of day t is the mixture of the t densities of the grid
 # points weighted by post_{t-1}; points with weight below 1e-6 of the largest are dropped.

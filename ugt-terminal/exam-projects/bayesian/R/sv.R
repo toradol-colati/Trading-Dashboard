@@ -136,8 +136,12 @@ sv_mcmc <- function(y, n_iter=5000, burn=1000, pr=sv_prior(), init=NULL, thin=1,
 # here 'offset' times the sample variance (1e-4: about 0.001 for BTC in percent, the value of KSC),
 # which changes only the days with |y| below 1% of its standard deviation. offset = 0 gives the
 # plain estimator of Harvey, Ruiz and Shephard, used in the sampling experiment.
+# When the volatility varies little the quasi-likelihood is almost flat in delta and BFGS stops
+# close to where it starts, so the estimate would depend on the starting value (in the sampling
+# experiment, a start at the true delta would favour QML): the optimum is the best of several
+# starting values of delta.
 #######################################################################
-sv_qml <- function(y, offset=1e-4) {
+sv_qml <- function(y, offset=1e-4, starts=c(.3, .6, .9, .97, .995)) {
   z <- log(y^2 + offset*var(y)) + 1.2704; H <- pi^2/2
   nll <- function(p) {
     a <- p[1]; d <- tanh(p[2]); s2 <- exp(2*p[3])
@@ -149,8 +153,8 @@ sv_qml <- function(y, offset=1e-4) {
     }
     -ll
   }
-  start <- c((1-.9)*mean(z), atanh(.9), log(.3))
-  o <- optim(start, nll, method='BFGS')
+  fits <- lapply(starts, function(d0) optim(c((1-d0)*mean(z), atanh(d0), log(.3)), nll, method='BFGS'))
+  o <- fits[[which.min(sapply(fits, `[[`, 'value'))]]
   c(alpha=o$par[1], delta=tanh(o$par[2]), sigv=exp(o$par[3]))
 }
 #######################################################################

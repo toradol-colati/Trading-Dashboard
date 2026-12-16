@@ -86,7 +86,8 @@ write.csv(tab8, '../output/table8_evaluation.csv', row.names=FALSE)
 # z_t = r_t/sqrt(c_t RV_t) the return standardized by its realized variance:
 #   pit99 : share of days with y_t above its 99% predictive quantile (0.01 if calibrated);
 #   ratio : mean of r_t^2 over the predicted variance c_t E(RV_t | data) (1 if calibrated);
-#   cor   : correlation between e_t and z_t^2 (0 under the mixture, where z_t is independent of RV_t).
+#   cor   : correlation between e_t and z_t^2 (0 under the mixture, where z_t is independent of RV_t);
+#   left1, right1: share of days with the return below the 1% or above the 99% quantile of HAR.
 # Then the posterior of HAR-t after the last day: mean and 95% interval of c, probabilities of nu.
 #######################################################################
 tab8b <- do.call(rbind, lapply(names(ev), function(a) {
@@ -96,7 +97,9 @@ tab8b <- do.call(rbind, lapply(names(ev), function(a) {
   T <- f1$T; p <- exp(T$lp - max(T$lp)); p <- p/sum(p); cg <- exp(T$grid$lc)
   qc <- function(a) cg[order(cg)][which(cumsum(p[order(cg)]) >= a)[1]]
   pn <- tapply(p, T$grid$nu, sum)
+  u <- ev[[a]]$scores$HAR[, 'pit']
   data.frame(asset=a, pit99=mean(pt(e, S$df[i]) > .99), ratio=mean(f1$Z$r[i]^2/pv), cor=cor(e, z^2),
+             left1=mean(u < .01), right1=mean(u > .99),
              c_mean=sum(p*cg), c_lo=qc(.025), c_hi=qc(.975), nu_mode=as.numeric(names(pn)[which.max(pn)]),
              p_nu_le5=sum(pn[as.numeric(names(pn)) <= 5]), p_normal=pn[['Inf']])
 }))
