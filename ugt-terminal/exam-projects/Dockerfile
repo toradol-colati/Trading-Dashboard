@@ -8,6 +8,7 @@ WORKDIR /app
 COPY data/collect.py data/build_daily.R data/assets.csv data/
 COPY common/ common/
 COPY bayesian/R/ bayesian/R/
+COPY bayesian/results/ bayesian/results/
 COPY run_daily.sh pipeline.sh ./
 # outputs and figures of the scripts live on the volume
 RUN ln -s /data/bayesian/output bayesian/output && ln -s /data/bayesian/figures bayesian/figures

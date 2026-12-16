@@ -3,8 +3,9 @@
 Two university projects that run inside UGT on the same data: `bayesian/` (Bayesian
 Econometrics) and, later, `pbf/` (Predictive Business and Finance). Both forecast the
 one-day-ahead density of the daily return of the nine assets of the news watchlist and are
-scored with the same rules (`common/scoring.R`). The UGT page `EXAM_PROJECTS` shows the
-results; it is read-only and places no orders.
+scored with the same rules (`common/scoring.R`). The section "Progetti d'esame" of the UGT
+interface (button ESAMI in the header, address `#/esami`) shows the results; it is read-only
+and places no orders.
 
 ## Data (`data/`)
 
@@ -68,6 +69,8 @@ Run from `bayesian/R` with `EXAM_DATA=DIR` (folder with `assets.csv` and `daily/
 | `daily.R` | daily update of all of the above, then `export_ugt.R` (files of the UGT page) |
 
 Tables go to `bayesian/output/`, figures to `bayesian/figures/` (both rebuilt, not committed).
+`bayesian/results/` keeps the table of `3a_jpr_simulation.R` and the means published by JPR: the
+experiment takes hours and the daily service does not rerun it, so the UGT page reads this copy.
 
 ## On the server
 
@@ -79,6 +82,14 @@ visible, and labels each model's value-at-risk coverage from the Bayes factor wi
 prior (Part 2). The first run rebuilds the history and the out-of-sample replay, which takes a few
 hours on the server; later runs take minutes. A day that a source does not serve (network error,
 file not yet published) is skipped and retried at the next run.
+
+The section has one tab per project. Bayesian: overview of the next-day forecasts, detail of each
+asset (charts of the evaluation window, value-at-risk test path, model weights, posterior), model
+comparison across assets, weekly decision with an adjustable loss ratio, replication of JPR. The
+PBF tab lists `pbf/output/ugt/summary.json` when it exists (same format: `assets` with
+`data_through` and `models` with `model`, `sd`, `var1`, `var5`, `logscore`, `days`); until then it
+says that the project has no results. The section is loaded only when opened and is isolated
+from the dashboard: an error in it is shown in place and leaves the rest of UGT untouched.
 
 ```
 cd ~/ugt/trading-dashboard/ugt-terminal && git pull && docker compose up -d --build exam-projects api ui

@@ -1,11 +1,13 @@
-import { useMemo, useState, type ComponentType } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import {
   BarChart3,
   CalendarClock,
   Circle,
   GraduationCap,
   LayoutDashboard,
+  LayoutGrid,
   type LucideIcon,
+  Loader2,
   Maximize2,
   Newspaper,
   Settings,
@@ -22,8 +24,12 @@ import { PricesPage } from './pages/PricesPage'
 import { DecisionPage } from './pages/DecisionPage'
 import { PortfolioPage } from './pages/PortfolioPage'
 import { PacPage } from './pages/PacPage'
-import { ExamPage } from './pages/ExamPage'
 import { useIsMobile } from './hooks/useIsMobile'
+import { useHashRoute } from './hooks/useHashRoute'
+import { SectionBoundary } from './components/SectionBoundary'
+
+// Sezione Progetti d'esame: pagina separata dalla dashboard (#/esami), caricata solo quando si apre
+const ExamSection = lazy(() => import('./exam/ExamSection'))
 
 const ResponsiveGrid = RGL.Responsive
 const WidthProvider = RGL.WidthProvider
@@ -47,6 +53,19 @@ function App() {
   const isMobile = useIsMobile()
   const [expandedWidgetId, setExpandedWidgetId] = useState<string | null>(null)
   const [expandedNewsArticleId, setExpandedNewsArticleId] = useState<string | null>(null)
+  const { parts, go } = useHashRoute()
+  const view = parts[0] === 'esami' ? 'exam' : 'dashboard'
+  const route = parts.join('/')
+  const mainRef = useRef<HTMLElement>(null)
+
+  // cambio di vista o di scheda: si riparte dall'alto e si chiude una card ingrandita
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 })
+  }, [route])
+  useEffect(() => {
+    setExpandedWidgetId(null)
+    setExpandedNewsArticleId(null)
+  }, [view])
 
   const initialLayout = [
     { i: 'news', x: 0, y: 0, w: 6, h: 6 },
@@ -54,7 +73,6 @@ function App() {
     { i: 'decision', x: 6, y: 4, w: 6, h: 5 },
     { i: 'portfolio', x: 0, y: 6, w: 4, h: 3 },
     { i: 'pac', x: 4, y: 6, w: 2, h: 3 },
-    { i: 'exam', x: 0, y: 9, w: 12, h: 4 },
   ]
 
   const layouts = {
@@ -71,7 +89,6 @@ function App() {
     { id: 'decision', title: 'STRATEGIC_DECISION', component: DecisionPage, icon: LayoutDashboard },
     { id: 'portfolio', title: 'BROKER_PORTFOLIO', component: PortfolioPage, icon: Wallet },
     { id: 'pac', title: 'PAC_ENGINE', component: PacPage, icon: CalendarClock },
-    { id: 'exam', title: 'EXAM_PROJECTS', component: ExamPage, icon: GraduationCap },
   ]
 
   const expandedWidget = useMemo(
@@ -148,6 +165,33 @@ function App() {
             <Circle size={6} fill={isSystemOnline ? '#00ff41' : '#ff3e3e'} className={isSystemOnline ? 'animate-pulse' : ''} />
             <span className="max-md:hidden">CORE_STATUS: {isSystemOnline ? 'HEALTHY' : 'CRITICAL'}</span>
           </div>
+          <div className="h-4 w-px bg-[#2a2a2a] mx-2 max-md:hidden" />
+          <nav aria-label="Sezioni" className="flex items-center shrink-0">
+            <div className="flex border border-[#222] max-md:hidden">
+              {([['dashboard', 'DASHBOARD', LayoutGrid, ''], ['exam', 'ESAMI', GraduationCap, 'esami']] as const).map(([id, label, Icon, path]) => (
+                <button
+                  key={id}
+                  type="button"
+                  title={id === 'exam' ? "Progetti d'esame" : 'Dashboard'}
+                  aria-current={view === id ? 'page' : undefined}
+                  onClick={() => go(path)}
+                  className={`flex h-7 items-center gap-1.5 px-2 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors ${view === id ? 'bg-neoGreen/10 text-neoGreen' : 'text-[#606060] hover:text-white'}`}
+                >
+                  <Icon size={13} />
+                  <span className="hidden xl:inline">{label}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              title={view === 'exam' ? 'Dashboard' : "Progetti d'esame"}
+              aria-label={view === 'exam' ? 'Torna alla dashboard' : "Apri i progetti d'esame"}
+              onClick={() => go(view === 'exam' ? '' : 'esami')}
+              className={`md:hidden p-1.5 transition-colors ${view === 'exam' ? 'text-neoGreen' : 'text-[#8a8a8a] hover:text-neoGreen'}`}
+            >
+              {view === 'exam' ? <LayoutGrid size={16} /> : <GraduationCap size={16} />}
+            </button>
+          </nav>
         </div>
         <div className="flex items-center gap-6 text-[10px] uppercase text-[#606060] font-bold max-md:shrink-0">
           <div className="hidden lg:flex gap-6">
@@ -161,8 +205,20 @@ function App() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto p-2 bg-[#050505]">
-        {isMobile ? (
+      <main ref={mainRef} className="flex-1 overflow-y-auto p-2 bg-[#050505]">
+        {view === 'exam' ? (
+          <SectionBoundary name="Progetti d'esame" resetKey={route}>
+            <Suspense
+              fallback={
+                <div className="flex items-center gap-2 p-6 text-[10px] uppercase tracking-[0.2em] text-[#606060]">
+                  <Loader2 size={12} className="animate-spin" /> Caricamento
+                </div>
+              }
+            >
+              <ExamSection route={parts.slice(1)} go={(path: string) => go(`esami/${path}`)} />
+            </Suspense>
+          </SectionBoundary>
+        ) : isMobile ? (
           <div className="flex flex-col gap-[10px] p-[10px]">
             {widgets.map((widget) => renderCard(widget, MOBILE_CARD_HEIGHT[widget.id] || ''))}
           </div>

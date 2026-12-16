@@ -1,8 +1,10 @@
 # Files read by the UGT page of the project (output/ugt/), written after the daily run:
 #   summary.json      one entry per asset: forecasts of the next day (volatility and value at risk
 #                     of every model and of their average), model weights, value-at-risk monitor,
-#                     posterior of the main parameters, last weekly decision
-#   <ASSET>.json      daily series of the evaluation window for the charts
+#                     posterior of the main parameters, day-of-week effects and their Bayes factor,
+#                     weekly decisions; for the project, the sampling experiment of Part 3
+#   <ASSET>.json      daily series of the evaluation window for the charts (forecasts, violations
+#                     of the value at risk, cumulative log score against HAR, model weights)
 #   forecast_log/<date>.csv  the forecasts issued on that date (written once, never overwritten)
 # Run: Rscript export_ugt.R      (after 4_evaluation.R and 5_decision.R)
 source('functions.R')
@@ -65,6 +67,7 @@ for (a in names(ev)) {
     l1 <- lbf_nonlocal(S1, n, .01); l5 <- lbf_nonlocal(S5, n, .05)
     data.frame(model=m, weight=if (m %in% names(W)) W[[m]] else NA, t(mix_stats(F[[m]])),
                logscore=mean(s[, 'logscore']), crps=mean(s[, 'crps']), days=n,
+               ls_vs_har=if (n == nrow(e$scores$HAR)) sum(s[, 'logscore'] - e$scores$HAR[, 'logscore']) else NA,
                hit1=S1/n, lbf1_local=lbf_local(S1, n, .01), lbf1_nonlocal=l1, status1=lbf_status(l1, S1/n, .01),
                hit5=S5/n, lbf5_local=lbf_local(S5, n, .05), lbf5_nonlocal=l5, status5=lbf_status(l5, S5/n, .05))
   }))
@@ -78,10 +81,15 @@ for (a in names(ev)) {
                sv_nu=list(mean=mean(dr[, 'nu']), lo=q(dr[, 'nu'])[1], hi=q(dr[, 'nu'])[2]),
                hart_nu=hart_nu(f1$T),
                sv_estimated_on=format(s3$date[s3$SVt$est - 1]))
-  d <- dec[dec$asset == a, ]; d <- d[nrow(d), ]
+  dd <- dec[dec$asset == a, ]; d <- dd[nrow(dd), ]
+  # Part 1 at the last day: lag coefficients, day-of-week effects (log RV against Monday) and the
+  # log Bayes factor of the model with day dummies against the model without (Part 2)
+  dn <- colnames(f1$Z$X)[-(1:4)]
   summ[[length(summ) + 1]] <- list(asset=a, data_through=format(max(e$date)), next_date=format(f1$next_date),
-    last_return=tail(e$r, 1), last_realized_vol=sqrt(tail(f1$Z$rv, 1)), models=rows(models),
-    best_model=names(W)[which.max(W)], posterior=post,
+    window_from=format(min(e$date)), last_return=tail(e$r, 1), last_realized_vol=sqrt(tail(f1$Z$rv, 1)),
+    models=rows(models), best_model=names(W)[which.max(W)], posterior=post,
+    har=as.list(f1$S$b[n, j]), day_effects=as.list(f1$S$b[n, dn]), dummies_lbf=sum(f1$S$lpd) - sum(f1$S0$lpd),
+    decisions=list(date=arr(format(dd$date)), p_high=arr(dd$p_high), high=arr(dd$high)),
     decision=list(date=format(d$date), week_from=format(next_days(d$date, 1, f1$w)), p_high=d$p_high,
                   threshold_weekly_rv=d$threshold, forecast_median_weekly_rv=d$forecast_median,
                   action_equal_losses=if (d$p_high > .5) 'reduce' else 'keep', realized_high=d$high))
@@ -92,10 +100,9 @@ for (a in names(ev)) {
     ser[[paste0('sd_', m)]] <- e$scores[[m]][, 'sd']; ser[[paste0('var5_', m)]] <- e$scores[[m]][, 'var5']
     ser[[paste0('var1_', m)]] <- e$scores[[m]][, 'var1']
     ser[[paste0('cumls_', m)]] <- cumsum(LSd[, m] - LSd[, 'HAR'])
-    S5 <- cumsum(e$scores[[m]][, 'hit5']); ser[[paste0('lbf5_', m)]] <- lbf_local(S5, seq_along(S5), .05)
+    ser[[paste0('hit1_', m)]] <- e$scores[[m]][, 'hit1']; ser[[paste0('hit5_', m)]] <- e$scores[[m]][, 'hit5']
   }
   for (m in colnames(e$W)) ser[[paste0('w_', m)]] <- e$W[, m]
-  dd <- dec[dec$asset == a, ]
   writeLines(json(list(asset=a, series=ser, decisions=dd[, c('date', 'p_high', 'threshold', 'realized', 'high')]), digits=4),
              file.path(out, paste0(a, '.json')))
   # forecast log: written once per issue date
@@ -104,6 +111,12 @@ for (a in names(ev)) {
   if (!file.exists(lf)) write.csv(row, lf, row.names=FALSE)
   else if (!(a %in% read.csv(lf)$asset)) write.table(row, lf, sep=',', row.names=FALSE, col.names=FALSE, append=TRUE)
 }
-writeLines(json(list(project='bayesian', generated=format(Sys.time(), '%Y-%m-%dT%H:%M:%SZ', tz='UTC'), assets=summ)),
+# Sampling experiment of Part 3 (3a_jpr_simulation.R): the table of this machine if 3a was run
+# here, otherwise the copy kept in ../results (the daily service does not rerun the experiment),
+# with the means published by Jacquier, Polson and Rossi for comparison
+jf <- c('../output/jpr_sim_table.csv', '../results/jpr_sim_table.csv'); jf <- jf[file.exists(jf)][1]
+jpr <- if (!is.na(jf)) list(source=basename(dirname(jf)), rows=read.csv(jf),
+                            published=if (file.exists('../results/jpr_published.csv')) read.csv('../results/jpr_published.csv'))
+writeLines(json(list(project='bayesian', generated=format(Sys.time(), '%Y-%m-%dT%H:%M:%SZ', tz='UTC'), assets=summ, jpr=jpr)),
            file.path(out, 'summary.json'))
 cat('UGT files written for', length(summ), 'assets\n')
