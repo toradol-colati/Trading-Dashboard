@@ -202,6 +202,19 @@ def histdata_unit(sym, year, month=None):
     return sorted(bars.items())
 
 
+def covers(last_t, hi):
+    """True if a HistData file whose last bar opens at last_t (Unix seconds) reaches the end of
+    trading on the UTC day hi. Trading stops on Friday at 17:00 New York (21:00 UTC in summer)
+    and restarts on Sunday evening; on the other days it runs until midnight UTC. Twelve hours
+    of slack cover holidays and early closes."""
+    wd = hi.weekday()  # Monday 0 ... Sunday 6
+    if wd in (4, 5):   # Friday, Saturday: the week ends on Friday at 21:00 UTC
+        end = dt.datetime.combine(hi - dt.timedelta(days=wd - 4), dt.time(21), dt.timezone.utc)
+    else:
+        end = dt.datetime.combine(hi, dt.time(23, 55), dt.timezone.utc)
+    return last_t >= end.timestamp() - 12 * 3600
+
+
 def histdata_fill(a, start, last, out, man, pause):
     """Fill from HistData every UTC day in [start, last] not yet in the manifest, by year for
     past years and by month in the current year (the current month is never published)."""
@@ -231,25 +244,38 @@ def histdata_fill(a, start, last, out, man, pause):
             spill = []
             continue
         want = {d.isoformat() for d in days}
-        by_month, count, nxt = {}, {}, []
+        by_day, nxt = {}, []
         for t, c in spill + rows:
             day = dt.datetime.fromtimestamp(t, dt.timezone.utc).date()
             if day > hi:
                 nxt.append((t, c))
             elif day.isoformat() in want:
-                by_month.setdefault(month_key(day), {})[t] = c
-                count[day.isoformat()] = count.get(day.isoformat(), 0) + 1
+                by_day.setdefault(day.isoformat(), {})[t] = c
         spill = nxt
+        # HistData may publish a month in parts. Only a file that reaches the end of its period
+        # covers all its days; for a partial file the days from its last bar on (the last day
+        # may be cut short) stay out of the manifest and are taken later from HistData again or
+        # from Dukascopy.
+        last_t = max(t for t, _ in rows) if rows else 0
+        if nxt or covers(last_t, hi):
+            done = want
+        else:
+            end = dt.datetime.fromtimestamp(last_t, dt.timezone.utc).date().isoformat()
+            done = {d for d in want if d < end}
+        by_month = {}
+        for d in done:
+            by_month.setdefault(d[:7], {}).update(by_day.get(d, {}))
         for mk, new in sorted(by_month.items()):
             path = os.path.join(out, mk + ".csv.gz")
             bars = read_month(path)
             bars.update(new)
             write_month(path, bars)
-        for d in want:
-            man[d] = (count.get(d, 0), "histdata")
+        for d in done:
+            man[d] = (len(by_day.get(d, {})), "histdata")
         write_manifest(os.path.join(out, "manifest.csv"), man)
-        print("%s %d%s: %d bars from HistData, %d days" % (
-            a["asset"], y, "-%02d" % m if m else "", sum(count.values()), len(want)))
+        print("%s %d%s: %d bars from HistData, %d of %d days%s" % (
+            a["asset"], y, "-%02d" % m if m else "", sum(len(by_day.get(d, {})) for d in done),
+            len(done), len(want), "" if done == want else " (file ends early)"))
         time.sleep(max(pause, 2.0))
 
 
@@ -300,6 +326,11 @@ def collect(a, first, last, root, pause):
     start = max(first, dt.date.fromisoformat(a["start"]))
     today = dt.datetime.now(dt.timezone.utc).date()
     if a.get("hist"):
+        # Before the check on partial files, a file published in parts left its missing days
+        # in the manifest with no bars: drop those after the last HistData day with bars.
+        hd = [d for d, (n, s) in man.items() if s == "histdata" and n > 0]
+        for d in [d for d, (n, s) in man.items() if hd and s == "histdata" and n == 0 and d > max(hd)]:
+            del man[d]
         histdata_fill(a, start, last, out, man, pause)
     months = sorted({month_key(d) for d in day_range(start, last)})
     for mk in months:

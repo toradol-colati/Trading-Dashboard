@@ -16,10 +16,32 @@
 # The manifest of collect.py gives the source of each UTC day; the 5-minute return between two
 # bars from different sources (HistData and Dukascopy may quote different levels) is set to
 # zero, so it enters neither r nor rv.
+# Bad ticks are removed first with rule Q4 of Barndorff-Nielsen, Hansen, Lunde and Shephard
+# (2009, Econometrics Journal 12, C1-C32), here applied to 5-minute closes instead of quotes:
+# a close is dropped if it lies more than 10 mean absolute deviations away from the median of
+# the 50 closes around it (25 before, 25 after, itself excluded). The rule removes isolated
+# spikes only: after a lasting jump half of the neighbours sit at the new level, so the
+# deviations around the median are large and nothing is dropped. The return over a dropped
+# bar then spans ten minutes.
 args <- commandArgs(trailingOnly=TRUE)
 root <- if (length(args)) args[1] else '.'
 assets <- read.csv('assets.csv')
 dir.create(file.path(root, 'daily'), showWarnings=FALSE)
+#######################################################################
+# TRUE for the prices that rule Q4 flags as outliers (h neighbours on each side, K deviations).
+# At the two ends of the sample only the existing neighbours are used. Blocks of 1e5 bars keep
+# the matrix of neighbours small.
+outliers <- function(p, h=25, K=10) {
+  n <- length(p); out <- logical(n)
+  for (s in seq(1, n, by=1e5)) {
+    i <- s:min(n, s + 1e5 - 1)
+    M <- sapply(c(-h:-1, 1:h), function(k) p[ifelse(i + k >= 1 & i + k <= n, i + k, NA)])
+    med <- apply(M, 1, median, na.rm=TRUE)
+    mad <- rowMeans(abs(M - med), na.rm=TRUE)  # mean absolute deviation from the median
+    out[i] <- abs(p[i] - med) > K*mad
+  }
+  out
+}
 #######################################################################
 for (i in seq_len(nrow(assets))) {
   a <- assets$asset[i]; w <- assets$week[i]
@@ -27,6 +49,8 @@ for (i in seq_len(nrow(assets))) {
   if (!length(files)) { cat(a, ': no data\n'); next }
   b <- do.call(rbind, lapply(files, read.csv))
   b <- b[order(b$time), ]; b <- b[!duplicated(b$time), ]
+  bad <- outliers(b$close)
+  b <- b[!bad, ]
   tm <- as.POSIXct(b$time, origin='1970-01-01', tz='UTC')
   # trading day of each bar (bars are labelled by their opening time)
   day <- if (w == 7) as.Date(tm) else as.Date(format(tm + 7*3600, tz='America/New_York'))
@@ -49,7 +73,7 @@ for (i in seq_len(nrow(assets))) {
   }
   D <- D[!short & !is.na(D$r), ]                  # the first day has no previous close
   write.csv(D, file.path(root, 'daily', paste0(a, '.csv')), row.names=FALSE)
-  cat(sprintf('%-6s %5d days %s to %s | short days merged %3d | source changes %d | sd(r) %.3f | mean(r^2)/mean(rv) %.3f | max 5-min |return| %.2f%%\n',
-              a, nrow(D), D$date[1], D$date[nrow(D)], sum(short), sum(cut), sd(D$r), mean(D$r^2)/mean(D$rv),
-              max(abs(x), na.rm=TRUE)))
+  cat(sprintf('%-6s %5d days %s to %s | bad ticks dropped %d | short days merged %3d | source changes %d | sd(r) %.3f | mean(r^2)/mean(rv) %.3f | max 5-min |return| %.2f%%\n',
+              a, nrow(D), D$date[1], D$date[nrow(D)], sum(bad), sum(short), sum(cut), sd(D$r),
+              mean(D$r^2)/mean(D$rv), max(abs(x), na.rm=TRUE)))
 }
