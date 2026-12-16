@@ -47,6 +47,8 @@ services:
       - "127.0.0.1:3001:3001"
     secrets:
       - kek.bin
+    volumes:
+      - exam-data:/exam-data:ro
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -114,6 +116,17 @@ services:
       timeout: 10s
       retries: 3
 
+  # Exam projects (Bayesian Econometrics, PBF): daily data collection and models, in R and
+  # Python. Writes only to its own volume, which the API reads (read-only). No ports, no secrets.
+  exam-projects:
+    build: ./exam-projects
+    restart: unless-stopped
+    environment:
+      TZ: UTC
+      EXAM_CORES: ${EXAM_CORES:-2}
+    volumes:
+      - exam-data:/data
+
   ui:
     build: ./ui
     restart: unless-stopped
@@ -129,6 +142,7 @@ secrets:
     file: ./secrets/robinhood.pickle
 
 volumes:
+  exam-data:
   pgdata:
   redisdata:
   hf-models:

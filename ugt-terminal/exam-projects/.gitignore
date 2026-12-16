@@ -1,0 +1,9 @@
+# Market data is never committed (the repository is public and the data
+# belong to Binance, HistData and Dukascopy). collect.py and build_daily.R rebuild it.
+data/raw/
+data/daily/
+# Results are rebuilt by the R scripts.
+*/output/
+*/figures/
+*.Rout
+.Rhistory
