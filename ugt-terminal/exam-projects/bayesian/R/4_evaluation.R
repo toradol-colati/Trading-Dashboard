@@ -64,13 +64,15 @@ for (a in todo) {
 }
 saveRDS(ev, '../output/part4_eval.rds')
 #######################################################################
-# Table 8: scores and value-at-risk tests. For each level theta0, S violations in n days:
-# posterior mean of theta under the local prior and log Bayes factors (H1 vs H0: theta = theta0)
-# with the local and the non-local prior of Part 2. Negative log BF = evidence for correct coverage.
+# Table 8: scores and value-at-risk tests. For each level theta0, S violations in n days and log
+# Bayes factors (H1 vs H0: theta = theta0) with the local and the non-local prior of Part 2;
+# negative log BF = evidence for correct coverage. var_ratio: mean r^2 over the mean predicted
+# variance (1 if the second moment is calibrated).
 #######################################################################
 tab8 <- do.call(rbind, lapply(names(ev), function(a) do.call(rbind, lapply(names(ev[[a]]$scores), function(m) {
   s <- ev[[a]]$scores[[m]]; n <- nrow(s); S1 <- sum(s[, 'hit1']); S5 <- sum(s[, 'hit5'])
   data.frame(asset=a, model=m, days=n, logscore=mean(s[, 'logscore']), crps=mean(s[, 'crps']),
+             var_ratio=mean(ev[[a]]$r^2)/mean(s[, 'sd']^2),
              hit1=S1/n, lbf1_local=lbf_local(S1, n, .01), lbf1_nonlocal=lbf_nonlocal(S1, n, .01),
              hit5=S5/n, lbf5_local=lbf_local(S5, n, .05), lbf5_nonlocal=lbf_nonlocal(S5, n, .05))
 }))))
@@ -78,6 +80,29 @@ cat('\nTable 8 - out-of-sample scores of the return forecasts (log score: higher
 cat('is better) and value-at-risk violation rates with log Bayes factors against correct coverage\n')
 print(tab8, digits=3, row.names=FALSE)
 write.csv(tab8, '../output/table8_evaluation.csv', row.names=FALSE)
+#######################################################################
+# Table 8b: why the regressions breach their 1% value at risk. On the window, with
+# e_t = (y_t - m_t)/s_t the standardized forecast error of log RV of the sequential regression and
+# z_t = r_t/sqrt(c_t RV_t) the return standardized by its realized variance:
+#   pit99 : share of days with y_t above its 99% predictive quantile (0.01 if calibrated);
+#   ratio : mean of r_t^2 over the predicted variance c_t E(RV_t | data) (1 if calibrated);
+#   cor   : correlation between e_t and z_t^2 (0 under the mixture, where z_t is independent of RV_t).
+# Then the posterior of HAR-t after the last day: mean and 95% interval of c, probabilities of nu.
+#######################################################################
+tab8b <- do.call(rbind, lapply(names(ev), function(a) {
+  f1 <- p1[[a]]; i <- match(ev[[a]]$date, f1$Z$date); S <- f1$S
+  e <- (f1$Z$y[i] - S$m[i])/S$s[i]; z <- f1$Z$r[i]/sqrt(f1$c[i]*f1$Z$rv[i])
+  pv <- f1$c[i]*exp(S$m[i] + S$s[i]^2/2)                   # E(RV) under the normal approximation
+  T <- f1$T; p <- exp(T$lp - max(T$lp)); p <- p/sum(p); cg <- exp(T$grid$lc)
+  qc <- function(a) cg[order(cg)][which(cumsum(p[order(cg)]) >= a)[1]]
+  pn <- tapply(p, T$grid$nu, sum)
+  data.frame(asset=a, pit99=mean(pt(e, S$df[i]) > .99), ratio=mean(f1$Z$r[i]^2/pv), cor=cor(e, z^2),
+             c_mean=sum(p*cg), c_lo=qc(.025), c_hi=qc(.975), nu_mode=as.numeric(names(pn)[which.max(pn)]),
+             p_nu_le5=sum(pn[as.numeric(names(pn)) <= 5]), p_normal=pn[['Inf']])
+}))
+cat('\nTable 8b - calibration of the regressions and posterior of HAR-t\n')
+print(tab8b, digits=3, row.names=FALSE)
+write.csv(tab8b, '../output/table8b_hart.csv', row.names=FALSE)
 #######################################################################
 # Figures (assets in 'show'): cumulative log score against the sequential regression (= log Bayes
 # factor of each model against it), BMA weights, PIT histograms, log BF paths of the 5% VaR test

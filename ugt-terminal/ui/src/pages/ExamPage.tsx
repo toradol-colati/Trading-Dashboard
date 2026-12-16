@@ -89,7 +89,7 @@ const AssetTable = ({ assets, selected, onSelect, compact }: {
       <thead>
         <tr className="text-[#606060] uppercase tracking-widest text-left border-b border-white/5">
           <th className="py-2 pr-3">Asset</th>
-          <th className="py-2 pr-3 text-right">Vol 1g</th>
+          <th className="py-2 pr-3 text-right">Vol 1g (HAR)</th>
           <th className="py-2 pr-3 text-right">VaR 5%</th>
           {!compact && <th className="py-2 pr-3 text-right">VaR 1%</th>}
           {!compact && <th className="py-2 pr-3">Modello top</th>}
@@ -101,11 +101,12 @@ const AssetTable = ({ assets, selected, onSelect, compact }: {
       <tbody>
         {assets.map((a) => {
           const bma = a.models.find((m) => m.model === 'BMA');
+          const har = a.models.find((m) => m.model === 'HAR');
           return (
             <tr key={a.asset} onClick={() => onSelect(a.asset)}
               className={clsx('border-b border-white/[0.03] cursor-pointer hover:bg-white/[0.03]', selected === a.asset && 'bg-neoGreen/5')}>
               <td className="py-2 pr-3 text-white">{a.asset}</td>
-              <td className="py-2 pr-3 text-right text-neoGreen">{pct(bma?.sd)}</td>
+              <td className="py-2 pr-3 text-right text-neoGreen">{pct(har?.sd)}</td>
               <td className="py-2 pr-3 text-right text-[#ff3e3e]">{pct(bma?.var5)}</td>
               {!compact && <td className="py-2 pr-3 text-right text-[#ff3e3e]">{pct(bma?.var1)}</td>}
               {!compact && <td className="py-2 pr-3 text-cyberBlue">{a.best_model}</td>}
@@ -168,14 +169,12 @@ const AssetDetail = ({ project, asset }: { project: string; asset: AssetSummary 
   const p = asset.posterior;
   return (
     <div className="grid gap-4 grid-cols-1 lg:grid-cols-2 mt-4">
-      <TerminalCard title={`${asset.asset} · VOLATILITA_PREVISTA_VS_REALIZZATA (ULTIMI 250 GIORNI, %)`}>
+      <TerminalCard title={`${asset.asset} · VOLATILITA_PREVISTA_HAR_VS_REALIZZATA (ULTIMI 250 GIORNI, %)`}>
         {error && <Notice text={error} />}
         {data && (
           <SeriesChart data={rows} unit="" keys={[
             { key: 'realized_vol', label: 'realizzata √RV', color: '#555' },
-            { key: 'sd_BMA', label: 'BMA', color: MODEL_COLORS.BMA },
-            { key: 'sd_HAR', label: 'HAR', color: MODEL_COLORS.HAR },
-            { key: 'sd_SV-t', label: 'SV-t', color: MODEL_COLORS['SV-t'] },
+            { key: 'sd_HAR', label: 'HAR, deviazione standard prevista', color: MODEL_COLORS.HAR },
           ]} />
         )}
       </TerminalCard>
@@ -310,9 +309,11 @@ export const ExamPage = ({ isWidget }: { isWidget?: boolean }) => {
           <AssetTable assets={data.assets} selected={selected} onSelect={setSelected} compact={!!isWidget} />
           {!isWidget && !current && (
             <p className="mt-3 text-[9px] text-[#555]">
-              Previsioni per il prossimo giorno di borsa: deviazione standard e VaR del rendimento giornaliero, dalla media
-              bayesiana dei modelli (BMA). Test VaR: Bayes factor sulla frequenza di violazione. PAC: probabilità che la
-              prossima settimana sia ad alta volatilità e azione di Bayes con perdite uguali. Seleziona un asset per il dettaglio.
+              Previsioni per il prossimo giorno di borsa. Vol: deviazione standard del rendimento giornaliero prevista dalla
+              regressione HAR. VaR: quantili dalla media bayesiana dei modelli (BMA); i modelli a code spesse hanno quantili
+              corretti ma una deviazione standard gonfiata dalle code, per questo la vol viene da HAR. Test VaR: Bayes factor
+              sulla frequenza di violazione all'1% e al 5%. PAC: probabilità che la prossima settimana sia ad alta volatilità e
+              azione di Bayes con perdite uguali. Seleziona un asset per il dettaglio.
             </p>
           )}
           {!isWidget && current && <AssetDetail project={project} asset={current} />}

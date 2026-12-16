@@ -16,7 +16,10 @@
 # The manifest of collect.py gives the source of each UTC day; the 5-minute return between two
 # bars from different sources (HistData and Dukascopy may quote different levels) is set to
 # zero, so it enters neither r nor rv.
-# Bad ticks are removed first with rule Q4 of Barndorff-Nielsen, Hansen, Lunde and Shephard
+# Bars before the start date of the asset in assets.csv are ignored. DXY starts on 1 January
+# 2019: until 14 December 2018 the HistData file of the dollar index (UDXUSD) holds the Dow Jones
+# index (prices near 24000), and the dollar index (near 97) begins on 17 December 2018.
+# Bad ticks are removed with rule Q4 of Barndorff-Nielsen, Hansen, Lunde and Shephard
 # (2009, Econometrics Journal 12, C1-C32), here applied to 5-minute closes instead of quotes:
 # a close is dropped if it lies more than 10 mean absolute deviations away from the median of
 # the 50 closes around it (25 before, 25 after, itself excluded). The rule removes isolated
@@ -49,6 +52,7 @@ for (i in seq_len(nrow(assets))) {
   if (!length(files)) { cat(a, ': no data\n'); next }
   b <- do.call(rbind, lapply(files, read.csv))
   b <- b[order(b$time), ]; b <- b[!duplicated(b$time), ]
+  b <- b[b$time >= as.numeric(as.POSIXct(assets$start[i], tz='UTC')), ]  # bars before the start
   bad <- outliers(b$close)
   b <- b[!bad, ]
   tm <- as.POSIXct(b$time, origin='1970-01-01', tz='UTC')

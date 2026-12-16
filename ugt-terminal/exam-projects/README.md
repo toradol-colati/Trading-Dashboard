@@ -28,7 +28,11 @@ quotes, not exchange data. Market data are never committed: the repository is pu
   the first 5-minute return of a day starts from the previous close, so Monday's `rv` includes
   the weekend gap and the 5-minute returns add up exactly to `r`;
 * a day with less than half the usual bars is merged into the next day;
-* the 5-minute return across a change of source is set to zero.
+* the 5-minute return across a change of source is set to zero;
+* isolated bad ticks are dropped (rule Q4 of Barndorff-Nielsen, Hansen, Lunde and Shephard,
+  2009: more than 10 mean absolute deviations from the median of the 50 surrounding closes);
+* bars before the `start` of `assets.csv` are ignored. DXY starts on 2019-01-01 because the
+  HistData file of the dollar index holds the Dow Jones index until 14 December 2018.
 
 ```
 python3 data/collect.py --root DIR [--assets BTC,SPX] [--from 2018-01-01] [--pause 3]
