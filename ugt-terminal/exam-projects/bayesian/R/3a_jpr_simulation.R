@@ -36,9 +36,10 @@ for (j in seq_len(nrow(cells))) {
 # Table: mean, root mean squared error and median absolute error of the estimates, Bayes posterior
 # mean vs QML; for the posterior, also the share of samples whose 95% credible interval contains
 # the true value and the mean width of the interval. When the variance of the volatility is small
-# the data say little about delta: in some samples its posterior spreads over most of (-1, 1) and
-# the posterior mean falls far from the truth, which inflates the RMSE; the median absolute error
-# is not affected by those samples, and the width of the interval shows how much is known.
+# (CV = 0.1, and a few samples with CV = 1) the data say little about delta: its posterior spreads
+# over most of (-1, 1) and the posterior mean falls far from the truth, which inflates the RMSE;
+# the median absolute error is not affected by a few such samples, and the width of the interval
+# shows how much is known. 3c_jpr_checks.R shows that this is the posterior, not the sampler.
 #######################################################################
 tab <- do.call(rbind, lapply(out, function(o) {
   E <- o$est[, 1:6]; tr <- rep(o$true, 2); A <- abs(sweep(E, 2, tr))

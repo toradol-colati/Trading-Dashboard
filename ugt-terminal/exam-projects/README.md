@@ -62,6 +62,7 @@ Run from `bayesian/R` with `EXAM_DATA=DIR` (folder with `assets.csv` and `daily/
 | `2_tests.R` | Bayes factors: day-of-week effect (fractional BF), value-at-risk coverage with local and non-local priors |
 | `3a_jpr_simulation.R` | replication of the sampling experiment of Jacquier, Polson and Rossi (1994) |
 | `3b_sv_assets.R` | SV and SV-t on the nine assets: full-sample posterior, out-of-sample forecasts |
+| `3c_jpr_checks.R` | checks of 3a where the posterior of delta is wide: chains started at the truth, long chains, posterior on a grid with a particle-filter likelihood (after 3a, about 40 minutes on 4 cores) |
 | `4_evaluation.R` | common scores, value-at-risk tests of every model (regressions, HAR-t: Student t return scaled by the regression forecast, SV, SV-t), Bayesian model averaging |
 | `5_decision.R` | weekly two-action decision on the accumulation plan |
 | `daily.R` | daily update of all of the above, then `export_ugt.R` (files of the UGT page) |
