@@ -87,7 +87,12 @@ const systemRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
     const lastTime = (sql: string) =>
       within(pool.query(sql).then((r: any) => (r.rows[0]?.t ? new Date(r.rows[0].t).toISOString() : null)), null, 4000);
     const [pricesAt, newsAt, wData, wNlp] = await Promise.all([
-      db === 'OK' ? lastTime('SELECT time AS t FROM price_ticks ORDER BY time DESC LIMIT 1') : null,
+      // Live prices are not stored in the database: worker-broker writes them only to the Redis
+      // stream stream:prices, whose entry ids start with the time in ms.
+      red === 'OK' ? within(redis.xrevrange('stream:prices', '+', '-', 'COUNT', 1).then((r) => {
+        const ms = r.length ? Number(String(r[0][0]).split('-')[0]) : NaN;
+        return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+      }), null) : null,
       db === 'OK' ? lastTime('SELECT max(ingested_at) AS t FROM news_articles') : null,
       red === 'OK' ? within(redis.exists('status:worker-data'), 0) : 0,
       red === 'OK' ? within(redis.exists('status:worker-nlp'), 0) : 0,
