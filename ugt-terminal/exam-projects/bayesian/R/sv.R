@@ -208,9 +208,10 @@ sv_pf <- function(y, draws=NULL, N=2000, store_mix=TRUE, K=100, from_end=FALSE, 
 # state of that chain), pf (particles after the last day processed), done (that day), next_mix
 # (forecast of the day after the data). Every B days the parameters are re-estimated by MCMC on
 # all the data before, with a warm start from the previous chain extended with the filtered
-# volatilities; in between, the particle filter carries on from its last state.
+# volatilities; in between, the particle filter carries on from its last state. save, if given,
+# is called with the state after each block of days, so that an interrupted run can resume.
 #######################################################################
-sv_extend <- function(o, y, fat, iter=10000, B=250, N=2000) {
+sv_extend <- function(o, y, fat, iter=10000, B=250, N=2000, save=NULL) {
   n <- length(y)
   if (is.null(o$done)) { o$lpd <- o$xf <- rep(NA, n); o$mix <- vector('list', n); o$done <- o$start - 1 }
   if (length(o$lpd) < n) {                                  # new days: extend the containers
@@ -232,8 +233,25 @@ sv_extend <- function(o, y, fat, iter=10000, B=250, N=2000) {
     p <- if (is.null(o$pf)) sv_pf(y[b], o$draws, N, from_end=TRUE) else sv_pf(y[b], state=o$pf)
     o$lpd[b] <- p$lpd; o$xf[b] <- p$xf; o$mix[b] <- p$mix; o$pf <- p$state
     o$done <- max(b); t <- o$done + 1
+    if (!is.null(save)) save(o)
   }
   o$next_mix <- pf_next(o$pf)
+  o
+}
+# State of sv_extend taken back to the day before the block that contains day k, when the data
+# from day k on have changed. In the last block the chain is kept and the particle filter is run
+# again from its start; an earlier block is estimated again, since only the last chain is kept.
+sv_rewind <- function(o, k) {
+  if (is.null(o$post)) return(NULL)
+  t0 <- o$post[o$post[, 't'] <= k, 't']
+  if (length(t0) == 0) return(NULL)
+  t0 <- max(t0); keep <- seq_len(t0 - 1)
+  o$lpd <- o$lpd[keep]; o$xf <- o$xf[keep]; o$mix <- o$mix[keep]
+  o$done <- t0 - 1; o$pf <- o$next_mix <- NULL
+  if (t0 < o$est) {
+    o$post <- o$post[o$post[, 't'] < t0, , drop=FALSE]
+    o$est <- o$draws <- o$last <- NULL
+  }
   o
 }
 #######################################################################
