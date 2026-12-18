@@ -81,7 +81,11 @@ reads that volume read-only (`/api/exam/bayesian/summary`, `/api/exam/bayesian/a
 visible, and labels each model's value-at-risk coverage from the Bayes factor with the non-local
 prior (Part 2). The first run rebuilds the history and the out-of-sample replay, which takes a few
 hours on the server; later runs take minutes. A day that a source does not serve (network error,
-file not yet published) is skipped and retried at the next run.
+file not yet published) is skipped and retried at the next run. When it is filled in, the series
+changes from that day on, so the saved SV and SV-t forecasts are recomputed from the
+re-estimation before it (kept as they were, they would be paired with the wrong days from there
+on). Their state after each block of days is kept in `bayesian/output/part3_progress/`: a run
+interrupted by a power cut resumes from there instead of starting again.
 
 The section has one tab per project. Bayesian: overview of the next-day forecasts, detail of each
 asset (charts of the evaluation window, value-at-risk test path, model weights, posterior), model
