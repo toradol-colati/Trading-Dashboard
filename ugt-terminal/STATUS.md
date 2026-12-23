@@ -29,7 +29,7 @@ This document provides an honest, verifiable status of all data sources integrat
 | TheBlock | `ingestors/rss_generic.py` | ✅ | ✅ | 🟢 |
 | Bloomberg | `ingestors/rss_generic.py` | ✅ | ✅ | 🟢 |
 | FinancialTimes | `ingestors/rss_generic.py` | ✅ | ✅ | 🟢 |
-| Reuters | `ingestors/rss_generic.py` | ✅ | ✅ | 🟢 |
+| WSJ Markets (ex Reuters, RSS chiuso nel 2020) | `ingestors/rss_generic.py` | ✅ | ✅ | 🟢 |
 | ilSole24ore | `ingestors/rss_generic.py` | ✅ | ✅ | 🟢 |
 
 ## 3. Portfolio & Brokers (worker-broker / API)
