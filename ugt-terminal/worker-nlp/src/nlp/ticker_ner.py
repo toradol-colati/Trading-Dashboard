@@ -15,6 +15,16 @@ class TickerNER:
             "DXY", "EURUSD", "GOLD",
             "EUR", "USD", "JPY", "GBP",
         }
+        # Tickers that are also ordinary words ("sui mercati", "link", "dot"):
+        # without a cashtag they count only in capitals.
+        self.common_words = {"SUI", "SOL", "LINK", "DOT", "ADA"}
+        # "Sui", the blockchain, against "Sui mercati..." opening an Italian sentence.
+        self.sui_regex = re.compile(
+            r"\bSui\b(?! [^\W\dA-Z])"
+            r"|\bSui(?= (?:is|are|and|has|have|to|for|on|with|price|tokens?|network|"
+            r"blockchain|ecosystem|validators?|wallets?|rises?|jumps?|falls?|drops?|"
+            r"surges?|gains?|slides?|rall(?:y|ies)|holders|traders)\b)"
+        )
         # Regex for cashtags: $BTC, $ETH
         self.cashtag_regex = re.compile(r'\$([A-Z]{2,6})\b')
         # Simple alias map (whole words, case-insensitive)
@@ -24,7 +34,6 @@ class TickerNER:
             "ether": "ETH",
             "ethereum": "ETH",
             "solana": "SOL",
-            "sui": "SUI",
             "nasdaq": "NASDAQ",
             "s&p 500": "SPX",
             "s&p500": "SPX",
@@ -76,8 +85,13 @@ class TickerNER:
 
         # 2. Whitelist lookup (exact matches)
         for word in re.findall(r'\b[A-Z]{2,6}\b', text.upper()):
-            if word in self.whitelist:
+            if word in self.whitelist and word not in self.common_words:
                 found[word] = None
+        for word in re.findall(r'\b[A-Z]{3,4}\b', text):
+            if word in self.common_words:
+                found[word] = None
+        if self.sui_regex.search(text):
+            found["SUI"] = None
 
         # 3. Aliases (case-insensitive)
         for alias in self.alias_regex.findall(text.lower()):

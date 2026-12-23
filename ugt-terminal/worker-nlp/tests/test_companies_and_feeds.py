@@ -18,6 +18,10 @@ ner = TickerNER()
     ("$MSFT and $T in focus", ["MSFT", "T"]),
     ("Michael Saylor's Strategy buys more bitcoin", ["BTC", "MSTR"]),
     ("UniCredit e Generali in rialzo", ["UCG", "G"]),
+    ("Sui network halts for two hours", ["SUI"]),
+    ("Bitcoin, Solana and Sui rally", ["SUI", "BTC", "SOL"]),
+    ("SUI, SOL and LINK slide", ["SUI", "SOL", "LINK"]),
+    ("$sui leads gains", ["SUI"]),
     ("TSLA, AAPL and NVDA lead", ["TSLA", "AAPL", "NVDA"]),
 ])
 def test_recognised(text, expected):
@@ -28,6 +32,9 @@ def test_recognised(text, expected):
     "Whether the two sides work together is unclear",  # contains "ether"
     "Tether files a lawsuit",                          # "ether", "sui"
     "Goldsboro suitcase maker in pursuit of growth",   # "gold", "sui"
+    "Dazi, l'effetto sui mercati europei",
+    "Sui mutui arriva una stretta",
+    "Click the link to connect the dot",
     "Apple pie prices rise",
     "Fires spread in the Amazon rainforest",
     "Travel visa rules change for students",
