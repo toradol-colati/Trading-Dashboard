@@ -25,7 +25,14 @@ RSS_FEEDS = [
     {"name": "CoinTelegraph", "url": "https://cointelegraph.com/rss", "class": "crypto_native"},
     {"name": "CoinDesk", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/", "class": "crypto_native"},
     {"name": "TheBlock", "url": "https://www.theblock.co/rss.xml", "class": "crypto_native"},
-    {"name": "Reuters", "url": "http://feeds.reuters.com/reuters/businessNews", "class": "tradfi"},
+    # Replaces Reuters, which closed its public RSS service in June 2020.
+    {
+        "name": "WSJ",
+        "url": "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
+        "class": "tradfi",
+        "max_items": 25,
+        "paywalled": True,
+    },
     {"name": "Bloomberg", "url": "https://www.bloomberg.com/feeds/bview/rss", "class": "tradfi"},
     {"name": "FinancialTimes", "url": "https://www.ft.com/?format=rss", "class": "tradfi"},
     {"name": "ilSole24ore", "url": "https://www.ilsole24ore.com/rss/economia.xml", "class": "tradfi"}

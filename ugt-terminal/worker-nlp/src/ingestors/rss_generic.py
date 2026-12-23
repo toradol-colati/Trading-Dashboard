@@ -1,6 +1,6 @@
 import asyncio
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import aiohttp
 import feedparser
@@ -50,11 +50,16 @@ class RSSGenericIngestor:
                 error=str(feed.bozo_exception),
             )
         articles = []
-        for entry in feed.entries:
+        for entry in self._select_entries(feed.entries, config.get("max_items")):
             published_parsed = getattr(entry, 'published_parsed', None)
             published_at = entry.get('published') or entry.get('updated')
             if not published_at and published_parsed:
                 published_at = time.strftime('%Y-%m-%dT%H:%M:%SZ', published_parsed)
+
+            body = entry.get("summary") or entry.get("description") or ""
+            if not body and config.get("paywalled"):
+                # An empty body triggers the browser fallback, useless on a paywall.
+                body = entry.get("title") or ""
 
             articles.append({
                 "external_id": entry.get("id") or entry.get("link") or entry.get("title"),
@@ -62,8 +67,23 @@ class RSSGenericIngestor:
                 "class": config.get('class', 'tradfi'),
                 "url": entry.get("link"),
                 "title": entry.get("title"),
-                "body": entry.get("summary") or entry.get("description") or "",
+                "body": body,
                 "published_at": published_at,
             })
 
         return articles
+
+    @staticmethod
+    def _select_entries(entries: List[Any], max_items: Optional[int]) -> List[Any]:
+        """Most recent `max_items` entries without repeats. Every entry goes
+        through the NLP models at each poll, so long feeds need a cap."""
+        if not max_items:
+            return entries
+        unique = {entry.get("id") or entry.get("link"): entry for entry in entries}
+        epoch = time.gmtime(0)
+        recent = sorted(
+            unique.values(),
+            key=lambda entry: tuple(entry.get("published_parsed") or epoch),
+            reverse=True,
+        )
+        return recent[:max_items]

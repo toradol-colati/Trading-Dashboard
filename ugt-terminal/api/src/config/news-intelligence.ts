@@ -147,6 +147,7 @@ export const MACRO_KEYWORDS = [
 
 export const HIGH_CREDIBILITY_SOURCES = new Set([
   'REUTERS',
+  'WSJ',
   'BLOOMBERG',
   'FINANCIALTIMES',
   'FT',
