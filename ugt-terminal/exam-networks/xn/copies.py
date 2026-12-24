@@ -185,8 +185,9 @@ def group_by_keys(sites: list, tks: list[int], oks: list[int], times: list[float
                   window_hours: float | None = None) -> tuple[UnionFind, set[int]]:
     """Joins the articles that share a headline key or an opening key (0 means no key). Returns
     the union-find structure and the set of opening keys discarded as site-wide descriptions.
-    times: hours on any common clock; with window_hours, articles farther apart are not joined
-    directly (they can still end in one group through an article in between)."""
+    times: hours on any common clock (NaN: no time, close to everything); with window_hours,
+    articles farther apart are not joined directly (they can still end in one group through an
+    article in between)."""
     n = len(sites)
     bad = boilerplate_openings(zip(sites, tks, oks))
     uf = UnionFind(n)
@@ -198,7 +199,7 @@ def group_by_keys(sites: list, tks: list[int], oks: list[int], times: list[float
                 continue
             b = bucket[k]
             for j in reversed(b):
-                if times is None or window_hours is None or abs(times[i] - times[j]) <= window_hours:
+                if times is None or window_hours is None or not abs(times[i] - times[j]) > window_hours:
                     uf.union(i, j)
                     break
             b.append(i)
@@ -219,10 +220,9 @@ def group(articles: list[dict], *, near: float | None = None, window_hours: floa
     t0 = min((a["time"] for a in articles if a.get("time") is not None), default=None)
     times = None
     if t0 is not None and window_hours is not None:
-        # an article without a time is treated as close to everything
+        # an article without a time is close to everything: it joins the last article with one of its keys
         times = [((a["time"] - t0).total_seconds() / 3600 if a.get("time") is not None else float("nan")) for a in articles]
-    uf, bad = group_by_keys([str(a.get("site")) for a in articles], tks, oks,
-                            None if times is None or any(t != t for t in times) else times, window_hours)
+    uf, bad = group_by_keys([str(a.get("site")) for a in articles], tks, oks, times, window_hours)
     if near is not None:
         sets = [set(k[0].split()) if k[0] else set() for k in keys]
         order = sorted(range(n), key=lambda i: len(sets[i]))

@@ -549,7 +549,8 @@ class Daily(World):
         words = " ".join(self.blocks(tab, "text")[0]["paragraphs"])
         self.assertIn("delle 2 volte in cui una società nomina come concorrente un'altra di cui si è letto il bilancio, 2 sono ricambiate (100%)", words)
         # Intel and TSMC name Apple as a customer, and Apple names only TSMC as a supplier; Apple and Intel name TSMC, which names only Apple
-        self.assertIn("fornitori sono 1 su 2; tra i fornitori dichiarati, quelli che lo nominano tra i propri clienti sono 1 su 2.", words)
+        # the pair that confirms itself is one: Apple and TSMC, counted once
+        self.assertIn("Succede per 1 coppia, su 2 clienti dichiarati e 2 fornitori dichiarati che depositano a loro volta un bilancio (una coppia conta", words)
         named = self.table(tab, "Le più nominate")["rows"]
         self.assertEqual([(r["kind"]["label"], r["company"], r["n"]) for r in named if r["kind"]["label"] == "fornitore"], [("fornitore", "TSMC", 2)])
 

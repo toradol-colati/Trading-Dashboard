@@ -362,10 +362,19 @@ def network_blocks(net: dict | None, names: dict[str, str], sector_label: dict[s
     c = net.get("confirmed") or {}
     cu, su = c.get("customer") or {}, c.get("supplier") or {}
     if cu.get("said") or su.get("said"):
-        text.append("Due bilanci a confronto: tra i clienti dichiarati che depositano a loro volta un bilancio, quelli che nominano chi scrive tra i propri "
-                    f"fornitori sono {fmt_num(cu.get('confirmed', 0))} su {fmt_num(cu.get('said', 0))}; tra i fornitori dichiarati, quelli che lo nominano tra i propri "
-                    f"clienti sono {fmt_num(su.get('confirmed', 0))} su {fmt_num(su.get('said', 0))}. Una dichiarazione senza conferma non è per questo sbagliata: "
-                    "il bilancio dell'altra società può non nominare una controparte che per lei pesa poco.")
+        # "A sells to B" confirmed by B is the same pair as "B buys from A" confirmed by A: one count, seen from both sides
+        if cu.get("confirmed", 0) == su.get("confirmed", 0):
+            n = cu.get("confirmed", 0)
+            s = ("Due bilanci a confronto: una società scrive che un'altra è sua cliente, e l'altra la nomina tra i propri fornitori. "
+                 + (f"Succede per {times(n, 'coppia', 'coppie')}" if n else "Non succede per nessuna coppia")
+                 + f", su {fmt_num(cu.get('said', 0))} clienti dichiarati e {fmt_num(su.get('said', 0))} fornitori dichiarati che depositano a loro volta "
+                 "un bilancio" + (" (una coppia conta una volta, vista dai due lati)." if n else "."))
+        else:
+            s = ("Due bilanci a confronto: tra i clienti dichiarati che depositano a loro volta un bilancio, quelli che nominano chi scrive tra i propri "
+                 f"fornitori sono {fmt_num(cu.get('confirmed', 0))} su {fmt_num(cu.get('said', 0))}; tra i fornitori dichiarati, quelli che lo nominano tra i "
+                 f"propri clienti sono {fmt_num(su.get('confirmed', 0))} su {fmt_num(su.get('said', 0))}.")
+        text.append(s + " Una dichiarazione senza conferma non è per questo sbagliata: il bilancio dell'altra società può non nominare una controparte "
+                    "che per lei pesa poco.")
     if sm.get("nmi") is not None:
         s = (f"Settori: i {fmt_num(f['groups'])} gruppi trovati sui soli legami e i settori di {fmt_num(sm['nodes'])} società con un bilancio hanno un accordo di "
              f"{fmt_num(sm['nmi'], 2)} su una scala da 0 a 1 (informazione mutua normalizzata)")

@@ -225,7 +225,8 @@ number of statements between two companies.
   company names and is named the same number of times (degree-preserving swaps of arcs: Maslov
   and Sneppen, "Specificity and Stability in Topology of Protein Networks", Science 296, 2002).
 * **Do two reports confirm each other?** A writes that B is its customer: does B, if its
-  report was read, name A among its suppliers? And the reverse.
+  report was read, name A among its suppliers? Read from the supplier's side the pairs are the
+  same, so a pair counts once; what differs is how many statements could be confirmed.
 * **Groups and sectors.** Louvain communities of the contacts (Blondel, Guillaume, Lambiotte,
   Lefebvre, "Fast unfolding of communities in large networks", Journal of Statistical
   Mechanics 2008), compared with the sector the SEC gives to each company (major group of the
@@ -244,10 +245,11 @@ from the corpus as the weekly step keeps them; development and test half togethe
 companies of the list have a report, with 406 links (67 customers, 74 suppliers, 265
 competitors) among 213 companies and 370 pairs; 184 companies are in one connected part.
 Competition is returned 26 times in 202 (13%), against 1% in the random networks (12 standard
-deviations). Of 53 customers named that file a report, 2 name the writer among their
-suppliers; of 52 suppliers, 2 name it among their customers. The 20 groups and the sectors of
-175 companies agree 0.61 on a scale from 0 to 1, against 0.34 in the random networks (14
-standard deviations). These are the numbers of five-year-old reports: the page shows the ones
+deviations). Two pairs confirm each other (one writes that the other is a customer, the other
+names it among its suppliers), out of 53 customers and 52 suppliers named that file a report:
+a pair is the same seen from the two sides, so it is counted once. The 20 groups and the
+sectors of 175 companies agree 0.61 on a scale from 0 to 1, against 0.34 in the random
+networks (14 standard deviations). These are the numbers of five-year-old reports: the page shows the ones
 of the reports read on the server.
 
 ## Output

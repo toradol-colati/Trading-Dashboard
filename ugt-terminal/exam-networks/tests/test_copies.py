@@ -12,7 +12,7 @@ OPEN = ("Shares of the fictional lender Example Bank fell eleven percent on Tues
 
 
 def art(site, title, text="", minutes=0, outlet=None):
-    return {"site": site, "title": title, "text": text, "time": T0 + timedelta(minutes=minutes), "outlet": outlet}
+    return {"site": site, "title": title, "text": text, "time": None if minutes is None else T0 + timedelta(minutes=minutes), "outlet": outlet}
 
 
 class Keys(unittest.TestCase):
@@ -111,6 +111,13 @@ class Groups(unittest.TestCase):
         self.assertEqual(copies.group(arts, window_hours=48), [])
         self.assertEqual(copies.group(arts, window_hours=96), [[0, 1]])
         self.assertEqual(copies.group(arts), [[0, 1]])
+
+    def test_an_article_without_a_time_does_not_switch_the_window_off(self):
+        same = "Example Bank shares slide after warning on loan losses"
+        arts = [art("a.com", same, "", 0), art("b.com", same, "", 60 * 72), art("c.com", same, "", None)]
+        # it joins the last article with its headline; the two with a time stay as far apart as they are
+        self.assertEqual(copies.group(arts, window_hours=48), [[1, 2]])
+        self.assertEqual(copies.group(arts, window_hours=96), [[0, 1, 2]])
 
     def test_group_through_an_article_in_between(self):
         # the first and the last share neither headline nor opening, the middle one shares one key with each
