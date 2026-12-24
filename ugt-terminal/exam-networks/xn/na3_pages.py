@@ -1,6 +1,7 @@
 """NA 3: what the weekly and the daily step share. The map in use, and the blocks that tell a scenario."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -227,3 +228,238 @@ def scenario_blocks(m: Map, sc: dict, suffix: str = "") -> list[dict]:
              + (f"I ponti ({fmt_usd(main['bridged'])}) sono elencati ma non sommati: lo stesso valore ricompare sulla catena di arrivo."
                 if main.get("bridged", 0) > 0 else "")))
     return out
+
+
+# ------------------------------------------------------------------------------------------
+# the two crises of the past (results/na3/history.json, written once by tools/na3_history.py)
+# ------------------------------------------------------------------------------------------
+RULE_LABEL = {"clearing": "a conti fatti", "debtrank": "stima severa (DebtRank)", "prorata": "in proporzione alle garanzie"}
+CRITERION = {"model": "perdita prevista dalla mappa", "first": "solo primo giro (chi tiene UST o LUNA)", "debtrank": "perdita prevista, stima severa",
+             "ust_only": "perdita prevista con il solo UST", "size": "dimensione (i piccoli per primi)"}
+
+
+def _points(x: float | None) -> str:
+    """An error between two losses, in percentage points."""
+    return "n.d." if x is None else fmt_num(100 * x, 1) + " punti"
+
+
+MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre")
+
+
+def _when(ts: float | None) -> str:
+    if not ts:
+        return "n.d."
+    t = datetime.fromtimestamp(int(ts), timezone.utc)
+    return f"{t.day} {MONTHS[t.month - 1]} {t.year}, {t:%H:%M} UTC"
+
+
+def _date(day: str) -> str:
+    """2023-03-10 as 10 marzo 2023."""
+    y, m, d = (int(x) for x in day.split("-"))
+    return f"{d} {MONTHS[m - 1]} {y}"
+
+
+def _two(x: float | None) -> float | None:
+    """Two decimals, and never a zero with the minus sign."""
+    return None if x is None else round(x, 2) + 0.0
+
+
+def _minus(text: str) -> str:
+    """Numbers below zero with the minus sign of the pages."""
+    return text.replace("-", "\u2212")
+
+
+def _usdc_blocks(u: dict) -> list[dict]:
+    main = next(r for r in u["rules"] if r["rule"] == MAIN and r["par"])
+    bench = u["benchmarks"]
+    out_n = sum(len(v) for v in u["left_out"].values())
+    out = [B.kpis([
+        B.kpi("USDC al minimo", "−" + fmt_pct(u["loss"], 1), f"{_when(u['usdc_low_time'])}; mappa del {_date(u['day'])}", "bad"),
+        B.kpi("Stablecoin confrontate", u["targets"], f"almeno 10 mln $ in circolazione e in parità quel giorno; {out_n} escluse"),
+        B.kpi("Errore medio della mappa", _points(main["all"]["mae"]), f"tra caduta prevista e osservata; {_points(main['fresh']['mae'])} "
+                                                                       "sulle monete non note a chi ha scritto i legami"),
+        B.kpi("Errore senza mappa", f"{fmt_num(100 * bench['all_fall']['all']['mae'], 1)} e {fmt_num(100 * bench['none_falls']['all']['mae'], 1)}",
+              "punti, dicendo «cadono tutte come USDC» e «non ne cade nessuna»", "muted"),
+    ])]
+    rows = []
+    for r in u["rows"]:
+        rows.append({"symbol": r["symbol"], "circ": r["circulating"], "obs": 100 * r["observed"], "pred": 100 * r["pred"]["clearing+par"],
+                     "alt": 100 * r["pred"]["debtrank+par"], "nopar": 100 * r["pred"]["clearing"],
+                     "link": (r["link"].strip() + (" (senza composizione: non trasmette)" if r.get("blind") else ""))
+                     or ("nessuno" if r["in_map"] else "non è nella mappa"),
+                     "known": {"label": "già nota", "tone": "muted"} if r["remembered"] else None,
+                     "_detail": [{"label": "Nome", "text": r["name"]}, {"label": "Tenuta dai protocolli della mappa", "text": fmt_usd(r["held"])}]})
+    out.append(B.table(
+        "USDC, marzo 2023: caduta prevista e osservata delle altre stablecoin",
+        [B.col("symbol", "Stablecoin"), B.col("known", "", "badge", help="la sorte di questa moneta in quei giorni era nota a chi ha scritto i legami"),
+         B.col("circ", "In circolazione", "usd", hide_mobile=True), B.col("obs", "Osservata", "pct", digits=1),
+         B.col("pred", "Prevista", "pct", digits=1, help="a conti fatti, con la creazione alla pari"),
+         B.col("alt", "Stima severa", "pct", digits=1, help=ALT_HELP, hide_mobile=True),
+         B.col("nopar", "Senza creazione alla pari", "pct", digits=1, hide_mobile=True), B.col("link", "Legame nella mappa", hide_mobile=True)],
+        rows, sort="obs", page=12,
+        note="Osservata: il prezzo orario più basso tra le 18:00 del 10 marzo e la fine del 12 marzo 2023 (UTC), rispetto al prezzo alla data "
+             "della mappa. Prevista: la perdita della moneta nello scenario in cui USDC perde quanto ha perso al suo minimo. Escluse: "
+             + "; ".join(x for x in (("senza prezzi orari " + ", ".join(u["left_out"]["no_price"])) if u["left_out"]["no_price"] else "",
+                                     ("già fuori parità " + ", ".join(u["left_out"]["off_peg"])) if u["left_out"]["off_peg"] else "") if x) + "."))
+    rrows = []
+    for r in u["rules"]:
+        rrows.append({"rule": RULE_LABEL[r["rule"]] + (", con creazione alla pari" if r["par"] else ", senza"), "all": 100 * r["all"]["mae"],
+                      "fresh": 100 * r["fresh"]["mae"], "linked": 100 * r["linked"]["mae"] if r["linked"]["mae"] is not None else None,
+                      "rho": _two(r["all"]["spearman"]), "_tone": "good" if r["rule"] == MAIN and r["par"] else None})
+    for key, label in (("all_fall", "senza mappa: cadono tutte come USDC"), ("none_falls", "senza mappa: non ne cade nessuna")):
+        b = bench[key]
+        rrows.append({"rule": label, "all": 100 * b["all"]["mae"], "fresh": 100 * b["fresh"]["mae"],
+                      "linked": 100 * b["linked"]["mae"] if b["linked"]["mae"] is not None else None, "rho": None})
+    out.append(B.table(
+        "USDC: errore medio per regola",
+        [B.col("rule", "Regola"), B.col("all", f"Tutte ({main['all']['n']})", "num", digits=1, help="errore medio assoluto, in punti percentuali"),
+         B.col("fresh", f"Non note ({main['fresh']['n']})", "num", digits=1, help="solo le monete la cui sorte non era nota a chi ha scritto i legami"),
+         B.col("linked", f"Con un legame ({main['linked']['n']})", "num", digits=1, hide_mobile=True),
+         B.col("rho", "Stesso ordine", "num", digits=2, help="Spearman tra caduta prevista e osservata; vuoto quando la previsione è uguale per tutte",
+               hide_mobile=True)],
+        rrows, sortable=False,
+        note="La riga evidenziata è la regola usata nelle schede. Le due righe «senza mappa» sono i termini di paragone: una previsione vale "
+             "qualcosa solo se sbaglia meno di entrambe."))
+    return out
+
+
+def _terra_blocks(t: dict) -> list[dict]:
+    m_all, m_out, m_second = t["measures"]["all"], t["measures"]["not_terra"], t["measures"]["second_round"]
+    mod = m_all["model"]
+    tp = round((mod.get("precision") or 0.0) * (mod.get("flagged") or 0))
+    out = [B.kpis([
+        B.kpi("UST e LUNA in una settimana", f"−{fmt_pct(t['shocks']['UST'], 0)} e −{fmt_pct(t['shocks']['LUNA'], 0)}",
+              f"dal 7 al 14 maggio 2022; mappa del {_date(t['day'])}", "bad"),
+        B.kpi("Protocolli confrontati", mod["n"], f"almeno 10 mln $ quel giorno; variazione mediana del valore {_minus(fmt_pct(t['median_change'], 0))}"),
+        B.kpi("Segnalati e finiti tra i peggiori", f"{tp} su {mod.get('flagged', 0)}",
+              f"segnalato: perdita prevista di almeno il 5%; peggiori: i {mod['worst']} con il calo maggiore"),
+        B.kpi("Ordine previsto e ordine osservato", "ρ " + _minus(fmt_num(mod["spearman"], 2)) if mod.get("spearman") is not None else "n.d.",
+              f"Spearman tra perdita prevista e calo osservato; con la sola dimensione {_minus(fmt_num(m_all['size']['spearman'], 2))}"
+              if m_all["size"].get("spearman") is not None else None),
+    ])]
+    rows = []
+    for key in ("model", "first", "debtrank", "ust_only", "size"):
+        a, b, c = m_all.get(key) or {}, m_out.get(key) or {}, m_second.get(key) or {}
+        rows.append({"what": CRITERION[key], "rho": _two(a.get("spearman")), "auc": _two(a.get("auc")),
+                     "hit": f"{round((a.get('precision') or 0) * a['flagged'])} su {a['flagged']}" if a.get("flagged") is not None else None,
+                     "rho_out": _two(b.get("spearman")), "auc_out": _two(b.get("auc")), "auc_second": _two(c.get("auc")),
+                     "_tone": "good" if key == "model" else None})
+    out.append(B.table(
+        "Terra, maggio 2022: quanto vale ciascun criterio",
+        [B.col("what", "Criterio"), B.col("rho", "Stesso ordine", "num", digits=2, help="Spearman tra il criterio e il calo osservato del valore"),
+         B.col("auc", "Riconosce i peggiori", "num", digits=2,
+               help="AUC: probabilità che un protocollo del decimo peggiore abbia un valore del criterio più alto di un altro; 0.50 = a caso"),
+         B.col("hit", "Segnalati giusti", help="tra i protocolli con perdita prevista di almeno il 5%, quanti sono finiti nel decimo peggiore",
+               hide_mobile=True),
+         B.col("rho_out", "Stesso ordine, fuori da Terra", "num", digits=2, hide_mobile=True),
+         B.col("auc_out", "Peggiori, fuori da Terra", "num", digits=2, hide_mobile=True),
+         B.col("auc_second", "Peggiori, senza UST né LUNA", "num", digits=2, hide_mobile=True,
+               help="solo i protocolli che non tenevano UST né LUNA: qui conta soltanto il secondo giro")],
+        rows, sortable=False,
+        note=f"Protocolli: {m_all['model']['n']} in tutto, {m_out['model']['n']} non solo su Terra, {m_second['model']['n']} senza UST né LUNA. "
+             "Calo osservato: variazione del valore del protocollo tra il 7 e il 14 maggio 2022. «Solo su Terra» segue l'elenco delle catene "
+             "di oggi: chi è nato su Terra e poi si è spostato, come Anchor, è contato fuori."))
+    prows = [{"name": r["name"], "category": r["category"], "terra": {"label": "solo Terra", "tone": "muted"} if r["terra_only"] else None,
+              "tvl": r["tvl"], "model": 100 * r["model"], "first": 100 * r["first"], "change": 100 * r["change"],
+              "change2": 100 * r["change2"] if r["change2"] is not None else None} for r in t["rows"]]
+    out.append(B.table(
+        "Terra: i protocolli più esposti secondo la mappa",
+        [B.col("name", "Protocollo"), B.col("terra", "", "badge"), B.col("category", "Categoria", hide_mobile=True),
+         B.col("tvl", "Valore il 7 maggio", "usd", hide_mobile=True), B.col("model", "Perdita prevista", "pct", digits=1),
+         B.col("first", "Di cui primo giro", "pct", digits=1, hide_mobile=True), B.col("change", "Variazione osservata", "pct", digits=1),
+         B.col("change2", "A due settimane", "pct", digits=1, hide_mobile=True)],
+        prows, sort="model", page=10))
+    return out
+
+
+def _second_round(sr: dict) -> str:
+    """Through which tokens the second round reaches the protocols that held neither UST nor LUNA."""
+    ch = sr.get("channels") or {}
+    out = f"Protocolli raggiunti dal solo secondo giro: {sr['exposed']}"
+    if not ch:
+        return out + "."
+    out += " (" + ", ".join(f"{n} attraverso {tok}" for tok, n in ch.items()) + ")."
+    if "STETH" in ch:
+        out += (" stETH scende nel calcolo perché la fonte dà a Lido un solo bilancio, dove stavano insieme l'ETH e il LUNA in deposito: era "
+                "garantito dal solo ETH, quindi quel passaggio è un errore del modello e non un contagio.")
+    aust = [x for x in sr.get("names", []) if x.get("via") == "AUST"]
+    if aust:
+        out += " Attraverso aUST, la ricevuta dei depositi in UST: " + ", ".join(
+            f"{x['name']} {_minus(fmt_pct(x['change'], 0)) if x['change'] < 0 else '+' + fmt_pct(x['change'], 0)}" for x in aust) + "."
+    return out
+
+
+def _reading(h: dict) -> list[str]:
+    """What the check says, in sentences that follow the numbers (so that they cannot contradict them)."""
+    u, t = h["usdc"], h["terra"]
+    main = next(r for r in u["rules"] if r["rule"] == MAIN and r["par"])
+    plain = next(r for r in u["rules"] if r["rule"] == MAIN and not r["par"])
+    falls, holds = u["benchmarks"]["all_fall"], u["benchmarks"]["none_falls"]
+    e, e_falls, e_holds = main["all"]["mae"], falls["all"]["mae"], holds["all"]["mae"]
+    n = main["all"]["n"]
+    if e < min(e_falls, e_holds):
+        verdict = (f"Su tutte le {n} la mappa sbaglia meno di entrambi i termini di paragone: {_points(e)} contro {_points(e_falls)} "
+                   f"(«cadono tutte come USDC») e {_points(e_holds)} («non ne cade nessuna»).")
+    elif e < e_holds:
+        verdict = (f"Su tutte le {n} la mappa sbaglia in media {_points(e)}: meno di «non ne cade nessuna» ({_points(e_holds)}), più di «cadono "
+                   f"tutte come USDC» ({_points(e_falls)}). In quei giorni è sceso quasi ogni dollaro costruito sulla catena, anche dove la mappa "
+                   "non conosce legami.")
+    elif e < e_falls:
+        verdict = (f"Su tutte le {n} la mappa sbaglia in media {_points(e)}: meno di «cadono tutte come USDC» ({_points(e_falls)}), più di «non ne "
+                   f"cade nessuna» ({_points(e_holds)}).")
+    else:
+        verdict = (f"Su tutte le {n} la mappa non batte nessuno dei due termini di paragone: sbaglia in media {_points(e)}, contro "
+                   f"{_points(e_falls)} («cadono tutte come USDC») e {_points(e_holds)} («non ne cade nessuna»).")
+    silent = [r["symbol"] for r in u["rows"] if r["pred"]["clearing+par"] < 0.005 and r["observed"] >= 0.05]
+    linked = main["linked"]
+    own = [r for r in u["rows"] if str(r.get("origin") or "").startswith("fonte") and not r["remembered"] and not r.get("blind")]
+    clean = ("" if not own else
+             " Il confronto più pulito è sulle monete non note il cui legame è dichiarato dalla fonte, dove la previsione viene dalla sola "
+             "composizione delle garanzie: " + ", ".join(
+                 f"{r['symbol']} prevista {fmt_pct(r['pred']['clearing+par'], 1)} e osservata {fmt_pct(r['observed'], 1)}" for r in own) + ".")
+    usdc = ["USDC. " + (f"Per le {linked['n']} stablecoin con un legame nella mappa l'errore medio è di {_points(linked['mae'])}, contro "
+                        f"{_points(falls['linked']['mae'])} dicendo «cadono tutte come USDC» e {_points(holds['linked']['mae'])} dicendo «non ne cade "
+                        "nessuna». " if linked["n"] else "") + verdict
+            + (f" Monete scese di almeno il 5% senza un legame che trasmetta la perdita: {len(silent)} ({', '.join(silent[:8])}"
+               f"{' e altre' if len(silent) > 8 else ''}); per quelle la mappa non diceva nulla." if silent else "")
+            + clean
+            + f" Senza la creazione alla pari l'errore medio è di {_points(plain['all']['mae'])}: quel legame è stato scritto dopo aver visto che "
+              "senza di esso la caduta di DAI non era prevista, quindi per le monete «già note» il confronto descrive e non prova."]
+
+    m_all, m_second = t["measures"]["all"], t["measures"]["second_round"]
+    mod, size = m_all["model"], m_all["size"]
+    flagged = mod.get("flagged") or 0
+    tp = round((mod.get("precision") or 0.0) * flagged)
+    better = mod.get("spearman") is not None and size.get("spearman") is not None and mod["spearman"] > size["spearman"]
+    auc2 = (m_second.get("model") or {}).get("auc")
+    sees = "non c'è abbastanza per dirlo" if auc2 is None else (
+        f"la mappa distingue in parte chi è crollato (AUC {fmt_num(auc2, 2)}; 0.50 = a caso)" if auc2 >= 0.6 else
+        f"la mappa non distingue chi è crollato (AUC {fmt_num(auc2, 2)}; 0.50 = a caso)")
+    terra = ["Terra. " + (f"Protocolli segnalati dalla mappa: {flagged}, di cui {tp} finiti tra i {mod['worst']} peggiori; segnalando a caso "
+                          f"sarebbero stati {fmt_num(flagged * mod['base_rate'], 1)}. " if flagged else "La mappa non segnalava alcun protocollo. ")
+             + (f"L'ordine previsto segue quello osservato {'solo debolmente' if mod['spearman'] < 0.3 else 'in parte'} "
+                f"(ρ {_minus(fmt_num(mod['spearman'], 2))}), {'più' if better else 'non più'} della sola dimensione "
+                f"({_minus(fmt_num(size['spearman'], 2))}). " if mod.get("spearman") is not None and size.get("spearman") is not None else "")
+             + "Quasi tutto viene dal primo giro, che è un'identità contabile: chi teneva UST o LUNA ha perso con loro. Tra i "
+             + f"{m_second['model']['n']} protocolli che non ne tenevano, {sees}. " + _second_round(t["second_round"])]
+
+    cov = t["coverage"]
+    limits = ["Che cosa manca. Quella settimana è sceso l'intero mercato (variazione mediana del valore dei protocolli "
+              f"{_minus(fmt_pct(t['median_change'], 0))}), e lo scenario non lo contiene. Per il {fmt_pct(1 - cov['known_share'], 0)} del valore "
+              f"della mappa di maggio 2022 la fonte non pubblica una composizione utilizzabile ({', '.join(cov['largest_unusable'][:3])}). Lo "
+              "storico porta i simboli, le categorie e le segnalazioni di oggi. Un protocollo con più prodotti è un solo bilancio: una perdita "
+              "su uno passa anche ai token garantiti dagli altri. I prezzi di mercato, nel panico, scendono anche senza un legame di bilancio: la "
+              "verifica misura quanto la mappa vede, non quanto prevede."]
+    return usdc + terra + limits
+
+
+def history_blocks(h: dict | None) -> list[dict]:
+    """The check on the two crises as blocks of the tab Verifica."""
+    if not h or not h.get("usdc") or not h.get("terra"):
+        return [B.notice("La verifica sulle due crisi (USDC, marzo 2023; Terra, maggio 2022) non è stata ancora calcolata.", "warn")]
+    return [B.text("La mappa avrebbe detto chi sarebbe stato colpito?", [
+        "La mappa è stata ricostruita com'era alla vigilia di due crisi, con ciò che la fonte pubblica per quei giorni, e su di essa è stato "
+        "calcolato lo scenario della crisi: il token all'origine perde quanto ha perso davvero. Il confronto è con ciò che è successo agli altri.",
+        "Giorno della mappa, protocolli, perdita ipotizzata, misura dell'errore e termini di paragone sono stati fissati prima di guardare i "
+        "risultati. I legami scritti a mano sono stati compilati sapendo com'erano finite alcune stablecoin: sono segnate «già nota» e contate a parte.",
+    ])] + _usdc_blocks(h["usdc"]) + _terra_blocks(h["terra"]) + [B.text("Come leggere la verifica", _reading(h))]

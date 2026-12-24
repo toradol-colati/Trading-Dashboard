@@ -283,15 +283,9 @@ def tab_rete(m: pages.Map, r: dict) -> list[dict]:
 # ------------------------------------------------------------------------------------------
 # tab Verifica
 # ------------------------------------------------------------------------------------------
-def history_blocks(h: dict | None) -> list[dict]:
-    if not h:
-        return [B.notice("La verifica sulle due crisi (USDC, marzo 2023; Terra, maggio 2022) non è stata ancora calcolata.", "warn")]
-    return list(h.get("blocks") or [])
-
-
 def tab_verifica(m: pages.Map, r: dict, history: dict | None, failed: list[dict]) -> list[dict]:
     n = m.meta["notes"]
-    out = history_blocks(history)
+    out = pages.history_blocks(history)
     rows = [{"label": v["label"], "tokens": v["tokens"], "rho": v["rho_total"], "rho2": v["rho_indirect"], "top": f"{v['top10_kept']} su 10",
              "ratio": v["indirect_ratio"]} for v in r["robust"]]
     out.append(B.table(

@@ -15,6 +15,8 @@ DAI.E,alias,DAI,,,DAI portato su un'altra catena da un ponte,
 WETH.E,alias,ETH,,,ETH portato su un'altra catena da un ponte,
 USTC,alias,UST,,,nome di UST dopo il crollo di maggio 2022,
 LUNC,alias,LUNA,,2022-05-27,nome della vecchia LUNA dopo il crollo: prima del 28 maggio 2022 LUNA è quella,
+STADER-LUNAX,alias,LUNAX,,,altro nome con cui la fonte scrive LUNAX,
+BONDED-LUNA,alias,BLUNA,,,altro nome con cui la fonte scrive bLUNA,
 WBTC,par,BTC,,,BTC in custodia (BitGo e BiT Global),https://wbtc.network
 CBBTC,par,BTC,,,BTC in custodia presso Coinbase,https://www.coinbase.com/cbbtc
 BTCB,par,BTC,,,BTC in custodia presso Binance,

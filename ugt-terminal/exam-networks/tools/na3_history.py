@@ -3,7 +3,8 @@
 
 The map of the service is rebuilt as it was on the eve of two crises, with what DefiLlama publishes
 for those days, and the scenario of the crisis is run on it. It is computed once, away from the UGT
-server; only summary tables go to results/na3/history.json, which the weekly step and the page read.
+server; only summary tables go to results/na3/history.json, which the weekly step turns into the tab Verifica
+(xn/na3_pages.py, history_blocks).
 
     python3 tools/na3_history.py collect     # history of the protocols, resumable (about an hour)
     python3 tools/na3_history.py stables     # circulation of the stablecoins and prices of the two crises
@@ -36,6 +37,12 @@ Terra, May 2022 (UST lost its peg and LUNA its value).
     Terra alone.
   * The first round is an identity of accounting (who holds UST loses with UST): what the network adds
     is the second round, and it is reported apart.
+
+Added after a first run on a partial collection, when part of the outcomes had been seen (no measure
+above changed): two name variants of Terra tokens in the table of the links (STADER-LUNAX, BONDED-LUNA),
+the chain name Terra2, the reading of each daily price at the nearest day, and three explanatory
+fields of the output (origin of a link, whether its issuer has a usable composition, the token through
+which the second round reaches a protocol).
 """
 from __future__ import annotations
 
@@ -300,6 +307,7 @@ def usdc_study(P: list[dict]) -> dict:
     log(f"USDC: da {u[0]:.4f} a {u[1]:.4f} il {datetime.fromtimestamp(u[2], timezone.utc):%d/%m %H:%M} UTC, perdita {100 * loss:.2f}%")
     sc = scenarios(folder, [{"id": "usdc", "shocks": {"USDC": round(loss, 6)}, "rules": [{"rule": r, "par": p} for r, p in RULES]}])["usdc"]
 
+    usable = {p["slug"]: p["usable"] for p in net.protocols}
     rows, left_out = [], {"no_price": [], "off_peg": []}
     for c in body:
         if c["id"] == usdc["id"] or ((c["at"] or {}).get(day) or 0.0) < MIN_CIRCULATING:
@@ -320,9 +328,10 @@ def usdc_study(P: list[dict]) -> dict:
         for rule, par in RULES:
             v = next((t["value"] for t in result(sc, rule, par)["tokens"] if t["token"] == sym), 1.0) if in_map else 1.0
             pred[f"{rule}{'+par' if par else ''}"] = 1 - v
-        rows.append({"symbol": c["symbol"], "name": c["name"], "mechanism": c["mechanism"], "circulating": c["at"][day],
+        rows.append({"id": c["id"], "symbol": c["symbol"], "name": c["name"], "mechanism": c["mechanism"], "circulating": c["at"][day],
                      "observed": max(0.0, 1 - pth[1] / pth[0]), "low": pth[1], "start": pth[0], "in_map": in_map,
                      "held": tok["held"] if in_map else 0.0, "link": ("debito: " + claim["issuer"] if claim else "") + (" pari: " + ", ".join(pars) if pars else ""),
+                     "origin": claim["origin"] if claim else None, "blind": bool(claim) and not usable.get(claim["issuer"], False),
                      "remembered": sym in REMEMBERED, "pred": pred})
     rows.sort(key=lambda r: -r["observed"])
     obs = [r["observed"] for r in rows]
@@ -348,7 +357,7 @@ def usdc_study(P: list[dict]) -> dict:
 # ------------------------------------------------------------------------------------------
 # analyse: Terra, May 2022
 # ------------------------------------------------------------------------------------------
-TERRA_CHAINS = {"Terra", "Terra Classic"}
+TERRA_CHAINS = {"Terra", "Terra Classic", "Terra2"}      # the names the source gives to the old chain and to the one reborn after the crash
 
 
 def terra_study(P: list[dict]) -> dict:
@@ -361,7 +370,10 @@ def terra_study(P: list[dict]) -> dict:
     terra = read_json(work() / "prices.json")["terra"]
 
     def fall(name: str, end: str) -> float:
-        rows = dict((defi.ts_day(t), p) for t, p in terra[name])
+        # the daily points of the source fall a few seconds before or after 00:00 UTC: each goes to the nearest day
+        rows = dict((defi.ts_day(t + 12 * 3600), p) for t, p in terra[name])
+        if day not in rows or end not in rows:
+            raise SystemExit(f"prezzi di {name} mancanti per il {day} o per il {end}")
         return 1 - rows[end] / rows[day]
 
     shocks = {name: round(min(1.0, max(0.0, fall(name, TERRA_WEEK))), 6) for name in ("UST", "LUNA")}
@@ -417,9 +429,26 @@ def terra_study(P: list[dict]) -> dict:
 
     indirect = [r for r in groups["second_round"] if r["model"] >= 0.01]
     clean = [r for r in groups["second_round"] if r["model"] < 0.001]
+    # Added after the first complete run, to explain the second round (no measure fixed in advance changes):
+    # the token through which most of the loss reaches each protocol.
+    lost = {t["token"]: 1 - t["value"] for t in result(sc["both"], "clearing", True)["tokens"]}
+    held: dict[str, dict[str, float]] = {}
+    for h in net.holdings:
+        held.setdefault(h["protocol"], {})[h["token"]] = h["usd"]
+
+    def via(slug: str) -> str | None:
+        loss, token = max(((usd * lost.get(tok, 0.0), tok) for tok, usd in held.get(slug, {}).items()), default=(0.0, None))
+        return token if loss > 0 else None
+
+    channels: dict[str, int] = {}
+    for r in indirect:
+        r["via"] = via(r["slug"])
+        channels[r["via"] or "?"] = channels.get(r["via"] or "?", 0) + 1
     second = {"exposed": len(indirect), "exposed_median_change": median([r["change"] for r in indirect]),
               "unexposed": len(clean), "unexposed_median_change": median([r["change"] for r in clean]),
-              "names": [{"name": r["name"], "model": r["model"], "change": r["change"]} for r in sorted(indirect, key=lambda r: -r["model"])[:12]]}
+              "channels": dict(sorted(channels.items(), key=lambda kv: (-kv[1], kv[0]))),
+              "names": [{"name": r["name"], "model": r["model"], "change": r["change"], "via": r["via"]}
+                        for r in sorted(indirect, key=lambda r: -r["model"])[:12]]}
     top = sorted(rows, key=lambda r: -r["model"])[:25]
     return {"day": day, "shocks": shocks, "coverage": coverage(net), "universe": len(uni), "without_outcome": missing,
             "terra_only": sum(1 for r in rows if r["terra_only"]), "median_change": median([r["change"] for r in rows]),
@@ -428,15 +457,18 @@ def terra_study(P: list[dict]) -> dict:
             "rows": [{k: r[k] for k in ("name", "category", "tvl", "change", "change2", "model", "first", "debtrank", "terra_only")} for r in top]}
 
 
-def analyse() -> None:
+def analyse(out: Path | None = None) -> dict:
     P = load_protocols()
     failed = read_json(work() / "failed.json", None) or {}
     log(f"protocolli con uno storico: {len(P)}; non scaricati: {len(failed.get('missing', []))}")
-    out = {"generated": iso(now()), "source": "DefiLlama (api.llama.fi, stablecoins.llama.fi, coins.llama.fi)",
-           "candidates": len(P), "not_downloaded": len(failed.get("missing", [])),
-           "usdc": usdc_study(P), "terra": terra_study(P)}
-    write_json(work() / "history_full.json", out)
-    log("scritto history_full.json")
+    body = {"generated": iso(now()), "source": "DefiLlama (api.llama.fi, stablecoins.llama.fi, coins.llama.fi)",
+            "with_history": len(P), "not_downloaded": len(failed.get("missing", [])),
+            "usdc": usdc_study(P), "terra": terra_study(P)}
+    out = out or config.RESULTS / "na3" / "history.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    write_json(out, body)
+    log(f"scritto {out}")
+    return body
 
 
 def main() -> None:
