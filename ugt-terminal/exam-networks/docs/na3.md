@@ -56,7 +56,9 @@ at par comes only from the table.
   the dollars in circulation under that symbol; otherwise the token is not treated as a
   stablecoin, and the page says which coins share the symbol.
 * Bridges stay in the network, because they pass losses to whoever holds the tokens they
-  issue, but they are left out of every total: their value shows again on the chain of arrival.
+  issue, but their losses are left out of every total of the damage: the same value shows again
+  on the chain of arrival. The description of the map counts them (on 24 December 2026, 44.5 of
+  the 177.6 billion dollars).
 * A map is published only when it is whole: the protocols that could not be read are at most
   1% of the value of the selection and the positions are at least 500. Until then the pages
   keep the previous map, with its date.
@@ -137,7 +139,7 @@ billion dollars, of which 156.8 in identified tokens; stablecoins are 28% of the
 median protocol holds 4 tokens and keeps 82% of its value in the first; 46% of the protocols
 keep at least 90% in one token. 67% of the tokens are held by one protocol only; the 10 most
 held make 74% of the value. Portfolios are more alike than chance: mean similarity 0.109
-against 0.054 (z = 10.5). Louvain finds 49 communities with modularity 0.776, *lower* than in
+against 0.055 (z = 10.5). Louvain finds 49 communities with modularity 0.776, *lower* than in
 the shuffled networks (0.848, z = -13.2): a few tokens held by everybody tie the groups
 together. Agreement of the communities with the categories of the source: NMI 0.47. One
 circular chain: DAI and USDS, each created at par from the other.
@@ -177,7 +179,7 @@ happened to the others. Day of the map, protocols, size of the loss, measures an
 comparison were written in the tool before looking at the outcomes.
 
 **USDC, March 2023.** Map of 10 March 2023: the 300 largest protocols of that day plus the
-issuers of the table (302 protocols, 844 tokens, 2,166 holdings, 77.3 billion dollars, 79% of
+issuers of the table (302 protocols, 832 tokens held, 2,166 holdings, 77.3 billion dollars, 79% of
 it with a usable composition). USDC loses 12.4%, its lowest hourly price between 18:00 of 10
 March and the end of 12 March (0.8767 on 11 March at 07:57 UTC). Compared: the other dollar
 stablecoins with at least 10 million in circulation that day, within 5% of the peg and with
@@ -211,7 +213,7 @@ observed, RSV 8.4% and 5.1%, USX 0% and 11.6%, UUSD 0% and 0.9%. `debtrank` puts
 at 100%: it is an upper reading, as the pages say.
 
 **Terra, May 2022.** Map of 7 May 2022: every protocol with at least 10 million dollars that
-day and listed before it (422 protocols, 420 with an outcome; 886 tokens, 2,732 holdings,
+day and listed before it (422 protocols, 420 with an outcome; 879 tokens held, 2,732 holdings,
 209.3 billion dollars, 71% of it with a usable composition). UST loses 87.6% and LUNA 100%,
 what they lost between 7 and 14 May. Outcome: change of the value of the protocol between the
 same days (median -33%: the whole market fell). Criteria: the loss predicted by the map, its

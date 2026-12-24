@@ -10,7 +10,8 @@ together because they publish the same texts?
   read by GDELT the time of the read, address, site, outlet name, headline, description (in most
   pages the opening sentence), language, author field. Only English and Italian. The weekly step
   `na4_outlets` reads the last complete days (7 at the first run, then the new ones; 14 kept: on 14 days the network step peaks at 1.8 GB of memory).
-  One day is about 190 files, 130 MB, 450,000 articles; raw files are deleted after use.
+  One day is about 180 of the 192 files, 130 MB and 430,000 articles (490,000 on a working day,
+  310,000 at the weekend); raw files are deleted after use.
 * **UGT news archive** (API `/api/exam/feed/news`): the daily step `na4_copies` applies the same
   rule to the articles UGT has collected in the last 14 days and to the ranking of the News
   page of the last 7.

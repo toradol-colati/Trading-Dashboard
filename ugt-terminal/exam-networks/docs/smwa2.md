@@ -22,7 +22,9 @@ the study asks whether that clock should start earlier for some kinds of news.
 
 Period: February 2021 (first month in which GDELT reports a time of the article different from
 the time of reading) to August 2023 (last whole month of the collection); the 63 days before are
-read for the usual levels. 30,682,125 (message, asset) rows; 779,911 titles read once, 570,353
+read for the usual levels of the messages and of time B below. Declared times exist from February
+2021 only, so the usual levels of time A come from the period itself and its bursts are looked for
+from 15 March 2021. 30,682,125 (message, asset) rows; 779,911 titles read once, 570,353
 from kept outlets, 134,903 with a declared time.
 
 ## Design, fixed before any lead was computed
@@ -37,7 +39,8 @@ It is written in the docstring of `tools/smwa2_build.py`, with the date of each 
   hours at most 6 hours apart are one episode, which starts at its first hour.
 * **Lead.** Hours between the start of an episode of news and the start of the nearest episode
   of messages on the same asset, within 24 hours before or after. Classes: messages first, same
-  hour, news first, a burst of messages already running, none.
+  hour, news first, a burst of messages already running, none. A median lead is one of the leads
+  observed: with an even number of pairs, the lower of the two in the middle.
 * **Yardstick.** The same pairing with the start of the news moved by 1 to 8 weeks, back and
   forward (16 copies, same hour of the week). A row passes when the observed share of "messages
   first" is above all 16 copies; it is judged from 30 episodes.
@@ -86,7 +89,8 @@ evening before.
 
 **Same thing?** Words of the titles of the first two hours of the episode of news against the
 important words of the messages of the first two hours of the paired burst. A word is three
-letters or more, lower case, without the final s; a title or message counts a word once; weight
+letters or more, lower case, without the final s when it has five letters or more; a title or
+message counts a word once; weight
 (1 + log count) x log((1 + documents) / (1 + documents with the word)), documents = bursts and
 episodes of the asset; cosine. A pair speaks of the same thing when it is more alike than 95% of
 the same titles against bursts of messages of the asset more than 7 days away (at least 20).
