@@ -41,6 +41,8 @@ import csv
 from datetime import date, timedelta
 from pathlib import Path
 
+from .util import il_day
+
 DATA = Path(__file__).resolve().parent / "data"
 UNIVERSE = DATA / "na1_universe.csv"
 MARKET = DATA / "na1_market.csv"
@@ -146,5 +148,5 @@ def cap_at(day: str, table: dict | None, closes) -> tuple[float | None, str]:
         return None, "manca il prezzo del fondo mondiale"
     a, b = closes.value(table["date"], adjusted=False), closes.value(day, adjusted=False)
     if not a or not b:
-        return None, f"manca il prezzo del fondo mondiale al {table['date']} o al {day}"
+        return None, f"manca il prezzo del fondo mondiale {il_day(table['date'], 'a')} o {il_day(day, 'a')}"
     return table["cap"] * b / a, ""

@@ -49,6 +49,39 @@ def day(t: datetime) -> str:
     return t.astimezone(UTC).strftime("%Y-%m-%d")
 
 
+MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre")
+
+
+def _ymd(value: str | datetime | None) -> tuple[int, int, int] | None:
+    if isinstance(value, datetime):
+        value = day(value)
+    try:
+        y, m, d = (int(x) for x in str(value or "")[:10].split("-"))
+        return (y, m, d) if 1 <= m <= 12 and 1 <= d <= 31 else None
+    except ValueError:
+        return None
+
+
+def fmt_day(value: str | datetime | None) -> str:
+    """A day as a sentence writes it: 2026-12-24 (or an instant of that day) as 24 dicembre 2026, the first of a
+    month as 1° gennaio 2026. The tables of the page write their dates by themselves, from the ISO form: this
+    is for the text around them."""
+    t = _ymd(value)
+    return f"{'1°' if t[2] == 1 else t[2]} {MONTHS[t[1] - 1]} {t[0]}" if t else "n.d."
+
+
+def il_day(value: str | datetime | None, prep: str = "") -> str:
+    """A day with the article Italian wants before it: il 24 dicembre 2026, l'8 marzo, l'11 settembre, il 1°
+    gennaio; with a preposition (di, a, da, in, su): del 24, dell'8, all'11, dal 1°."""
+    t = _ymd(value)
+    if t is None:
+        return "n.d."
+    forms = _ARTICLE.get(prep)
+    if forms is None:
+        return f"{prep} {il_day(value)}"
+    return forms[1 if t[2] in (8, 11) else 0] + fmt_day(value)
+
+
 def days_back(n: int, end: datetime | None = None) -> list[str]:
     """The n calendar days (UTC) before `end`'s day, oldest first, `end`'s day excluded."""
     e = (end or now()).astimezone(UTC).date()

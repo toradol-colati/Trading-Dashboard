@@ -9,7 +9,7 @@ from . import blocks as B
 from .links import ROLE
 from .na1 import clean_name, display_name
 from .na2 import KINDS
-from .util import fmt_num, fmt_pct, il_pct
+from .util import fmt_num, fmt_pct, il_day, il_pct
 
 KIND_TONE = {"customer": "good", "supplier": "info", "competitor": "warn"}
 KIND_PLURAL = {"customer": "clienti", "supplier": "fornitori", "competitor": "concorrenti"}
@@ -88,7 +88,7 @@ def links_blocks(every: list[dict], stored: dict[str, dict], summary: dict | Non
     last = max((str(r["filed"]) for r in stored.values() if r.get("filed")), default=None)
     out: list[dict] = [B.kpis([
         B.kpi("Legami", fmt_num(len(every)), ", ".join(f"{fmt_num(counts[k])} {KIND_PLURAL[k]}" for k in KINDS)),
-        B.kpi("Bilanci letti", fmt_num(len(stored)), f"su {fmt_num(len(names))} società in elenco" + (f"; l'ultimo depositato il {last}" if last else "")),
+        B.kpi("Bilanci letti", fmt_num(len(stored)), f"su {fmt_num(len(names))} società in elenco" + (f"; l'ultimo depositato {il_day(last)}" if last else "")),
         B.kpi("Società collegate", fmt_num(len(companies)), "chi scrive e chi è nominato"),
         B.kpi("Aggiunti da file", fmt_num(sum(1 for x in every if x["origin"] == "file")), times(len(files), "file caricato", "file caricati")),
     ])]
@@ -103,7 +103,7 @@ def links_blocks(every: list[dict], stored: dict[str, dict], summary: dict | Non
     rows = []
     for x in every[:MAX_LINKS]:
         if x["origin"] == "bilancio":
-            where = f"{x.get('form') or 'bilancio'} del {x.get('filed')}"
+            where = f"{x.get('form') or 'bilancio'} {il_day(x.get('filed'), 'di')}"
             detail = [{"label": "Frase", "text": clip(x.get("sentence") or "", x.get("named") or ""), "href": x.get("url")}]
         else:
             where = f"file {x.get('file') or ''}".strip()
@@ -293,7 +293,7 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
                                                                                           help="in deviazioni standard delle società prese a caso"),
             B.col("verdict", "Esito", "badge"),
         ], srows, sortable=False,
-            note=f"Chiusure giornaliere di {fmt_num(study['companies'])} società quotate negli Stati Uniti dal {study['from']} al {study['to']}: "
+            note=f"Chiusure giornaliere di {fmt_num(study['companies'])} società quotate negli Stati Uniti {il_day(study['from'], 'da')} {il_day(study['to'], 'a')}: "
                  f"{times(study['events'], 'giorno', 'giorni')} in cui una società si muove di almeno {fmt_num(q['threshold'], 1)} deviazioni standard rispetto alla media di tutte. "
                  "Un caso = uno di quei giorni e una società collegata a quella che si è mossa. Una riga passa se il movimento medio delle collegate è più lontano da quello di "
                  f"{fmt_num(q['runs'])} estrazioni di società a caso di quanto lo sia una quota {fmt_num(100 * q['alpha'])}% diviso {fmt_num(q['rows'])} delle estrazioni; "

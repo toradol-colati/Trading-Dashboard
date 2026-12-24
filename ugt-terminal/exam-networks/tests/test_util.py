@@ -1,7 +1,41 @@
 """Formatting helpers of the pages."""
 import unittest
 
-from xn.util import fmt_num, fmt_pct, il_pct
+from datetime import datetime, timezone
+
+from xn.util import fmt_day, fmt_num, fmt_pct, il_day, il_pct
+
+
+class Days(unittest.TestCase):
+    def test_a_day_as_a_sentence_writes_it(self):
+        self.assertEqual(fmt_day("2026-12-24"), "24 dicembre 2026")
+        self.assertEqual(fmt_day("2026-03-08"), "8 marzo 2026")
+        self.assertEqual(fmt_day("2026-01-01"), "1° gennaio 2026")
+        self.assertEqual(fmt_day("2026-12-24T07:59:00Z"), "24 dicembre 2026")
+        self.assertEqual(fmt_day("2026-12-24 07:59"), "24 dicembre 2026")
+        self.assertEqual(fmt_day(datetime(2026, 12, 24, 23, 30, tzinfo=timezone.utc)), "24 dicembre 2026")
+
+    def test_what_is_not_a_day_is_not_invented(self):
+        for odd in (None, "", "2026", "2026-13-01", "2026-12-40", "ieri", "24/12/2026"):
+            self.assertEqual(fmt_day(odd), "n.d.", odd)
+            self.assertEqual(il_day(odd, "di"), "n.d.", odd)
+
+    def test_article_follows_the_sound_of_the_day(self):
+        self.assertEqual(il_day("2026-12-24"), "il 24 dicembre 2026")
+        self.assertEqual(il_day("2026-03-08"), "l'8 marzo 2026")
+        self.assertEqual(il_day("2026-09-11"), "l'11 settembre 2026")
+        self.assertEqual(il_day("2026-01-01"), "il 1° gennaio 2026")              # il primo
+        self.assertEqual(il_day("2026-05-18"), "il 18 maggio 2026")
+        self.assertEqual(il_day("2026-05-10"), "il 10 maggio 2026")
+
+    def test_prepositions(self):
+        self.assertEqual(il_day("2026-12-24", "di"), "del 24 dicembre 2026")
+        self.assertEqual(il_day("2026-03-08", "di"), "dell'8 marzo 2026")
+        self.assertEqual(il_day("2026-09-11", "a"), "all'11 settembre 2026")
+        self.assertEqual(il_day("2026-09-30", "a"), "al 30 settembre 2026")
+        self.assertEqual(il_day("2026-03-08", "da"), "dall'8 marzo 2026")
+        self.assertEqual(il_day("2026-01-01", "da"), "dal 1° gennaio 2026")
+        self.assertEqual(il_day("2026-03-08", "entro"), "entro l'8 marzo 2026")
 
 
 class Percentages(unittest.TestCase):

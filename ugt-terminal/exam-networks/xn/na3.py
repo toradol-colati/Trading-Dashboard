@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from . import config
-from .util import StepError, fmt_usd
+from .util import StepError, fmt_usd, il_pct
 
 LINKS_FILE = Path(__file__).resolve().parent / "data" / "na3_links.csv"
 KINDS = ("alias", "par", "share", "debt")
@@ -194,7 +194,7 @@ def build(day: str, snaps: Iterable[dict], stables: Iterable[dict], links: Itera
             usable = False
             flags.append("i token elencati valgono più del doppio del totale dichiarato: composizione non usata")
         elif declared and listed > OVER_FLAG * declared:
-            flags.append(f"i token elencati superano il totale dichiarato del {100 * (listed / declared - 1):.0f}%")
+            flags.append(f"i token elencati superano il totale dichiarato {il_pct(listed / declared - 1, 0, 'di')}")
         tvl = max(float(declared or 0.0), listed) if usable else float(declared or listed or 0.0)
         raw[s["slug"]] = tokens if usable else {}
         net.protocols.append({"slug": s["slug"], "name": s.get("name") or s["slug"], "category": s.get("category") or "",

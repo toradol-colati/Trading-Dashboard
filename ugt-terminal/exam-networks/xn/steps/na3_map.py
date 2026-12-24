@@ -19,7 +19,7 @@ from .. import blocks as B
 from .. import config, defi, na3, rscript
 from .. import na3_pages as pages
 from ..http import HttpError
-from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, iso, log, now, parse_ts, read_json, run_step, write_json
+from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, il_pct, iso, log, now, parse_ts, read_json, run_step, write_json
 
 STEP = "na3_map"
 TOP = 300                    # protocols of the map
@@ -166,7 +166,7 @@ def figure(m: pages.Map, r: dict) -> dict | None:
         note=f"In maiuscolo i token, gli altri nodi sono protocolli (il nome compare passando sul nodo; scritto per i dodici più grandi). "
              f"Area del nodo = dollari tenuti (token) o valore (protocollo). Legame dal token al protocollo che lo tiene, nel verso in cui passa "
              f"una perdita; spessore = quota del valore del protocollo. Colore = comunità. Sono disegnati i {p['map_tokens']} token più tenuti e i "
-             f"legami che pesano almeno il {fmt_pct(p['map_share'])} del valore del protocollo o {fmt_usd(p['map_usd'])}; la rete completa ha "
+             f"legami che pesano almeno {il_pct(p['map_share'])} del valore del protocollo o {fmt_usd(p['map_usd'])}; la rete completa ha "
              f"{fmt_num(r['desc']['protocols_with_holdings'])} protocolli, {fmt_num(r['desc']['tokens'])} token e {fmt_num(r['desc']['links'])} legami.")
 
 
@@ -201,21 +201,21 @@ def tab_rete(m: pages.Map, r: dict) -> list[dict]:
                      "held": c["held"], "holders": c["holders"], "share_sum": c["share_sum"], "pagerank": 100 * c["pagerank"] if c.get("pagerank") is not None else None,
                      "reach": c["reach"], "total": s["total"] if s else None, "indirect": s["indirect"] if s else None,
                      "over": s["protocols_over"] if s else None})
-    loss = fmt_pct(r["params"]["loss"])
+    loss = il_pct(r["params"]["loss"])
     out.append(B.table(
         "Token: centralità e danno simulato",
         [B.col("token", "Token"), B.col("kind", "", "badge"), B.col("held", "Tenuto", "usd"), B.col("holders", "Protocolli", "int"),
          B.col("share_sum", "Somma delle quote", "num", digits=1, help="somma, sui protocolli, della quota del loro valore tenuta in questo token", hide_mobile=True),
          B.col("pagerank", "PageRank", "num", digits=2, help="per cento; calcolato risalendo le dipendenze, dal protocollo ai token che tiene", hide_mobile=True),
          B.col("reach", "Raggiunge", "int", help="nodi che una sua perdita può toccare lungo i legami", hide_mobile=True),
-         B.col("total", f"Danno a −{loss}", "usd", help="perdita dei protocolli, primo e secondo giro, ponti esclusi"),
+         B.col("total", f"Danno a −{fmt_pct(r['params']['loss'])}", "usd", help="perdita dei protocolli, primo e secondo giro, ponti esclusi"),
          B.col("indirect", "Secondo giro", "usd", hide_mobile=True), B.col("over", "Protocolli oltre il 5%", "int", hide_mobile=True)],
         rows, sort="held", search=True, page=15,
         note=f"Il danno è simulato per i token tenuti per almeno {fmt_usd(r['params']['min_stress'])}."))
     trows = [{"target": t["target"], "token": t.get("token") or "", "total": t["total"], "indirect": t["indirect"],
               "over": fmt_num(t["protocols_over"], 0 if t.get("token") else 1), "unpaid": t["unpaid"]} for t in r["targeted"]]
     out.append(B.table(
-        f"Colpi mirati: quale token fa più danno se perde il {loss}",
+        f"Colpi mirati: quale token fa più danno se perde {loss}",
         [B.col("target", "Token scelto come"), B.col("token", "Token"), B.col("total", "Perdita dei protocolli", "usd"),
          B.col("indirect", "Di cui al secondo giro", "usd"), B.col("over", "Protocolli oltre il 5%", "mono", align="right"),
          B.col("unpaid", "Debito non coperto", "usd", hide_mobile=True)],
@@ -295,7 +295,7 @@ def tab_verifica(m: pages.Map, r: dict, history: dict | None, failed: list[dict]
          B.col("top", "Primi dieci confermati"), B.col("ratio", "Secondo giro, rapporto", "num", digits=2,
                                                      help="perdite al secondo giro della variante divise per quelle di riferimento")],
         rows, sortable=False,
-        note=f"Riferimento: perdita del {fmt_pct(r['params']['loss'])}, debito valutato a conti fatti, creazione alla pari inclusa. La classifica "
+        note=f"Riferimento: perdita {il_pct(r['params']['loss'], 0, 'di')}, debito valutato a conti fatti, creazione alla pari inclusa. La classifica "
              "dei token cambia poco; la dimensione del secondo giro dipende invece dalle regole: è la parte meno certa del risultato."))
     total = n["total"] or 1.0
     out.append(B.kpis([

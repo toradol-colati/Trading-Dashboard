@@ -26,7 +26,7 @@ from .. import blocks as B
 from .. import config, na1, prices, rscript, sec
 from .. import na1_pages as pages
 from .. import na1_study as S
-from ..util import StepError, finish, fmt_num, il_pct, iso, log, now, read_json, read_kept, run_step, write_bytes_atomic, write_json
+from ..util import StepError, finish, fmt_num, il_day, il_pct, iso, log, now, read_json, read_kept, run_step, write_bytes_atomic, write_json
 
 STEP = "na1_study"
 MIN_FUNDS = 10
@@ -227,7 +227,7 @@ def main() -> None:
         raise StepError("nessuna fine trimestre per cui almeno quattro fondi su cinque hanno un rendiconto")
     issuer_no, last = write_network(work, rows, dates, registry, numbers)
     if len(last) < MIN_FUNDS:
-        raise StepError(f"solo {len(last)} fondi con un rendiconto al {dates[-1]}")
+        raise StepError(f"solo {len(last)} fondi con un rendiconto {il_day(dates[-1], 'a')}")
     portfolio = write_portfolio(work, registry, issuer_no)
     caps, no_level = level(dates)
     write_json(work / "spec.json", {"alpha": S.ALPHA, "runs": S.RUNS, "sticks": list(S.STICKS), "base": S.BASE, "caps": caps}, digits=None)
@@ -249,8 +249,8 @@ def main() -> None:
         x = last.get(row["ticker"])
         dated = by_fund.get(row["ticker"]) or []
         funds.append({"ticker": row["ticker"], "name": row.get("name") or "", "group": row["group"], "listed": row["listed"], "mine": row["mine"],
-                      "error": row.get("error") or (None if x else f"nessun rendiconto nei {S.WINDOW_DAYS} giorni prima del {dates[-1]}"
-                                                    + (f" (l'ultimo è del {max(dated)})" if dated else "")),
+                      "error": row.get("error") or (None if x else f"nessun rendiconto nei {S.WINDOW_DAYS} giorni prima {il_day(dates[-1], 'di')}"
+                                                    + (f" (l'ultimo è {il_day(max(dated), 'di')})" if dated else "")),
                       "as_of": x["as_of"] if x else None, "filed": x["filed"] if x else None, "lines": x["lines"] if x else None,
                       "reports": len(row.get("reports") or []), "flow": x["flow"] if x else None})
     many = crowded_codes(registry)
@@ -269,7 +269,7 @@ def main() -> None:
     f = res["facts"]
     cap = caps.get(dates[-1])
     all_sell = next((d.get("all") for d in res["dates"] if d["date"] == dates[-1]), None)
-    message = (f"{fmt_num(f['funds'])} fondi in rete al {dates[-1]}, {fmt_num(f['issuers'])} società; {fmt_num(f['kept'])} legami confermati su "
+    message = (f"{fmt_num(f['funds'])} fondi in rete {il_day(dates[-1], 'a')}, {fmt_num(f['issuers'])} società; {fmt_num(f['kept'])} legami confermati su "
                f"{fmt_num(f['pairs'])} coppie, {fmt_num(f['families'])} famiglie")
     if cap and all_sell is not None:
         message += f"; se tutti rendono {il_pct(S.OUTFLOW)} i prezzi scendono in media {il_pct(S.OUTFLOW * S.MULTIPLIER * all_sell / cap, 2, 'di')}"

@@ -1,4 +1,5 @@
 """Temporary data folders for the tests: nothing is read from or written to the real volumes."""
+import re
 import json
 import shutil
 import tempfile
@@ -60,12 +61,53 @@ NUMERIC = {"int", "num", "pct", "eur", "usd", "bar"}
 TONES = {None, "good", "warn", "bad", "muted", "info", "error"}
 
 
+# What a sentence of the page must not carry: a date as the files write it, the wrong article before a percentage,
+# a plural after "1", the words of the program.
+_COMMAND = re.compile(r"\S+\.(?:py|R)\b[^.;:]*")
+_SLIPS = (
+    ("data scritta come nei file", re.compile(r"\b\d{4}-\d{2}-\d{2}\b")),
+    ("articolo davanti alla percentuale", re.compile(r"\b(?:il|del|al|nel|dal|sul) (?:8|11|1\b|8\d|0[.,])[\d.,\u202f]*%")),
+    ("apostrofo davanti a un numero che non lo vuole", re.compile(r"\b(?:l|dell|all|nell|dall|sull)'(?:[2-79]|1[02-9]|10)[\d.,\u202f]*%")),
+    ("plurale dopo 1", re.compile(r"(?<![\d.,\u202f])\b1 (?:notizie|fondi|giorni|legami|articoli|gruppi|testate|ore|volte|righe|bilanci|titoli|messaggi|"
+                                 r"previsioni|autori|posizioni|coppie|casi|schede|storie|fonti|temi|protocolli|società sono|sono)\b")),
+    ("parola del programma", re.compile(r"\b(?:None|True|False|null|undefined|NaN|nan)\b")),
+)
+
+
+def assert_prose(case: unittest.TestCase, text, where: str) -> None:
+    if not isinstance(text, str):
+        return
+    plain = _COMMAND.sub("", text)
+    for label, rx in _SLIPS:
+        m = rx.search(plain)
+        case.assertIsNone(m, f"{where}: {label}: {plain[max(0, (m.start() if m else 0) - 60):(m.end() if m else 0) + 40]!r}")
+
+
 def assert_blocks(case: unittest.TestCase, blocks: list) -> None:
     """The contract with the page: what xn/blocks.py may write and ui/src/exam/net/Blocks.tsx draws."""
     import math
 
     def number(x, where):
         case.assertTrue(x is None or (isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)), f"{where}: {x!r}")
+
+    def prose(b):
+        """Every sentence of a block, whatever its kind."""
+        for key in ("title", "note", "empty", "text", "caption"):
+            assert_prose(case, b.get(key), f"{b.get('type')} {b.get('title')!r} {key}")
+        for p in b.get("paragraphs") or []:
+            assert_prose(case, p, f"text {b.get('title')!r}")
+        for k in b.get("items") or []:
+            if isinstance(k, dict):
+                assert_prose(case, k.get("sub"), f"kpi {k.get('label')!r}")
+        for c in b.get("columns") or []:
+            assert_prose(case, c.get("help"), f"column {c.get('label')!r}")
+        for r in b.get("rows") or []:
+            for d in (r.get("_detail") or []) if isinstance(r, dict) else []:
+                assert_prose(case, d.get("text"), f"detail {d.get('label')!r}")
+
+    for b in blocks if isinstance(blocks, list) else []:
+        if isinstance(b, dict):
+            prose(b)
 
     case.assertIsInstance(blocks, list)
     for b in blocks:

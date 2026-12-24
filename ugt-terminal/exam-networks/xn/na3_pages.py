@@ -7,7 +7,7 @@ from typing import Any
 
 from . import blocks as B
 from . import config
-from .util import fmt_num, fmt_pct, fmt_usd, read_kept
+from .util import fmt_num, fmt_pct, fmt_usd, il_day, il_pct, read_kept
 
 MAIN, ALT = "clearing", "debtrank"
 MAIN_LABEL = "a conti fatti"            # Eisenberg-Noe: a debt loses only what its collateral no longer covers
@@ -218,7 +218,8 @@ def scenario_blocks(m: Map, sc: dict, suffix: str = "") -> list[dict]:
          B.col("round", "Giro", "int", help=ROUND_HELP, hide_mobile=True)],
         prows, sort="loss", search=shown > 15, page=15, empty="Nessun protocollo della mappa perde valore.",
         note=("La riga si apre e mostra i token che spiegano la perdita. " if shown else "")
-             + (f"Altri {fmt_num(more)} protocolli perdono meno dello 0.1% del loro valore e meno di 100 mila dollari: non sono elencati. " if more > 0 else "")
+             + ((f"Altri {fmt_num(more)} protocolli perdono" if more > 1 else "Un altro protocollo perde")
+                + " meno dello 0.1% del loro valore e meno di 100 mila dollari: non sono elencati. " if more > 0 else "")
              + (f"I ponti ({fmt_usd(main['bridged'])}) sono elencati ma non sommati: lo stesso valore ricompare sulla catena di arrivo."
                 if main.get("bridged", 0) > 0 else "")))
     return out
@@ -268,7 +269,7 @@ def _usdc_blocks(u: dict) -> list[dict]:
     bench = u["benchmarks"]
     out_n = sum(len(v) for v in u["left_out"].values())
     out = [B.kpis([
-        B.kpi("USDC al minimo", "−" + fmt_pct(u["loss"], 1), f"{_when(u['usdc_low_time'])}; mappa del {_date(u['day'])}", "bad"),
+        B.kpi("USDC al minimo", "−" + fmt_pct(u["loss"], 1), f"{_when(u['usdc_low_time'])}; mappa {il_day(u['day'], 'di')}", "bad"),
         B.kpi("Stablecoin confrontate", u["targets"], f"almeno 10 mln $ in circolazione e in parità quel giorno; {out_n} escluse"),
         B.kpi("Errore medio della mappa", _points(main["all"]["mae"]), f"tra caduta prevista e osservata; {_points(main['fresh']['mae'])} "
                                                                        "sulle monete non note a chi ha scritto i legami"),
@@ -323,7 +324,7 @@ def _terra_blocks(t: dict) -> list[dict]:
     tp = round((mod.get("precision") or 0.0) * (mod.get("flagged") or 0))
     out = [B.kpis([
         B.kpi("UST e LUNA in una settimana", f"−{fmt_pct(t['shocks']['UST'], 0)} e −{fmt_pct(t['shocks']['LUNA'], 0)}",
-              f"dal 7 al 14 maggio 2022; mappa del {_date(t['day'])}", "bad"),
+              f"dal 7 al 14 maggio 2022; mappa {il_day(t['day'], 'di')}", "bad"),
         B.kpi("Protocolli confrontati", mod["n"], f"almeno 10 mln $ quel giorno; variazione mediana del valore {_minus(fmt_pct(t['median_change'], 0))}"),
         B.kpi("Segnalati e finiti tra i peggiori", f"{tp} su {mod.get('flagged', 0)}",
               f"segnalato: perdita prevista di almeno il 5%; peggiori: i {mod['worst']} con il calo maggiore"),
@@ -439,7 +440,7 @@ def _reading(h: dict) -> list[str]:
 
     cov = t["coverage"]
     limits = ["Che cosa manca. Quella settimana è sceso l'intero mercato (variazione mediana del valore dei protocolli "
-              f"{_minus(fmt_pct(t['median_change'], 0))}), e lo scenario non lo contiene. Per il {fmt_pct(1 - cov['known_share'], 0)} del valore "
+              f"{_minus(fmt_pct(t['median_change'], 0))}), e lo scenario non lo contiene. Per {il_pct(1 - cov['known_share'], 0)} del valore "
               f"della mappa di maggio 2022 la fonte non pubblica una composizione utilizzabile ({', '.join(cov['largest_unusable'][:3])}). Lo "
               "storico porta i simboli, le categorie e le segnalazioni di oggi. Un protocollo con più prodotti è un solo bilancio: una perdita "
               "su uno passa anche ai token garantiti dagli altri. I prezzi di mercato, nel panico, scendono anche senza un legame di bilancio: la "

@@ -229,7 +229,7 @@ class Step(DataCase):
         self.assertEqual(m.live_asked, ["AAAUSDT"])                                  # asked once, not once per token
         segni = self.tab("smwa3", "segni")
         self.assertIn("Le ultime ore non sono state lette per 3 token", self.blocks(segni, "notice")[0]["text"])
-        self.assertIn("2026-12-22 23:59", self.blocks(self.token("AAA"), "notice")[0]["text"])
+        self.assertIn("fino alle 23:59 UTC del 22 dicembre 2026", self.blocks(self.token("AAA"), "notice")[0]["text"])
         self.assertEqual(len(self.table(self.token("AAA"), "Salti improvvisi")["rows"]), 1)
 
     def test_a_pair_with_no_row_at_all_in_the_last_hours_is_said(self):
@@ -240,7 +240,7 @@ class Step(DataCase):
         self.assertEqual(res["warnings"], ["nessuno scambio riportato da Binance nelle ultime ore per BBB"])
         self.assertIn("Binance non riporta scambi nelle ultime ore per BBB: la coppia può essere sospesa.", self.blocks(self.tab("smwa3", "segni"), "notice")[0]["text"])
         notes = [(n["tone"], n["text"]) for n in self.blocks(self.token("BBB"), "notice")]
-        self.assertIn(("warn", "Binance non riporta scambi di BBBBTC dopo il 2026-12-22 23:59 UTC: la coppia può essere sospesa."), notes)
+        self.assertIn(("warn", "Binance non riporta scambi di BBBBTC dopo le 23:59 UTC del 22 dicembre 2026: la coppia può essere sospesa."), notes)
         self.assertFalse(any("non riporta scambi" in n["text"] for n in self.blocks(self.token("AAA"), "notice")))
 
     def test_one_token_that_cannot_be_read(self):

@@ -247,7 +247,7 @@ class Steps(DataCase):
         config.SEC_USER_AGENT = ""
         na1_funds.main()
         r = self.result("na1_funds")
-        self.assertIn("1 fondi aperti su 6", r["message"])
+        self.assertIn("1 fondo aperto su 6", r["message"])
         self.assertIn("SEC_USER_AGENT", r["warnings"][0])
         self.assertEqual(sum("contatto per la SEC" in w for w in r["warnings"]), 1)      # said once, not once for each fund
         na1_daily.main()

@@ -16,7 +16,7 @@ from datetime import datetime
 from .. import blocks as B
 from .. import config, defi, inputs, na3, rscript, shared
 from .. import na3_pages as pages
-from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, log, now, read_json, read_kept, run_step, write_json
+from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, il_day, il_pct, log, now, read_json, read_kept, run_step, write_json
 
 STEP = "na3_daily"
 MIN_CIRCULATING = 50e6        # dollars in circulation for a stablecoin to be followed
@@ -94,7 +94,7 @@ def matters(sc: dict) -> bool:
 def small_effect(sc: dict) -> str:
     r = _main_rule(sc)
     worst = max((p["share"] for p in r["protocols"]), default=0.0)
-    return (f"Effetto contenuto: perdita diretta di {fmt_usd(r['direct'])}, nessun protocollo perde più del {fmt_pct(max(worst, 0.001), 1)} "
+    return (f"Effetto contenuto: perdita diretta di {fmt_usd(r['direct'])}, nessun protocollo perde più {il_pct(max(worst, 0.001), 1, 'di')} "
             f"del suo valore e nessun altro token della mappa ne dipende.")
 
 
@@ -108,8 +108,8 @@ def tab_parita(m: pages.Map | None, coins: list[dict], scenarios: dict[str, dict
     names = lambda cs: ", ".join(c["symbol"] for c in cs[:6]) + ("…" if len(cs) > 6 else "")   # noqa: E731
     out = [B.kpis([
         B.kpi("Stablecoin seguite", len(coins), f"ancorate al dollaro, almeno {fmt_usd(MIN_CIRCULATING)} in circolazione"),
-        B.kpi("In allarme", len(alarm), names(alarm) or f"nessuna oltre il {fmt_pct(ALARM)} sotto la parità", "bad" if alarm else "good"),
-        B.kpi("In attenzione", len(watch), names(watch) or f"nessuna tra il {fmt_pct(WATCH, 1)} e il {fmt_pct(ALARM)} sotto la parità",
+        B.kpi("In allarme", len(alarm), names(alarm) or f"nessuna oltre {il_pct(ALARM)} sotto la parità", "bad" if alarm else "good"),
+        B.kpi("In attenzione", len(watch), names(watch) or f"nessuna tra {il_pct(WATCH, 1)} e {il_pct(ALARM)} sotto la parità",
               "warn" if watch else "good"),
         B.kpi("Senza prezzo", len(silent), "la fonte non dà un prezzo: nessun giudizio", "muted"),
     ])]
@@ -119,10 +119,10 @@ def tab_parita(m: pages.Map | None, coins: list[dict], scenarios: dict[str, dict
         sym = map_token(m, c)
         detail = []
         if c["low90"] is not None:
-            detail.append({"label": "Ultimi 90 giorni", "text": f"minimo {fmt_num(c['low90'], 4)} il {c['low90_day']}; {c['below']} giorni su {c['days']} "
-                                                                f"ad almeno il {fmt_pct(WATCH, 1)} sotto la parità"})
+            detail.append({"label": "Ultimi 90 giorni", "text": f"minimo {fmt_num(c['low90'], 4)} {il_day(c['low90_day'])}; {c['below']} giorni su {c['days']} "
+                                                                f"ad almeno {il_pct(WATCH, 1)} sotto la parità"})
         if c["price"] is None and c["last"]:
-            detail.append({"label": "Ultimo prezzo noto", "text": f"{fmt_num(c['last'][1], 4)} il {c['last'][0]}"})
+            detail.append({"label": "Ultimo prezzo noto", "text": f"{fmt_num(c['last'][1], 4)} {il_day(c['last'][0])}"})
         rows.append({"name": f"{c['name']} ({c['symbol']})", "state": {"label": label, "tone": tone}, "price": c["price"],
                      "dev": 100 * (c["price"] - 1) if c["price"] is not None else None, "low7": c["low7"], "low90": c["low90"], "below": c["below"],
                      "mechanism": pages.MECHANISM.get(c["mechanism"], c["mechanism"]), "circulating": c["circulating"],
@@ -134,7 +134,7 @@ def tab_parita(m: pages.Map | None, coins: list[dict], scenarios: dict[str, dict
         [B.col("name", "Stablecoin"), B.col("state", "", "badge"), B.col("price", "Prezzo", "num", digits=4),
          B.col("dev", "Scarto", "pct", digits=2, help="rispetto a un dollaro"), B.col("low7", "Minimo 7 giorni", "num", digits=4, hide_mobile=True),
          B.col("low90", "Minimo 90 giorni", "num", digits=4, hide_mobile=True),
-         B.col("below", "Giorni sotto", "int", help=f"giorni, degli ultimi 90, ad almeno il {fmt_pct(WATCH, 1)} sotto la parità", hide_mobile=True),
+         B.col("below", "Giorni sotto", "int", help=f"giorni, degli ultimi 90, ad almeno {il_pct(WATCH, 1)} sotto la parità", hide_mobile=True),
          B.col("mechanism", "Garanzia", hide_mobile=True), B.col("circulating", "In circolazione", "usd", hide_mobile=True),
          B.col("held", "Nei protocolli della mappa", "usd", hide_mobile=True)],
         rows, sortable=True, search=True, page=20,
@@ -155,17 +155,17 @@ def tab_parita(m: pages.Map | None, coins: list[dict], scenarios: dict[str, dict
     for c in sorted(shown, key=lambda c: c["price"]):
         sym = map_token(m, c)
         head = f"Se {c['symbol']} restasse a {fmt_num(c['price'], 4)}"
-        loss = fmt_pct(1 - c["price"], 1)
+        loss = il_pct(1 - c["price"], 1, "di")
         if m is None:
             out.append(B.text(head, ["La mappa dei protocolli non è ancora pronta: lo scenario sarà calcolato alla prossima esecuzione."]))
         elif sym is None:
             out.append(B.text(head, [f"{c['name']} non è tra i token tenuti dai protocolli della mappa per almeno {fmt_usd(na3.MIN_HOLDING)}, "
-                                     f"oppure il simbolo non lo distingue da un altro token: una perdita del {loss} non produce effetti misurabili "
+                                     f"oppure il simbolo non lo distingue da un altro token: una perdita {loss} non produce effetti misurabili "
                                      f"sulla mappa."]))
         elif f"peg-{m.tokens[sym]['id']}" in scenarios:
             t = m.tokens[sym]
             sc = scenarios[f"peg-{t['id']}"]
-            intro = (f"Perdita del {loss} applicata a {sym} sulla mappa del {m.day}: i protocolli ne tengono {fmt_usd(t['held'])}, "
+            intro = (f"Perdita {loss} applicata a {sym} sulla mappa {il_day(m.day, 'di')}: i protocolli ne tengono {fmt_usd(t['held'])}, "
                      f"in {fmt_num(t['holders'])}.")
             if matters(sc):
                 out.append(B.text(head, [intro]))
@@ -244,22 +244,22 @@ def tab_scenario(m: pages.Map, coins: list[dict], today: str) -> tuple[list[dict
     age = (datetime.strptime(today, "%Y-%m-%d") - datetime.strptime(m.day, "%Y-%m-%d")).days
     out = []
     if age > MAP_OLD_DAYS:
-        out.append(B.notice(f"La mappa è del {m.day} ({age} giorni fa): l'aggiornamento settimanale non è riuscito. Gli scenari sono calcolati su "
+        out.append(B.notice(f"La mappa è {il_day(m.day, 'di')} ({age} giorni fa): l'aggiornamento settimanale non è riuscito. Gli scenari sono calcolati su "
                             "quella mappa.", "warn"))
     out.append(B.kpis([
-        B.kpi("Valore nella mappa", fmt_usd(n["total"]), f"{fmt_num(n['protocols'])} protocolli, mappa del {m.day}", "info"),
+        B.kpi("Valore nella mappa", fmt_usd(n["total"]), f"{fmt_num(n['protocols'])} protocolli, mappa {il_day(m.day, 'di')}", "info"),
         B.kpi("Token con uno scenario", sum(1 for t in m.tokens.values() if t["held"] >= 1e6), "tenuti dai protocolli per almeno un milione di dollari"),
         B.kpi("Stablecoin lontane dalla parità", len(away), ", ".join(c["symbol"] for c in away[:6]) + " · scheda Parità" if away
               else "nessuna oggi", "warn" if away else "good"),
         B.kpi("Token legati ad altri", n["claims"] + n["par"], "diritti su un protocollo o creazione alla pari: è da qui che passa il secondo giro"),
     ]))
     out.append(positions_block(m, coins))
-    loss = fmt_pct(r["params"]["loss"])
+    loss = il_pct(r["params"]["loss"])
     rows = [{"token": s["token"], "kind": {"label": "stablecoin", "tone": "info"} if (m.tokens.get(s["token"]) or {}).get("stable") else None,
              "held": s["held"], "total": s["total"], "indirect": s["indirect"], "over": s["protocols_over"], "tokens": s["tokens_hit"],
              "unpaid": s["unpaid"], "alt": s["total_debtrank"]} for s in r["stress"][:STRESS_ROWS]]
     out.append(B.table(
-        f"Se un token perde il {loss}: i più dannosi",
+        f"Se un token perde {loss}: i più dannosi",
         [B.col("token", "Token"), B.col("kind", "", "badge"), B.col("held", "Tenuto dai protocolli", "usd", hide_mobile=True),
          B.col("total", "Perdita dei protocolli", "usd", help="di chi tiene il token e, al secondo giro, di chi tiene un token che ne dipende"),
          B.col("indirect", "Di cui al secondo giro", "usd"),
@@ -319,7 +319,7 @@ def main() -> None:
     B.write_tab("na3", "scenario", blocks, data_through=m.day,
                 extra={"picker": picker, "inputs_version": {"positions": inputs.version("positions")}})
     names = ", ".join(c["symbol"] for c in away[:4])
-    finish(STEP, f"{len(coins)} stablecoin seguite, {len(away)} lontane dalla parità" + (f" ({names})" if away else "") + f"; mappa del {m.day}",
+    finish(STEP, f"{len(coins)} stablecoin seguite, {len(away)} lontane dalla parità" + (f" ({names})" if away else "") + f"; mappa {il_day(m.day, 'di')}",
            data_through=today)
 
 

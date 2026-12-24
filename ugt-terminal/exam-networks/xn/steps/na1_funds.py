@@ -148,7 +148,8 @@ def main() -> None:
     if contact_missing and not comps:
         raise StepError(contact_missing)
     last = max((c.as_of for c in comps), default=None)
-    message = f"{len(opened)} fondi aperti su {len(asked)}" if asked else "nessun fondo tra posizioni e candidati"
+    message = (f"{len(opened)} {'fondo aperto' if len(opened) == 1 else 'fondi aperti'} su {len(asked)}" if asked
+               else "nessun fondo tra posizioni e candidati")
     if closed:
         message += f"; senza composizione: {', '.join(closed[:6])}"
     # the missing contact is said once, not once for each fund

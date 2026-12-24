@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from . import blocks as B
 from .http import NO_CONTACT_SHORT
-from .util import fmt_num, fmt_usd, il_pct
+from .util import fmt_num, fmt_usd, il_day, il_pct
 
 SOURCE = {"sec": "rendiconto alla SEC", "twin": "fondo gemello", "file": "file dell'emittente"}
 KIND = {"etf": "ETF", "stock": "azione", "crypto": "cripto", "other": "altro"}
@@ -219,10 +219,10 @@ def check_blocks(funds_rows: list[dict], checks: dict, tolerance: float) -> list
             "ok": ({"label": "torna", "tone": "good"} if chk.get("within") else {"label": "non torna", "tone": "bad"}) if chk.get("within") is not None else None,
             "_tone": "bad" if f.get("errors") and not f.get("as_of") else None,
             "_detail": [{"label": "Fonte non letta" if f.get("open") else "Problema", "text": e} for e in f.get("errors") or []]
-            + ([{"label": "Verifica sui rendiconti", "text": f"dal {chk.get('from')} al {chk.get('to')}: rendimento ricostruito dai pesi {pct(chk.get('rebuilt'), 2)}, "
+            + ([{"label": "Verifica sui rendiconti", "text": f"{il_day(chk.get('from'), 'da')} {il_day(chk.get('to'), 'a')}: rendimento ricostruito dai pesi {pct(chk.get('rebuilt'), 2)}, "
                  f"dichiarato dal fondo {pct(chk.get('stated'), 2)}; titoli ritrovati {pct(chk.get('matched'), 1)} del fondo"}] if chk.get("rebuilt") is not None else [])
             + ([{"label": "Pesi portati a oggi", "text": f"{pct(upd.get('priced'), 1)} del fondo con il suo prezzo; rendimento ricostruito {pct(upd.get('rebuilt'), 2)}"
-                 + (f", quello del fondo {pct(upd.get('fund_return'), 2)}" if upd.get("fund_return") is not None else "") + f"; prezzi del {upd.get('day')}"}]
+                 + (f", quello del fondo {pct(upd.get('fund_return'), 2)}" if upd.get("fund_return") is not None else "") + f"; prezzi {il_day(upd.get('day'), 'di')}"}]
                if upd.get("priced") else []),
         })
     out.append(B.table("Da dove viene la composizione di ogni fondo", [
@@ -241,7 +241,7 @@ def check_blocks(funds_rows: list[dict], checks: dict, tolerance: float) -> list
         pub = ov["published"]
         ok = ov["share_ok"] and ov["overlap_ok"]
         out.append(B.text("QQQ e l'S&P 500: il conto rifatto sui rendiconti", [
-            f"Nei rendiconti del {ov['qqq_as_of']} (QQQ) e del {ov['ivv_as_of']} (IVV), {il_pct(ov['share'], 1)} del peso di QQQ è in società "
+            f"Nei rendiconti {il_day(ov['qqq_as_of'], 'di')} (QQQ) e {il_day(ov['ivv_as_of'], 'di')} (IVV), {il_pct(ov['share'], 1)} del peso di QQQ è in società "
             f"che stanno anche nell'S&P 500 ({ov['common']} società su {ov['qqq_names']}) e i due portafogli hanno in comune {il_pct(ov['overlap'], 1)}.",
             f"Valori pubblicati da altri: circa {pct(pub['share'], 0)} ({pub['share_source']}); {pct(pub['overlap'])} con {pub['common']} titoli in comune "
             f"({pub['overlap_source']}; conta i titoli, qui si contano le società: le due classi di Alphabet sono una). "
@@ -306,7 +306,7 @@ def network_blocks(study: dict) -> list[dict]:
     out: list[dict] = []
     all_sell = fall(last_row.get("all"))
     out.append(B.kpis([
-        B.kpi("Fondi in rete", fmt_num(f["funds"]), f"{fmt_num(f['issuers'])} società; portafogli al {latest}"),
+        B.kpi("Fondi in rete", fmt_num(f["funds"]), f"{fmt_num(f['issuers'])} società; portafogli {il_day(latest, 'a')}"),
         B.kpi("Legami confermati", fmt_num(f["kept"]), f"su {fmt_num(f['pairs'])} coppie di fondi"
               + (f"; {fmt_num(f['placebo_mean'], 1)} in una rete casuale" if f.get("placebo_runs") else "")),
         B.kpi("Famiglie", fmt_num(f["families"]), (f"{fmt_num(purity['agree'])} fondi su {fmt_num(purity['counted'])} nella famiglia del loro mercato"
@@ -428,7 +428,7 @@ def network_blocks(study: dict) -> list[dict]:
         rows.append({"fund": x["fund"], "name": i.get("name") or None, "market": i.get("group") or ("portafoglio" if i.get("mine") else None),
                      "family": int(x["family"]) or None, "assets": x["assets"], "issuers": x["issuers"], "links": x["degree"],
                      "system": shown(x, "system"), "exposed": shown(x, "exposed"), "as_of": i.get("as_of"),
-                     "_detail": [{"label": "Rendiconto", "text": f"portafoglio del {i.get('as_of')}, pubblicato il {i.get('filed')}, {fmt_num(i.get('lines'))} righe; "
+                     "_detail": [{"label": "Rendiconto", "text": f"portafoglio {il_day(i.get('as_of'), 'di')}, pubblicato {il_day(i.get('filed'))}, {fmt_num(i.get('lines'))} righe; "
                                   f"in società {il_pct(x['equity'], 1)} del patrimonio"
                                   + (f"; flusso netto del trimestre {_signed(i['flow'])} del patrimonio" if i.get("flow") is not None else "")},
                                  {"label": "I più simili", "text": twins(x["fund"], 6) or "nessun fondo con società in comune"}] + press})
@@ -540,8 +540,8 @@ def network_blocks(study: dict) -> list[dict]:
              "provocata dalla prima discesa (Greenwood, Landier, Thesmar, 2015; Fricke e Fricke, 2021).",
              f"La grandezza di una società viene dal suo peso nei fondi che comprano un mercato intero in proporzione al flottante ({', '.join(p['sticks'])}), "
              f"riportati all'unità di {p['base']}."
-             + (f" Il valore di tutto il mercato è quello dell'indice {study['level']['table']['index']} al {study['level']['table']['date']} "
-                f"({fmt_num(study['level']['table']['cap'] / 1e12, 1)} migliaia di miliardi di dollari), portato al {latest} con il prezzo di {p['base']}: "
+             + (f" Il valore di tutto il mercato è quello dell'indice {study['level']['table']['index']} {il_day(study['level']['table']['date'], 'a')} "
+                f"({fmt_num(study['level']['table']['cap'] / 1e12, 1)} migliaia di miliardi di dollari), portato {il_day(latest, 'a')} con il prezzo di {p['base']}: "
                 f"{fmt_num(cap / 1e12, 1)} migliaia di miliardi." if cap and study["level"].get("table") else "")
              + (f" Società coperte da una grandezza: {il_pct(last_row.get('covered'), 1)} del denaro dei fondi." if last_row.get("covered") is not None else "")
              + (f" {_times(len(f['dropped']), 'società ha', 'società hanno')} una grandezza incoerente (i fondi ne avrebbero più di tutto il flottante): "
@@ -550,7 +550,7 @@ def network_blocks(study: dict) -> list[dict]:
         sales.append(f"Quanto è lontano lo scenario da ciò che è successo: nei {fmt_num(fl['n'])} trimestri letti ({fmt_num(fl['funds'])} fondi) il flusso netto mediano è "
                      f"{_signed(fl['median'])} del patrimonio; i trimestri in uscita sono {fmt_num(fl['out'])}, "
                      f"quelli con un'uscita di almeno {out_pct} sono {fmt_num(fl['over'])}; l'uscita più grande è "
-                     + (f"{il_pct(-fl['worst']['flow'], 1)} ({fl['worst']['fund']}, trimestre al {fl['worst']['as_of']})." if fl["worst"]["flow"] < 0 else "nessuna: tutti i trimestri sono in entrata."))
+                     + (f"{il_pct(-fl['worst']['flow'], 1)} ({fl['worst']['fund']}, trimestre {il_day(fl['worst']['as_of'], 'a')})." if fl["worst"]["flow"] < 0 else "nessuna: tutti i trimestri sono in entrata."))
     else:
         sales.append("I rendiconti letti non riportano i flussi del trimestre: manca il confronto tra lo scenario e ciò che è successo.")
     out.append(B.text("Vendite forzate: come leggere", sales))

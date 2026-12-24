@@ -13,7 +13,7 @@ from .support import DataCase
 
 
 def packed(rows: list[dict]) -> bytes:
-    return gzip.compress("\n".join(json.dumps(r) for r in rows).encode("utf-8") + b"\nnot a json line\n")
+    return gzip.compress("\n".join(json.dumps(r) for r in rows).encode("utf-8") + b"\nnot a json line\n", mtime=0)      # the same bytes at any second
 
 
 ROWS = [{"title": "Example Bank shares slide after warning on loan losses", "domain": "a.example", "lang": "ENGLISH", "desc": "x"},

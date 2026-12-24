@@ -20,7 +20,7 @@ from .. import config, figi, funds, inputs, na1, na2, news, positions, prices
 from .. import na1_pages as pages
 from ..names import Matcher
 from ..subjects import Reader
-from ..util import StepError, day as day_of, finish, il_pct, iso, log, now, read_json, run_step, write_json
+from ..util import StepError, day as day_of, finish, il_day, il_pct, iso, log, now, read_json, run_step, write_json
 
 STEP = "na1_daily"
 ALERT_DEFAULT = 5.0            # percent of the portfolio above which a company is flagged
@@ -83,7 +83,7 @@ def valued(pos: list[dict]) -> list[dict]:
                 price, cur, when, stale = price_of(p)
                 factor, _ = prices.to_eur(cur)
                 v["value"] = float(p["quantity"]) * price * factor
-                v["how"] = f"{pages.fmt_num(p['quantity'], 4 if p['quantity'] < 100 else 0)} × {pages.fmt_num(price, 2)} {cur} del {when}" + (" (prezzo vecchio)" if stale else "")
+                v["how"] = f"{pages.fmt_num(p['quantity'], 4 if p['quantity'] < 100 else 0)} × {pages.fmt_num(price, 2)} {cur} {il_day(when, 'di')}" + (" (prezzo vecchio)" if stale else "")
             except prices.PriceError as e:
                 v["why"] = f"senza prezzo: {e}"
         else:
@@ -132,7 +132,7 @@ def refresh(comps: dict[str, na1.Composition]) -> tuple[dict[str, na1.Compositio
         new, n = na1.refresh_weights(c, returns, fs.close[-1] / fbase - 1 if fs and fbase else None)
         n["day"] = last_day
         out[sym], notes[c.fund] = new, n
-    return out, notes, (f"I pesi dei rendiconti sono portati al {last_day}: ogni titolo con un prezzo si è mosso con il suo, "
+    return out, notes, (f"I pesi dei rendiconti sono portati {il_day(last_day, 'a')}: ogni titolo con un prezzo si è mosso con il suo, "
                         "il resto del fondo con quello che rimane del rendimento del fondo.")
 
 

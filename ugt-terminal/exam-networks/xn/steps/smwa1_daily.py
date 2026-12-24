@@ -23,7 +23,7 @@ import numpy as np
 
 from .. import blocks as B
 from .. import config, inputs, prices
-from ..util import StepError, day, finish, fmt_num, fmt_pct, log, now, parse_ts, read_json, run_step
+from ..util import StepError, day, finish, fmt_num, fmt_pct, il_day, il_pct, log, now, parse_ts, read_json, run_step
 
 STEP = "smwa1_daily"
 SAME_CALL_DAYS = 7          # the same call repeated within these days counts once
@@ -31,6 +31,11 @@ LATE_SHARE = 0.5            # registered after this share of its horizon has gon
 FALLBACK_WEIGHT = 100.0     # weight of the coin, in forecasts, until the study is in the service
 NO_INFORMATION = 1e6
 GRID = (np.arange(4000) + 0.5) / 4000
+
+
+def sources_line(n: int) -> str:
+    """How many of the authors of the table are sources quoted by others."""
+    return "nessuna fonte ripresa da altri" if not n else "1 è una fonte ripresa da altri" if n == 1 else f"{n} sono fonti riprese da altri"
 
 
 def history() -> dict | None:
@@ -276,7 +281,8 @@ def tab_registro(rows: list[dict], units: list[dict], series: dict[str, prices.S
     repeats = sum(1 for r in rows if r["count"] == "repeat")
     out = [B.kpis([
         B.kpi("Previsioni registrate", len(rows), f"{len({r['author'].casefold() for r in rows})} autori"
-              + (f", {late} registrate tardi" if late else "") + (f", {repeats} ripetute" if repeats else "")),
+              + (f", {late} {'registrata' if late == 1 else 'registrate'} tardi" if late else "")
+              + (f", {repeats} {'ripetuta' if repeats == 1 else 'ripetute'}" if repeats else "")),
         B.kpi("Nel punteggio", len(units), f"{len(closed)} chiuse, {len(open_units)} aperte"
               + (f", {len(units) - len(closed) - len(open_units)} senza prezzo" if len(units) > len(closed) + len(open_units) else "")),
         B.kpi("Giuste tra le chiuse", f"{hits} su {len(closed)}" if closed else "n.d.", fmt_pct(hits / len(closed)) if closed else None,
@@ -341,7 +347,7 @@ def tab_registro(rows: list[dict], units: list[dict], series: dict[str, prices.S
 def tab_autori(table: list[dict], units: list[dict], n_min: int, weight: float, from_history: bool) -> list[dict]:
     rated = [r for r in table if r["rated"]]
     out = [B.kpis([
-        B.kpi("Autori e fonti", len(table), f"{sum(1 for r in table if r['is_source'])} sono fonti riprese da altri"),
+        B.kpi("Autori e fonti", len(table), sources_line(sum(1 for r in table if r["is_source"]))),
         B.kpi(f"Con almeno {n_min} chiuse", len(rated), "il minimo fissato dalla regola", "good" if rated else "muted"),
         B.kpi("Previsioni contate", len(units), "una per chiamata: le ripetizioni e le riprese non si sommano"),
         B.kpi(f"Peso dello storico a {n_min} previsioni", fmt_pct(n_min / (n_min + weight)),
@@ -351,7 +357,7 @@ def tab_autori(table: list[dict], units: list[dict], n_min: int, weight: float, 
         out.append(B.notice("Nessun autore nel punteggio: il registro non ha previsioni contate.", "info"))
         return out
     out.append(B.notice(
-        f"Sugli autori di StockTwits, con {n_min} previsioni chiuse lo storico pesa il {fmt_pct(n_min / (n_min + weight))} della stima: "
+        f"Sugli autori di StockTwits, con {n_min} previsioni chiuse lo storico pesa {il_pct(n_min / (n_min + weight))} della stima: "
         "una quota alta su poche previsioni non distingue un autore da una moneta." if from_history else
         "Lo studio su StockTwits non è ancora nel servizio: il peso dello storico nella stima è provvisorio.", "info" if from_history else "warn"))
     rows = []
@@ -527,8 +533,8 @@ def tab_regola(h: dict | None) -> list[dict]:
         curve, sortable=False,
         note=f"Orizzonte di {r['main_horizon']} sedute, contro il riferimento. Ogni riga usa gli autori che hanno abbastanza previsioni; tra le "
              f"prime e le successive passa la pausa di {gap} giorni. "
-             + (f"Le righe sono {round(0.05 / level)} e le prove {fmt_num(runs)}: una riga supera la ripetizione solo se meno del "
-                f"{fmt_num(100 * level, 1)}% delle storie spostate la raggiunge, cioè il 5% diviso per il numero di righe." if level else
+             + (f"Le righe sono {round(0.05 / level)} e le prove {fmt_num(runs)}: una riga supera la ripetizione solo se meno "
+                f"{il_pct(level, 1, 'di')} delle storie spostate la raggiunge, cioè il 5% diviso per il numero di righe." if level else
                 "Il confronto con le storie spostate nel tempo non è disponibile per questa curva.")))
     traits = [t for t in main.get("traits") or [] if t.get("rho") is not None]
     if traits:
@@ -577,7 +583,7 @@ def tab_regola(h: dict | None) -> list[dict]:
          B.col("hit", "Giuste contro il riferimento", "pct", digits=1), B.col("raw", "Giuste, direzione semplice", "pct", digits=1),
          B.col("ret", "Rendimento mediano del titolo", "pct", digits=2, hide_mobile=True),
          B.col("med", "Guadagno mediano", "pct", digits=2, help="contro il riferimento, nella direzione dell'etichetta")],
-        base, sortable=False, note=f"Le etichette rialziste sono il {fmt_pct(c['bull_share'])} del totale."))
+        base, sortable=False, note=f"Le etichette rialziste sono {il_pct(c['bull_share'])} del totale."))
     cls = [{"what": k["class"], "n": k["n"], "hit": 100 * k["hit"] if k["hit"] is not None else None,
             "raw": 100 * k["hit_raw"] if k["hit_raw"] is not None else None} for k in main["by_class"] if k["n"]]
     yrs = [{"what": str(k["year"]), "n": k["n"], "hit": 100 * k["hit"], "raw": 100 * k["hit_raw"], "bull": 100 * k["bull_share"]} for k in main["by_year"]]
@@ -647,7 +653,7 @@ def main() -> None:
             s = prices.get(asset, start=min(start, "2024-01-01"))
             s = series[asset] = final_part(s, today)
             if s.stale:
-                problems[asset] = f"prezzi fermi al {s.last_day} ({s.error})"
+                problems[asset] = f"prezzi fermi {il_day(s.last_day, 'a')} ({s.error})"
         except prices.PriceError as e:
             series[asset] = None
             problems[asset] = str(e)

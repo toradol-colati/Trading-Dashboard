@@ -23,7 +23,7 @@ from .. import blocks as B
 from .. import cites as cite_rules
 from .. import config, gdelt, rscript
 from ..copies import group_by_keys, h64, keys_of, wire_of
-from ..util import StepError, UTC, finish, iso, fmt_num, fmt_pct, log, now, read_json, run_step, write_json
+from ..util import StepError, UTC, finish, iso, fmt_num, fmt_pct, il_day, log, now, read_json, run_step, write_json
 
 STEP = "na4_outlets"
 # who read: said where the hand check is reported
@@ -275,7 +275,7 @@ def _wire(name: str | None) -> str:
 
 
 def _period(days: list[str]) -> str:
-    return f"{len(days)} giorni, dal {days[0]} al {days[-1]}" if len(days) > 1 else f"il {days[0]}"
+    return f"{len(days)} giorni, {il_day(days[0], 'da')} {il_day(days[-1], 'a')}" if len(days) > 1 else il_day(days[0])
 
 
 def tab_fonti(r: dict) -> list[dict]:
@@ -554,7 +554,7 @@ def tab_verifica(r: dict, hand: dict | None) -> list[dict]:
          {"m": "Propagazione delle etichette", "n": a.get("label_prop"), "nmi": a.get("label_prop_nmi")}], sortable=False))
     if hand and hand.get("precision", {}).get("classes"):
         out.append(B.table(
-            f"Controllo a mano del {hand.get('day', '')}: i gruppi letti",
+            f"Controllo a mano {il_day(hand.get('day'), 'di')}: i gruppi letti",
             [B.col("label", "Testate nel gruppo"), B.col("groups", "Gruppi letti", "int"), B.col("checked", "Articoli confrontati col primo", "int"),
              B.col("same", "Stesso testo", "int"), B.col("share", "Quota", "pct", digits=0)],
             [{"label": c["label"], "groups": c["groups"], "checked": c["checked"], "same": c["same"],

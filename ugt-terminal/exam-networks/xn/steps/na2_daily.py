@@ -22,7 +22,7 @@ from .. import config, funds, inputs, links, na2, na2_net, news
 from .. import na2_pages as pages
 from ..na1 import HOMONYMS, clean_name
 from ..subjects import Reader
-from ..util import StepError, day as day_of, finish, fmt_num, iso, log, now, read_json, read_kept, run_step
+from ..util import StepError, day as day_of, finish, fmt_num, il_day, iso, log, now, read_json, read_kept, run_step
 
 STEP = "na2_daily"
 NEWS_DAYS = 7
@@ -80,7 +80,7 @@ def statement(s: dict, names: dict[str, str]) -> dict:
     if link.get("origin") == "file":
         note = str(link.get("note") or "").strip()
         return {"label": role, "text": f"Secondo il file {link.get('file') or ''}".strip() + (f": {note}" if note else "") + ".", "url": None}
-    where = f"{link.get('form') or 'bilancio'} del {link.get('filed')}"
+    where = f"{link.get('form') or 'bilancio'} {il_day(link.get('filed'), 'di')}"
     return {"label": role, "text": f"Secondo il bilancio di {by} ({where}): «{pages.clip(link.get('sentence') or '', link.get('named') or '')}»", "url": link.get("url")}
 
 

@@ -37,7 +37,7 @@ from xn import config, edgar, http, links, na2, na2_net, na2_pages, prices, rscr
 from xn import na2_study as S
 from xn.sec import SecError
 from xn.steps import na2_daily, na2_links, na2_study
-from xn.util import StepError, clean, iso, now, read_json, write_json, write_jsonl
+from xn.util import StepError, clean, il_day, iso, now, read_json, write_json, write_jsonl
 
 TICKERS = ("AAPL", "AMD", "CAT", "INTC", "MSFT", "TSM", "WMT")
 CIK = {"AAPL": 320193, "AMD": 2488, "INTC": 50863, "MSFT": 789019, "TSM": 1046179, "WMT": 104169}
@@ -504,7 +504,7 @@ class Daily(World):
             ("Intel", "concorrente", "Advanced Micro Devices"), ("Intel", "cliente", "Apple"), ("TSMC", "cliente", "Apple")})
         one = next(r for r in rows if (r["source"], r["target"]) == ("TSMC", "Apple"))
         self.assertEqual((one["since"], one["where"], one["_detail"]),
-                         (filed["TSM"], f"20-F del {filed['TSM']}", [{"label": "Frase", "text": WROTE["TSM"][0], "href": self.docs["TSM"]}]))
+                         (filed["TSM"], f"20-F {il_day(filed['TSM'], 'di')}", [{"label": "Frase", "text": WROTE["TSM"][0], "href": self.docs["TSM"]}]))
 
         tab = self.tab("na2", "notizie")
         self.assertEqual([self.kpi(tab, k) for k in ("Notizie lette", "Su una società con legami", "Toccano il portafoglio solo per un legame", "Quota collegata più alta")],
@@ -517,9 +517,9 @@ class Daily(World):
         self.assertEqual(rows[1]["title"], {"href": "https://example.org/0", "label": "Apple unveils a new phone"})
         # for Apple, TSMC is a supplier twice: Apple says so and TSMC names Apple as a customer; Intel sells to Apple
         self.assertEqual(rows[1]["_detail"], [
-            {"label": "TSMC · fornitore · 2.00%", "text": f"Secondo il bilancio di Apple (10-K del {filed['AAPL']}): «{WROTE['AAPL'][0]}»", "href": self.docs["AAPL"]},
-            {"label": "TSMC · fornitore · 2.00%", "text": f"Secondo il bilancio di TSMC (20-F del {filed['TSM']}): «{WROTE['TSM'][0]}»", "href": self.docs["TSM"]},
-            {"label": "Intel · fornitore · 1.00%", "text": f"Secondo il bilancio di Intel (10-K del {filed['INTC']}): «{WROTE['INTC'][2]}»", "href": self.docs["INTC"]}])
+            {"label": "TSMC · fornitore · 2.00%", "text": f"Secondo il bilancio di Apple (10-K {il_day(filed['AAPL'], 'di')}): «{WROTE['AAPL'][0]}»", "href": self.docs["AAPL"]},
+            {"label": "TSMC · fornitore · 2.00%", "text": f"Secondo il bilancio di TSMC (20-F {il_day(filed['TSM'], 'di')}): «{WROTE['TSM'][0]}»", "href": self.docs["TSM"]},
+            {"label": "Intel · fornitore · 1.00%", "text": f"Secondo il bilancio di Intel (10-K {il_day(filed['INTC'], 'di')}): «{WROTE['INTC'][2]}»", "href": self.docs["INTC"]}])
         week = self.table(tab, "Le società più nominate")["rows"]
         self.assertEqual([(r["company"], r["day"], r["week"], r["links"], r["held"], r["indirect"]) for r in week],
                          [("Apple", 1, 2, 3, 2, 3.0), ("TSMC", 1, 1, 2, 2, 7.0), ("Advanced Micro Devices", 1, 1, 1, 1, 1.0)])   # same news: larger share first

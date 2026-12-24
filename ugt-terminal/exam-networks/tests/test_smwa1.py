@@ -329,11 +329,11 @@ class Tabs(DataCase):
         self.assertEqual(reg["inputs_version"], {"forecasts": 3})
         self.assertEqual(reg["data_through"], "2026-12-22")                   # the session of today is left out
         self.assertEqual((self.kpi(reg, "Previsioni registrate"), self.kpi(reg, "Nel punteggio"), self.kpi(reg, "Giuste tra le chiuse")), (8, 6, "3 su 4"))
-        self.assertIn("1 registrate tardi, 1 ripetute", self.blocks(reg, "kpis")[0]["items"][0]["sub"])
+        self.assertIn("1 registrata tardi, 1 ripetuta", self.blocks(reg, "kpis")[0]["items"][0]["sub"])
         self.assertEqual(self.kpi(reg, "Prossima scadenza"), "19/01/2027")
         notices = [b["text"] for b in self.blocks(reg, "notice")]
         self.assertTrue(any(n.startswith("NOPE: Yahoo non conosce") for n in notices))
-        self.assertTrue(any(n.startswith("SPX: prezzi fermi al 2026-12-22") for n in notices))
+        self.assertTrue(any(n.startswith("SPX: prezzi fermi al 22 dicembre 2026") for n in notices))
         rows = {r["said"][:10] + r["asset"] + r["author"]: r for r in self.table(reg, "Registro")["rows"]}
         f1 = rows["2026-12-11BTCAnn"]
         self.assertEqual((f1["status"]["label"], f1["entry"], f1["last"], f1["deadline"]), ("giusta", "101.00", "104.00", "2026-12-13"))

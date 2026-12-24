@@ -10,7 +10,7 @@ from typing import Any
 
 from . import blocks as B
 from . import config, pumps
-from .util import UTC, fmt_num, fmt_pct, fmt_usd, read_json
+from .util import UTC, fmt_num, fmt_pct, fmt_usd, il_day, il_pct, read_json
 
 EXCHANGE = {"binance": "Binance", "yobit": "YoBit", "cryptopia": "Cryptopia", "bittrex": "Bittrex", "kucoin": "KuCoin",
             "hotbit": "Hotbit", "pancakeswap": "PancakeSwap", "gate.io": "Gate.io", "coinexchange": "CoinExchange",
@@ -56,6 +56,12 @@ def signed(x: float | None, digits: int = 1) -> str:
 
 def utc(ts: float) -> str:
     return datetime.fromtimestamp(ts, UTC).strftime("%Y-%m-%d %H:%M")
+
+
+def at(ts: float) -> str:
+    """An instant inside a sentence: alle 07:59 UTC del 24 dicembre 2026."""
+    t = datetime.fromtimestamp(ts, UTC)
+    return f"alle {t.strftime('%H:%M')} UTC {il_day(t, 'di')}"
 
 
 def of_total(n: int, total: int) -> str:
@@ -167,11 +173,11 @@ def today_blocks(t: dict, s: dict) -> list[dict]:
         return [B.notice(f"Nessun prezzo di {t['pair']} negli ultimi 30 giorni nell'archivio di Binance.", "warn")]
     out = []
     if t.get("live_error"):
-        out.append(B.notice(f"Le ultime ore non sono state lette ({t['live_error']}). I prezzi arrivano fino al {utc(t['last'])} UTC.", "warn"))
+        out.append(B.notice(f"Le ultime ore non sono state lette ({t['live_error']}). I prezzi arrivano fino {at(t['last'])}.", "warn"))
     elif t.get("quiet"):
-        out.append(B.notice(f"Binance non riporta scambi di {t['pair']} dopo il {utc(t['last'])} UTC: la coppia può essere sospesa.", "warn"))
+        out.append(B.notice(f"Binance non riporta scambi di {t['pair']} dopo le {at(t['last'])[5:]}: la coppia può essere sospesa.", "warn"))
     rows = episode_rows(t["episodes"])
-    title = f"Salti improvvisi di {t['pair']} su Binance, dal {utc(t['first'])[:10]} al {utc(t['last'])[:10]}"
+    title = f"Salti improvvisi di {t['pair']} su Binance, {il_day(utc(t['first']), 'da')} {il_day(utc(t['last']), 'a')}"
     out.append(B.table(title, [
         B.col("when", "Quando (UTC)", "mono"), B.col("jump", "Salto", "pct", digits=1), B.col("volume", "Volume ×", "num", digits=0),
         B.col("round", "Ora tonda", "badge", help="il minuto più scambiato cade entro un minuto dall'ora o dalla mezz'ora"),
@@ -179,13 +185,13 @@ def today_blocks(t: dict, s: dict) -> list[dict]:
         B.col("runup", "Nell'ora prima", "pct", digits=1, hide_mobile=True, help="movimento del prezzo nell'ora che precede il salto"),
         B.col("signs", "Segni", hide_mobile=True)],
         rows, sortable=False,
-        empty=f"Nessun salto improvviso: in nessun minuto il prezzo è salito del {pct(jump_min)} in cinque minuti con un volume "
+        empty=f"Nessun salto improvviso: in nessun minuto il prezzo è salito {il_pct(jump_min, 0, 'di')} in cinque minuti con un volume "
               f"{fmt_num(volume_min)} volte il solito."))
     lines = []
     st = t.get("strongest")
     if st and not rows:
         lines.append(f"Il minuto più forte del periodo: {signed(st['jump'])} in cinque minuti con un volume {fmt_num(st['volume'], 1)} volte il solito, "
-                     f"il {utc(st['time'])} UTC.")
+                     f"{at(st['time'])}.")
     size = s.get("size") or {}
     if t.get("usd") is not None:
         line = f"Volume giornaliero mediano della coppia negli ultimi 30 giorni: {fmt_usd(t['usd'])}."
@@ -262,7 +268,7 @@ def signs_blocks(s: dict) -> list[dict]:
         return f"{pct(x['pumps'])} ({pct(sg['before'][key]['pumps'])} prima del {year}, {pct(sg['after'][key]['pumps'])} dopo)", pct(x["control"])
 
     rows = [{"sign": "Salto e volume insieme",
-             "how": f"il prezzo sale almeno del {pct(jump_min)} in cinque minuti con un volume almeno {fmt_num(volume_min)} volte il solito",
+             "how": f"il prezzo sale almeno {il_pct(jump_min, 0, 'di')} in cinque minuti con un volume almeno {fmt_num(volume_min)} volte il solito",
              "pumps": f"{pct(ch['all']['found'])} dei pump trovati senza conoscerne l'ora ({found(ch)})",
              "others": f"{fmt_num(100 * ch['all']['false_rate'], 1)} episodi ogni 100 giorni di controllo ({false(ch)})"}]
     r, o = sign("round")
@@ -272,7 +278,7 @@ def signs_blocks(s: dict) -> list[dict]:
     rows.append({"sign": "Salto restituito", "how": "almeno metà del salto è persa entro un'ora dal massimo", "pumps": r,
                  "others": f"{o} degli altri salti improvvisi"})
     r, o = sign("runup")
-    rows.append({"sign": "Salita nell'ora prima", "how": f"il prezzo era già salito del {pct(pumps.RUNUP_MIN)} nell'ora che precede", "pumps": r,
+    rows.append({"sign": "Salita nell'ora prima", "how": f"il prezzo era già salito {il_pct(pumps.RUNUP_MIN, 0, 'di')} nell'ora che precede", "pumps": r,
                  "others": f"{o} degli altri salti improvvisi; {pct(b['moved_runup_over'])} dei momenti qualsiasi"})
     size = s.get("size")
     if size:
@@ -295,7 +301,7 @@ def signs_blocks(s: dict) -> list[dict]:
         f"dell'ora o della mezz'ora, contro {pct(sg['all']['round']['control'])} degli altri salti. Il salto restituito è comune a tutti i salti "
         f"improvvisi, pump o no: dice che cosa aspetta chi compra, non chi ha spinto. La salita nell'ora prima è più frequente negli altri salti "
         f"({pct(sg['all']['runup']['control'])}) che nei pump ({pct(sg['all']['runup']['pumps'])}).",
-        f"Tra i salti dei giorni di controllo, {pct(sg['all']['round']['control'])} parte all'ora tonda, contro il {pct(mh['expected'])} atteso per caso: "
+        f"Tra i salti dei giorni di controllo, {pct(sg['all']['round']['control'])} parte all'ora tonda, contro {il_pct(mh['expected'])} atteso per caso: "
         f"una parte è con ogni probabilità fatta di pump di gruppi che l'archivio non copre, e i falsi allarmi veri sono meno di quelli contati.",
     ]
     if size:
@@ -383,7 +389,7 @@ def groups_blocks(s: dict) -> list[dict]:
         n = by_name.get(g["group"], {})
         top = sorted(g["exchanges"].items(), key=lambda kv: -kv[1])
         detail = [{"label": "Exchange", "text": ", ".join(f"{exchange_name(k)} {fmt_num(v)}" for k, v in top)},
-                  {"label": "Periodo", "text": f"messaggi dal {g['first']} al {g['last']}; {fmt_num(g['messages'])} messaggi, {fmt_num(g['labelled'])} etichettati come annunci"}]
+                  {"label": "Periodo", "text": f"messaggi {il_day(g['first'], 'da')} {il_day(g['last'], 'a')}; {fmt_num(g['messages'])} messaggi, {fmt_num(g['labelled'])} etichettati come annunci"}]
         clock = clock_text(g)
         if clock:
             detail.append({"label": "Orologio", "text": f"{clock}, trovato " + ("dai prezzi" if g["clock_from"] == "prezzi" else "dagli annunci in comune con altri gruppi")
@@ -457,10 +463,10 @@ def check_blocks(s: dict) -> list[dict]:
         f"Per ogni pump si misurano due numeri al minuto annunciato: la salita del prezzo nei cinque minuti che seguono, contro il prezzo di due minuti prima, "
         f"e il volume degli stessi cinque minuti contro quello solito della coppia nel giorno precedente. Il metro sono gli stessi due numeri, per la stessa "
         f"coppia, a {fmt_num(c['moved_times'])} momenti qualsiasi: il minuto annunciato spostato da {c['moved_hours'][0]} a {c['moved_hours'][1]} ore, prima e dopo. "
-        f"Un pump è visto nei prezzi quando supera entrambi i 99° percentili di quei momenti: salto oltre il {fmt_num(100 * c['jump_min'], 1)}%, volume oltre "
+        f"Un pump è visto nei prezzi quando supera entrambi i 99° percentili di quei momenti: salto oltre {il_pct(c['jump_min'], 1)}, volume oltre "
         f"{fmt_num(c['volume_min'], 1)} volte il solito.",
-        f"Criterio fissato nel piano: almeno 8 pump su 10. Risultato: {of_total(c['shown'], c['pumps'])}, il {pct(c['share'], 1)}; tra i pump visti il salto mediano "
-        f"è del {pct(c['median_jump'], 1)} e il volume {fmt_num(c['median_volume'])} volte il solito. Il disegno della verifica è stato scritto prima di calcolarla "
+        f"Criterio fissato nel piano: almeno 8 pump su 10. Risultato: {of_total(c['shown'], c['pumps'])}, {il_pct(c['share'], 1)}; tra i pump visti il salto mediano "
+        f"è {il_pct(c['median_jump'], 1, 'di')} e il volume {fmt_num(c['median_volume'])} volte il solito. Il disegno della verifica è stato scritto prima di calcolarla "
         f"(tools/smwa3_build.py); la tabella di dove finiscono i pump non visti è stata aggiunta dopo.",
     ]))
     out.append(B.table("Per anno", [B.col("key", "Anno", "mono"), B.col("pumps", "Pump", "int"), B.col("shown", "Visti", "int"), B.col("share", "Quota", "bar", digits=0, max=100)],
@@ -498,7 +504,7 @@ def check_blocks(s: dict) -> list[dict]:
         buyer_rows(), sortable=False,
         note=f"Chi compra alla chiusura del minuto dell'annuncio, e chi compra un minuto più tardi. Il massimo arriva nel primo minuto nella metà dei casi "
              f"ed entro due minuti in {pct(b['peak_within_2'])}: salita mediana {pct(b['peak'], 1)} sul prezzo di prima dell'annuncio. Nell'ora prima "
-             f"dell'annuncio il prezzo era già salito di almeno il {pct(pumps.RUNUP_MIN)} in {pct(b['runup_over'])} dei pump, contro "
+             f"dell'annuncio il prezzo era già salito di almeno {il_pct(pumps.RUNUP_MIN)} in {pct(b['runup_over'])} dei pump, contro "
              f"{pct(b['moved_runup_over'])} dei momenti qualsiasi: una parte compra prima."
              + (f" Se un pump si vede nei prezzi lo si sa cinque minuti dopo l'acquisto: su tutti i {fmt_num(b['all_30']['pumps'])} pump "
                 f"controllati, compresi quelli che non si vedono, il rendimento mediano dopo 30 minuti è {signed(b['all_30']['median'])} e "
