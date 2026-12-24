@@ -169,9 +169,9 @@ export type Tone = 'neutral' | 'gain' | 'loss' | 'warn' | 'accent';
 const TONE_TEXT: Record<Tone, string> = { neutral: 'text-t2', gain: 'text-gain', loss: 'text-loss', warn: 'text-warn', accent: 'text-accent' };
 const TONE_BG: Record<Tone, string> = { neutral: 'bg-t2', gain: 'bg-gain', loss: 'bg-loss', warn: 'bg-warn', accent: 'bg-accent' };
 
-/** Punto di stato. Batte solo se `alarm`: si usa per il collegamento caduto, per nient'altro. */
-export function Dot({ tone = 'neutral', alarm }: { tone?: Tone; alarm?: boolean }) {
-  return <span aria-hidden className={cx('inline-block h-[7px] w-[7px] shrink-0 rounded-full', TONE_BG[tone], alarm && 'animate-blink')} />;
+/** Punto di stato: fermo, il colore dice lo stato e la parola accanto lo ripete. */
+export function Dot({ tone = 'neutral' }: { tone?: Tone }) {
+  return <span aria-hidden className={cx('inline-block h-[7px] w-[7px] shrink-0 rounded-full', TONE_BG[tone])} />;
 }
 
 export const toneText = (tone: Tone): string => TONE_TEXT[tone];

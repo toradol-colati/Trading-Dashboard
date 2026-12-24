@@ -49,13 +49,10 @@ export default {
     backgroundImage: { none: 'none' },
     extend: {
       keyframes: {
-        // solo il punto del collegamento, e solo quando il collegamento è caduto
-        blink: { '0%, 100%': { opacity: '1' }, '50%': { opacity: '0.25' } },
         // il prezzo che cambia: un lampo breve, al più una volta al secondo
         flash: { '0%': { backgroundColor: 'var(--accent-bg)' }, '100%': { backgroundColor: 'transparent' } },
       },
       animation: {
-        blink: 'blink 1.2s ease-in-out infinite',
         flash: 'flash 500ms ease-out 1',
       },
     },
