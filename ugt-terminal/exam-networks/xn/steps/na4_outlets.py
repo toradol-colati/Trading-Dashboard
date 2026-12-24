@@ -6,7 +6,7 @@ the day after: a group belongs to the day of its first article, so a group that 
 before is left to that day, and the copies that arrive during the night are not lost (96% of
 the copies arrive within 12 hours). For each day four small tables are written (groups,
 memberships, outlets, citations); the raw files are deleted as soon as no day needs them.
-The network analysis is in R (r/na4_outlets.R, igraph) on the last 28 days at most; this module
+The network analysis is in R (r/na4_outlets.R, igraph) on the last 14 days at most; this module
 then turns its results into the tabs Fonti, Rete and Verifica.
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ STEP = "na4_outlets"
 LANGS = ("en", "it")
 LOOKAHEAD_HOURS = 12
 FIRST_RUN_DAYS = 7
-KEEP_DAYS = 28
+KEEP_DAYS = 14                     # measured: 1.8 GB of memory in R on 14 days, 1.2 GB on 7
 MAX_DAYS_PER_RUN = 10
 MIN_FILES = 150                    # of 192: below this the day is not counted
 

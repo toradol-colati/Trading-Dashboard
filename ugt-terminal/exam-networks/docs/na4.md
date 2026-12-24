@@ -9,7 +9,7 @@ together because they publish the same texts?
 * **GDELT article lists** (`gdeltv3/gal`, one file every 15 minutes, public): for every article
   read by GDELT the time of the read, address, site, outlet name, headline, description (in most
   pages the opening sentence), language, author field. Only English and Italian. The weekly step
-  `na4_outlets` reads the last complete days (7 at the first run, then the new ones; 28 kept).
+  `na4_outlets` reads the last complete days (7 at the first run, then the new ones; 14 kept: on 14 days the network step peaks at 1.8 GB of memory).
   One day is about 190 files, 130 MB, 450,000 articles; raw files are deleted after use.
 * **UGT news archive** (API `/api/exam/feed/news`): the daily step `na4_copies` applies the same
   rule to the articles UGT has collected in the last 14 days and to the ranking of the News
