@@ -208,10 +208,11 @@ def sec_headers() -> dict[str, str]:
     return {"User-Agent": ua, "Accept-Encoding": "gzip, deflate"}
 
 
-def browser_headers() -> dict[str, str]:
-    """Yahoo refuses the default client name of Python and of generic tools."""
-    return {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
-            "Accept": "application/json,text/plain,*/*"}
+def yahoo_headers() -> dict[str, str]:
+    """Yahoo refuses the default client name of Python. The service says what it is, in the form sites expect from a
+    program (the first word is the customary one; nothing here passes for a browser). If Yahoo refuses this name too,
+    the pages keep the last valid series and say at which day it stops."""
+    return {"User-Agent": f"Mozilla/5.0 (compatible; {config.USER_AGENT})", "Accept": "application/json,text/plain,*/*"}
 
 
 def _how(e: Exception) -> str:

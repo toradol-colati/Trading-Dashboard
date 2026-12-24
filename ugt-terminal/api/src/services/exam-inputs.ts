@@ -46,6 +46,8 @@ const forecast = z.object({
 
 const FORECAST_SUBSTANCE = ['asset', 'direction', 'horizon_days'] as const;
 const FUTURE_TOLERANCE_MS = 5 * 60_000;
+// no price series of the register starts earlier: a year typed wrong (0026 for 2026) would only be left out by the nightly step
+const FIRST_FORECAST_MS = Date.UTC(2000, 0, 1);
 
 const candidate = z.object({ symbol, name: optionalText(80) }).strict();
 // a token to follow for the signs of a coordinated pump (SMWA 3), besides the watchlist and the positions
@@ -173,6 +175,8 @@ export class InputStore {
         if (!data.said_at) data.said_at = now;
         else if (Date.parse(String(data.said_at)) > Date.now() + FUTURE_TOLERANCE_MS) {
           throw new InputError(400, 'bad_input', 'said_at: la data della previsione è nel futuro');
+        } else if (Date.parse(String(data.said_at)) < FIRST_FORECAST_MS) {
+          throw new InputError(400, 'bad_input', 'said_at: la data della previsione è prima del 2000');
         }
         // from this moment asset, direction and horizon stand as they are: the score uses only later prices
         data.fixed_at = now;

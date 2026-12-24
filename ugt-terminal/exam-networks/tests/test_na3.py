@@ -102,6 +102,13 @@ class Builder(unittest.TestCase):
         slugs = [m["slug"] for m in defi.select(rows, 3)]
         self.assertEqual(slugs, ["bridge-z", "sky-lending", "pool-x"])                     # by value; the exchange is not a protocol
         self.assertIn("vault-y", [m["slug"] for m in defi.select(rows, 3, also={"vault-y"})])
+        # a name that could leave the folder of the service, or that is not a name, is not a protocol
+        odd = [dict(rows[0], slug=s, tvl=9e12) for s in ("../../state", "a/b", ".hidden", "", None, 7, "x" * 101, "a b", "a%2Fb")]
+        self.assertEqual([m["slug"] for m in defi.select(rows + odd, 3)], slugs)
+        kept = [dict(rows[0], slug=s, tvl=9e12) for s in ("synthetix-v1+v2", "dinero-(pxeth)", "yay!", "3jane-lending")]
+        self.assertEqual(sorted(m["slug"] for m in defi.select(rows + kept, 4)), sorted(k["slug"] for k in kept))
+        with self.assertRaises(defi.HttpError):
+            defi.fetch_detail("../../state")
 
     def test_latest_and_extract(self):
         # the last point one hour after midnight: whatever the hour of the test, it is the nearest to the 00:00 of its day

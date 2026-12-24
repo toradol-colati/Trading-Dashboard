@@ -446,13 +446,17 @@ def rebuilt_return(old: Report, new: Report) -> dict:
 
 
 # ------------------------------------------------------------------------------------------
+def _file_name(fund: str) -> str:
+    return re.sub(r"[^A-Z0-9._-]", "_", str(fund).upper()).lstrip(".") or "_"
+
+
 def save_summary(fund: str, reports: list[Report]) -> None:
     """Dates and sizes of the reports read for a fund (work/na1/reports/<fund>.json), for the Controllo tab."""
-    write_json(config.work("na1") / "reports" / f"{fund}.json", {
+    write_json(config.work("na1") / "reports" / f"{_file_name(fund)}.json", {
         "fund": fund, "reports": [{"as_of": r.as_of, "filed": r.filed, "accession": r.accession, "lines": len(r.lines),
                                    "net_assets": r.net_assets, "series": r.series_name} for r in reports]})
 
 
 def load_summary(fund: str) -> dict | None:
-    body = read_kept(config.work("na1") / "reports" / f"{fund}.json", None)
+    body = read_kept(config.work("na1") / "reports" / f"{_file_name(fund)}.json", None)
     return body if isinstance(body, dict) else None

@@ -25,6 +25,11 @@ HOW = ("Cliente: chi scrive vende alla società nominata. Fornitore: chi scrive 
        "Concorrente: le fa concorrenza. Ogni legame è la lettura di una frase: aprire la riga per leggerla.")
 
 
+SOURCES = ("Fonti. Bilanci annuali (10-K e 20-F) depositati alla SEC (EDGAR, www.sec.gov), pubblici. Regole scritte e misurate su EDGAR-CORPUS "
+           "(Loukas, Fergadiotis, Androutsopoulos e Malakasiotis, 2021; Zenodo, doi:10.5281/zenodo.5589195, licenza CC BY 4.0). Titoli per la prova "
+           "dei nomi: elenchi degli articoli di The GDELT Project (www.gdeltproject.org). Prezzi: Yahoo Finance.")
+
+
 def short_name(names) -> str:
     """Name of a company for a table: its first name without the legal form, or a shorter one of its names
     when that is long (Taiwan Semiconductor Manufacturing -> TSMC)."""
@@ -249,6 +254,7 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
             f"più piccole, trovando {fmt_num(sum(v for k, v in t.items() if not k.endswith('reports')))} legami. "
             "Un legame conta come giusto solo se la frase dice proprio quello, della società giusta; un legame dubbio conta come sbagliato.",
             READER,
+            SOURCES,
         ]))
         prows = []
         for group in ("large", "other"):
@@ -339,7 +345,7 @@ def network_blocks(net: dict | None, names: dict[str, str], sector_label: dict[s
     sm = net["sectors"]
     out: list[dict] = [B.kpis([
         B.kpi("Società in rete", fmt_num(f["nodes"]), f"{fmt_num(f['filers'])} con un bilancio letto, le altre solo nominate"),
-        B.kpi("Legami", fmt_num(f["links"]), f"tra {fmt_num(f['ties'])} coppie di società"),
+        B.kpi("Legami", fmt_num(f["links"]), f"tra {times(f['ties'], 'coppia', 'coppie')} di società"),
         B.kpi("Concorrenza ricambiata", fmt_pct(comp.get("share"), 0) if comp.get("share") is not None else "n.d.",
               (f"in reti casuali con gli stessi settori {fmt_pct(comp['sector_mean'], 0)}" if comp.get("sector_mean") is not None
                else f"in reti casuali {fmt_pct(comp['null_mean'], 0)}" if comp.get("null_mean") is not None else "tra società che scrivono tutte e due")),
@@ -371,16 +377,16 @@ def network_blocks(net: dict | None, names: dict[str, str], sector_label: dict[s
 
     text = []
     if comp.get("share") is not None:
-        s = (f"Concorrenza: delle {fmt_num(comp['links'])} volte in cui una società nomina come concorrente un'altra di cui si è letto il bilancio, "
-             f"{fmt_num(comp['mutual'])} sono ricambiate ({fmt_pct(comp['share'], 0)})")
+        s = (f"Concorrenza: una società nomina come concorrente un'altra di cui si è letto il bilancio {times(comp['links'], 'volta', 'volte')}, "
+             f"e la nomina è ricambiata {times(comp['mutual'], 'volta', 'volte')} ({fmt_pct(comp['share'], 0)})")
         if comp.get("null_mean") is not None:
-            s += (f"; in reti casuali in cui ognuna nomina ed è nominata lo stesso numero di volte sarebbero {il_pct(comp['null_mean'])}"
+            s += (f"; in reti casuali in cui ognuna nomina ed è nominata lo stesso numero di volte lo sarebbe {il_pct(comp['null_mean'], 0, 'in')} dei casi"
                   + (f" ({fmt_num(comp['z'], 1)} deviazioni standard di distanza)" if comp.get("z") is not None else ""))
         if comp.get("sector_mean") is not None:
             same = comp.get("same_sector")
-            s += ((f". {fmt_num(same)} di quelle dichiarazioni sono tra società dello stesso settore, dove ricambiarsi è più facile: " if same is not None
-                   else ". Il confronto più severo tiene conto del settore: ")
-                  + f"in reti casuali in cui ognuna nomina anche lo stesso numero di società di ciascun settore sarebbero {il_pct(comp['sector_mean'])}"
+            s += ((f". {times(same, 'di quelle dichiarazioni è', 'di quelle dichiarazioni sono')} tra società dello stesso settore, dove ricambiarsi è più facile: "
+                   if same is not None else ". Il confronto più severo tiene conto del settore: ")
+                  + f"in reti casuali in cui ognuna nomina anche lo stesso numero di società di ciascun settore lo sarebbe {il_pct(comp['sector_mean'], 0, 'in')} dei casi"
                   + (f" ({fmt_num(comp['sector_z'], 1)} deviazioni standard di distanza)" if comp.get("sector_z") is not None else ""))
         text.append(s + ".")
     c = net.get("confirmed") or {}
@@ -391,7 +397,8 @@ def network_blocks(net: dict | None, names: dict[str, str], sector_label: dict[s
             n = cu.get("confirmed", 0)
             s = ("Due bilanci a confronto: una società scrive che un'altra è sua cliente, e l'altra la nomina tra i propri fornitori. "
                  + (f"Succede per {times(n, 'coppia', 'coppie')}" if n else "Non succede per nessuna coppia")
-                 + f", su {fmt_num(cu.get('said', 0))} clienti dichiarati e {fmt_num(su.get('said', 0))} fornitori dichiarati che depositano a loro volta "
+                 + f", su {times(cu.get('said', 0), 'cliente dichiarato', 'clienti dichiarati')} e "
+                 f"{times(su.get('said', 0), 'fornitore dichiarato', 'fornitori dichiarati')} che depositano a loro volta "
                  "un bilancio" + (" (una coppia conta una volta, vista dai due lati)." if n else "."))
         else:
             s = ("Due bilanci a confronto: tra i clienti dichiarati che depositano a loro volta un bilancio, quelli che nominano chi scrive tra i propri "

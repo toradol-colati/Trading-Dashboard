@@ -18,7 +18,7 @@ from datetime import timedelta
 from .. import blocks as B
 from .. import news, shared
 from ..copies import NEAR, UnionFind, group, wire_of
-from ..util import finish, iso, fmt_num, fmt_pct, now, run_step
+from ..util import finish, iso, fmt_num, fmt_pct, now, run_step, times, cap
 
 STEP = "na4_copies"
 WINDOW_DAYS = 14                 # groups listed in the tab
@@ -221,11 +221,15 @@ def lead_network(before: dict[tuple[str, str], int]) -> dict | None:
         ang = 2 * math.pi * i / len(srcs) - math.pi / 2
         nodes.append({"id": s, "label": news.label(s), "x": round(0.5 + 0.36 * math.cos(ang), 4), "y": round(0.5 + 0.4 * math.sin(ang), 4),
                       "size": round(0.35 + 0.65 * out_w.get(s, 0) / top_n, 3), "group": i, "show": True,
-                      "title": f"{news.label(s)}: prima delle altre in {out_w.get(s, 0)} storie (al netto)"})
+                      "title": f"{news.label(s)}: prima delle altre in {times(out_w.get(s, 0), 'storia', 'storie')} (al netto)"})
     edges = [{"s": a, "t": b, "w": round(0.3 + 0.7 * v / top_w, 3)} for (a, b), v in net.items()]
     return B.network("Chi arriva prima tra le fonti di UGT", nodes, edges, directed=True, id="na4-lead",
                      note=f"Freccia dalla fonte che pubblica prima a quella che segue, sulla stessa storia; spessore = storie al netto di "
                           f"quelle in cui l'ordine è inverso. Conta solo un distacco di almeno {LEAD_MINUTES} minuti.")
+
+
+def last_days(n: int) -> str:
+    return "nell'ultimo giorno" if n == 1 else f"negli ultimi {n} giorni"
 
 
 def main() -> None:
@@ -259,10 +263,10 @@ def main() -> None:
 
     blocks.append(B.kpis([
         B.kpi("Articoli in archivio", len(rows), f"ultimi {WINDOW_DAYS} giorni, {len({r['source'] for r in rows})} fonti"),
-        B.kpi("Articoli che ripetono un testo", extra, f"{fmt_pct(extra / len(rows), 1) if rows else 'n.d.'} dell'archivio, in {len(groups)} gruppi",
+        B.kpi("Articoli che ripetono un testo", extra, f"{fmt_pct(extra / len(rows), 1) if rows else 'n.d.'} dell'archivio, in {times(len(groups), 'gruppo', 'gruppi')}",
               "warn" if extra else "good"),
         B.kpi("Storie contate più del dovuto", inflated,
-              f"su {multi} storie con più articoli negli ultimi {len(counts)} giorni" if counts else "classifica della pagina News non disponibile",
+              f"su {times(multi, 'storia', 'storie')} con più articoli {last_days(len(counts))}" if counts else "classifica della pagina News non disponibile",
               "warn" if inflated else "good"),
         B.kpi("Posti in classifica che cambierebbero", changed, "schede della pagina News che salgono, scendono, entrano o escono",
               "info" if changed else "muted"),
@@ -324,7 +328,7 @@ def main() -> None:
                  B.col("share", "Quota", "bar", digits=0, max=100), B.col("ahead", "Davanti a un'altra", "int", hide_mobile=True),
                  B.col("behind", "Dietro a un'altra", "int", hide_mobile=True)],
                 lrows, sort="shared",
-                note=f"{n_shared} storie coperte da almeno due fonti negli ultimi {len(snapshots)} giorni. L'ora è la più antica tra quella "
+                note=f"{cap(times(n_shared, 'storia coperta', 'storie coperte'))} da almeno due fonti {last_days(len(snapshots))}. L'ora è la più antica tra quella "
                      "dichiarata dalla fonte e quella di raccolta. «Prima di tutte» va letta accanto a «Per caso»: in una storia con due fonti "
                      f"una delle due è prima comunque. Sotto i {LEAD_MINUTES} minuti di distacco nessuna è prima. Con poche storie le quote sono indicative."))
             nb = lead_network(before)
@@ -348,7 +352,8 @@ def main() -> None:
 
     last = iso(rows_all[-1]["first_seen"])[:10]
     B.write_tab("na4", "copie", blocks, data_through=last)
-    finish(STEP, f"{len(groups)} gruppi di articoli con lo stesso testo negli ultimi {WINDOW_DAYS} giorni, {changed} schede che cambierebbero posto",
+    finish(STEP, f"{times(len(groups), 'gruppo', 'gruppi')} di articoli con lo stesso testo negli ultimi {WINDOW_DAYS} giorni, "
+                 f"{times(changed, 'scheda che cambierebbe', 'schede che cambierebbero')} posto",
            data_through=last)
 
 

@@ -9,6 +9,8 @@ from .util import fmt_num, fmt_usd, i_num, il_day, il_pct
 from .util import times as _times
 
 SOURCE = {"sec": "rendiconto alla SEC", "twin": "fondo gemello", "file": "file dell'emittente"}
+SOURCES = ("Fonti. Composizione dei fondi: rendiconti trimestrali N-PORT depositati alla SEC (EDGAR, www.sec.gov), pubblici, e file degli "
+           "emittenti caricati a mano. Codici dei titoli: OpenFIGI (www.openfigi.com). Prezzi e cambi: Yahoo Finance. Notizie e posizioni: UGT.")
 KIND = {"etf": "ETF", "stock": "azione", "crypto": "cripto", "other": "altro"}
 ASSET = {"GOLD": "oro"}     # what a fund without companies holds (column asset of xn/data/na1_twins.csv)
 MAX_ISSUERS = 400          # rows of the table of the true exposure; the rest is added up in the note
@@ -59,7 +61,7 @@ def portfolio_blocks(look: dict, vals: list[dict], comps: dict, alerts: list[dic
     total = look["total"]
     top10 = sum(e["share"] for e in look["issuers"][:10])
     out.append(B.kpis([
-        B.kpi("Valore del portafoglio", eur(total), f"{len(vals) - len(look['unvalued'])} posizioni con un valore"),
+        B.kpi("Valore del portafoglio", eur(total), f"{_times(len(vals) - len(look['unvalued']), 'posizione', 'posizioni')} con un valore"),
         B.kpi("Aperto in società", pct(look["opened_share"]), "il resto è cripto, liquidità o fondi non aperti"),
         B.kpi("Società diverse", fmt_num(len(look["issuers"])), f"contano come {fmt_num(stats['effective'], 0)} di pari peso"),
         B.kpi("Prime 10 società", pct(top10), "quota del portafoglio intero", "warn" if top10 >= 0.35 else None),
@@ -280,6 +282,7 @@ def check_blocks(funds_rows: list[dict], checks: dict, tolerance: float) -> list
         "Per un ETF che non ha un gemello negli Stati Uniti si carica qui sopra il file dei titoli pubblicato dall'emittente "
         "(CSV o Excel, come si scarica dal suo sito). Il lettore cerca da solo la riga delle intestazioni e le colonne del nome, "
         "dell'ISIN e del peso. Con più fonti per lo stesso fondo vale il portafoglio più recente.",
+        SOURCES,
     ]))
     return out
 
@@ -323,7 +326,7 @@ def network_blocks(study: dict) -> list[dict]:
         B.kpi("Fondi in rete", fmt_num(f["funds"]), f"{fmt_num(f['issuers'])} società; portafogli {il_day(latest, 'a')}"),
         B.kpi("Legami confermati", fmt_num(f["kept"]), f"su {fmt_num(f['pairs'])} coppie di fondi"
               + (f"; {fmt_num(f['placebo_mean'], 1)} in una rete casuale" if f.get("placebo_runs") else "")),
-        B.kpi("Famiglie", fmt_num(f["families"]), (f"{fmt_num(purity['agree'])} fondi su {fmt_num(purity['counted'])} nella famiglia del loro mercato"
+        B.kpi("Famiglie", fmt_num(f["families"]), (f"{_times(purity['agree'], 'fondo', 'fondi')} su {fmt_num(purity['counted'])} nella famiglia del loro mercato"
                                                   + (f" (a caso {fmt_num(purity['chance'], 1)})" if purity.get("chance") is not None else "")
                                                   if purity.get("counted") else "fondi con gli stessi titoli")),
         B.kpi(f"Se tutti rendono {out_pct}", ("−" + fmt_num(all_sell, 2) + "%") if all_sell is not None else "n.d.",
@@ -442,7 +445,7 @@ def network_blocks(study: dict) -> list[dict]:
         rows.append({"fund": x["fund"], "name": i.get("name") or None, "market": i.get("group") or ("portafoglio" if i.get("mine") else None),
                      "family": int(x["family"]) or None, "assets": x["assets"], "issuers": x["issuers"], "links": x["degree"],
                      "system": shown(x, "system"), "exposed": shown(x, "exposed"), "as_of": i.get("as_of"),
-                     "_detail": [{"label": "Rendiconto", "text": f"portafoglio {il_day(i.get('as_of'), 'di')}, pubblicato {il_day(i.get('filed'))}, {fmt_num(i.get('lines'))} righe; "
+                     "_detail": [{"label": "Rendiconto", "text": f"portafoglio {il_day(i.get('as_of'), 'di')}, pubblicato {il_day(i.get('filed'))}, {_times(i.get('lines'), 'riga', 'righe')}; "
                                   f"in società {il_pct(x['equity'], 1)} del patrimonio"
                                   + (f"; flusso netto del trimestre {_signed(i['flow'])} del patrimonio" if i.get("flow") is not None else "")},
                                  {"label": "I più simili", "text": twins(x["fund"], 6) or "nessun fondo con società in comune"}] + press})
@@ -479,7 +482,7 @@ def network_blocks(study: dict) -> list[dict]:
             B.col("top", "Società più pesanti", hide_mobile=True, help="nel portafoglio che i fondi della famiglia formano insieme"),
         ], rows, sortable=False,
             note=(f"Comunità di Louvain sui legami confermati, pesati con la parte di portafoglio in comune (modularità {fmt_num(f.get('modularity'), 2)}). "
-                  + (f"{fmt_num(purity['agree'])} fondi su {fmt_num(purity['counted'])} stanno in una famiglia in cui il mercato più frequente è il loro"
+                  + (f"{_times(purity['agree'], 'fondo', 'fondi')} su {fmt_num(purity['counted'])} {'sta' if purity['agree'] == 1 else 'stanno'} in una famiglia in cui il mercato più frequente è il loro"
                      + (f"; con i mercati assegnati a caso agli stessi fondi sarebbero in media {fmt_num(purity['chance'], 1)}, perché in una famiglia piccola "
                         "il mercato più frequente è per forza quello di qualcuno." if purity.get("chance") is not None else ".")
                      if purity.get("counted") else ""))))
@@ -561,7 +564,7 @@ def network_blocks(study: dict) -> list[dict]:
              + (f" {_times(len(f['dropped']), 'società ha', 'società hanno')} una grandezza incoerente (i fondi ne avrebbero più di tutto il flottante): "
                 f"{'è esclusa' if len(f['dropped']) == 1 else 'sono escluse'} dal conto." if f.get("dropped") else "")]
     if fl:
-        sales.append(f"Quanto è lontano lo scenario da ciò che è successo: {i_num(fl['n'], 'in')} trimestri letti ({fmt_num(fl['funds'])} fondi) il flusso netto mediano è "
+        sales.append(f"Quanto è lontano lo scenario da ciò che è successo: {i_num(fl['n'], 'in')} trimestri letti ({_times(fl['funds'], 'fondo', 'fondi')}) il flusso netto mediano è "
                      f"{_signed(fl['median'])} del patrimonio; i trimestri in uscita sono {fmt_num(fl['out'])}, "
                      f"quelli con un'uscita di almeno {out_pct} sono {fmt_num(fl['over'])}; l'uscita più grande è "
                      + (f"{il_pct(-fl['worst']['flow'], 1)} ({fl['worst']['fund']}, trimestre {il_day(fl['worst']['as_of'], 'a')})." if fl["worst"]["flow"] < 0 else "nessuna: tutti i trimestri sono in entrata."))
@@ -594,6 +597,7 @@ def network_blocks(study: dict) -> list[dict]:
         "Due società diverse con lo stesso nome restano separate solo quando i rendiconti ne riportano il codice LEI"
         + (f" ({_times(diag['homonyms'], 'nome è', 'nomi sono')} in questo caso)." if diag.get("homonyms") else ".")
         + (" Emittenti con troppi titoli sotto lo stesso codice, da controllare: " + ", ".join(f"{m['name']} ({m['securities']})" for m in diag["many"]) + "." if diag.get("many") else ""),
+        SOURCES,
     ]))
     return out
 

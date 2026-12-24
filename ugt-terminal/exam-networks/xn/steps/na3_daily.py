@@ -16,7 +16,7 @@ from datetime import datetime
 from .. import blocks as B
 from .. import config, defi, inputs, na3, rscript, shared
 from .. import na3_pages as pages
-from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, il_day, il_pct, log, now, read_json, read_kept, run_step, write_json
+from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, il_day, il_pct, log, now, read_json, read_kept, run_step, write_json, times
 
 STEP = "na3_daily"
 MIN_CIRCULATING = 50e6        # dollars in circulation for a stablecoin to be followed
@@ -119,7 +119,7 @@ def tab_parita(m: pages.Map | None, coins: list[dict], scenarios: dict[str, dict
         sym = map_token(m, c)
         detail = []
         if c["low90"] is not None:
-            detail.append({"label": "Ultimi 90 giorni", "text": f"minimo {fmt_num(c['low90'], 4)} {il_day(c['low90_day'])}; {c['below']} giorni su {c['days']} "
+            detail.append({"label": "Ultimi 90 giorni", "text": f"minimo {fmt_num(c['low90'], 4)} {il_day(c['low90_day'])}; {times(c['below'], 'giorno', 'giorni')} su {c['days']} "
                                                                 f"ad almeno {il_pct(WATCH, 1)} sotto la parità"})
         if c["price"] is None and c["last"]:
             detail.append({"label": "Ultimo prezzo noto", "text": f"{fmt_num(c['last'][1], 4)} {il_day(c['last'][0])}"})
@@ -269,7 +269,7 @@ def tab_scenario(m: pages.Map, coins: list[dict], today: str) -> tuple[list[dict
         note="Perdite dei protocolli della mappa, ponti esclusi. Sotto, lo stesso calcolo per un token a scelta e per quattro misure della "
              "perdita."))
     items = [{"id": t["id"], "label": sym + (f" · {t['stable_name']}" if t.get("stable_name") and t["stable_name"].upper() != sym else ""),
-              "sub": f"{fmt_usd(t['held'])} · {fmt_num(t['holders'])} protocolli"}
+              "sub": f"{fmt_usd(t['held'])} · {times(t['holders'], 'protocollo', 'protocolli')}"}
              for sym, t in sorted(m.tokens.items(), key=lambda kv: (-kv[1]["held"], kv[0])) if t["held"] >= 1e6]
     default = next((i["id"] for i in items if i["id"] == (m.tokens.get("USDC") or {}).get("id")), items[0]["id"] if items else None)
     picker = {"label": "Scenario per un token", "placeholder": "Cercare un token: USDC, ETH, DAI…", "prefix": "token-", "items": items,
@@ -280,6 +280,10 @@ def tab_scenario(m: pages.Map, coins: list[dict], today: str) -> tuple[list[dict
 # ------------------------------------------------------------------------------------------
 # main
 # ------------------------------------------------------------------------------------------
+def followed(coins: int, away: int) -> str:
+    return f"{times(coins, 'stablecoin seguita', 'stablecoin seguite')}, {times(away, 'lontana', 'lontane')} dalla parità"
+
+
 def main() -> None:
     t = now()
     today = day(t)
@@ -313,13 +317,13 @@ def main() -> None:
         B.write_tab("na3", "scenario", [B.notice(
             "La mappa dei protocolli è costruita dal passo settimanale: alla prima esecuzione legge circa 300 protocolli da DefiLlama e richiede "
             "alcuni minuti. Questa scheda si compila da sola appena la mappa è pronta.", "info")], data_through=None)
-        finish(STEP, f"{len(coins)} stablecoin seguite, {len(away)} lontane dalla parità; mappa dei protocolli non ancora pronta", data_through=today)
+        finish(STEP, f"{followed(len(coins), len(away))}; mappa dei protocolli non ancora pronta", data_through=today)
         return
     blocks, picker = tab_scenario(m, coins, today)
     B.write_tab("na3", "scenario", blocks, data_through=m.day,
                 extra={"picker": picker, "inputs_version": {"positions": inputs.version("positions")}})
     names = ", ".join(c["symbol"] for c in away[:4])
-    finish(STEP, f"{len(coins)} stablecoin seguite, {len(away)} lontane dalla parità" + (f" ({names})" if away else "") + f"; mappa {il_day(m.day, 'di')}",
+    finish(STEP, followed(len(coins), len(away)) + (f" ({names})" if away else "") + f"; mappa {il_day(m.day, 'di')}",
            data_through=today)
 
 

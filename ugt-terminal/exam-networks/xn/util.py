@@ -114,8 +114,9 @@ def cap(text: str) -> str:
 
 
 def times(n: int | float, one: str, many: str) -> str:
-    """A count with its noun: 1 voce, 3 voci."""
-    return f"{fmt_num(n)} {one if n == 1 else many}"
+    """A count with its noun: 1 voce, 3 voci. The noun follows the number as it is written (1.04 is written 1)."""
+    text = fmt_num(n)
+    return f"{text} {one if text == '1' else many}"
 
 
 def _vowel(whole: str) -> bool:

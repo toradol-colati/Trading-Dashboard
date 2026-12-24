@@ -198,6 +198,12 @@ describe('values entered by hand', () => {
     const future = await post('/api/exam/input/forecasts', { ...f, said_at: new Date(Date.now() + 3_600_000).toISOString() });
     expect(future.statusCode).toBe(400);
     expect(future.json().message).toContain('nel futuro');
+    for (const old of ['0001-01-01T00:00:00Z', '0026-12-24T10:00:00Z', '1999-12-31T23:59:59Z']) {
+      const past = await post('/api/exam/input/forecasts', { ...f, said_at: old });
+      expect(past.statusCode, old).toBe(400);
+      expect(past.json().message, old).toContain('prima del 2000');
+    }
+    expect((await post('/api/exam/input/forecasts', { ...f, said_at: '2000-01-01T00:00:00Z' })).statusCode).toBe(201);
   });
 
   it('restarts the clock of the score when asset, direction or horizon change, not for a note', async () => {

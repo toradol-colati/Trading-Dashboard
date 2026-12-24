@@ -56,7 +56,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from xn import config, prices  # noqa: E402
-from xn.http import HttpError, browser_headers, download, fetch_json  # noqa: E402
+from xn.http import HttpError, download, fetch_json, yahoo_headers  # noqa: E402
 from xn.util import iso, log, now, read_json, write_json  # noqa: E402
 
 BUCKET = "https://stocktwits-nyu.s3.amazonaws.com/dataset/v1/data/csv/symbol_sentiments/"
@@ -261,7 +261,7 @@ def fetch_spark(batch: list[str]) -> int:
     A symbol missing from the answer gets an empty file: Yahoo does not know it (delisted, renamed)."""
     days = (date.today() - FIRST_DAY).days
     url = f"{SPARK}?symbols=" + ",".join(s.replace("^", "%5E") for s in batch) + f"&range={days}d&interval=1d"
-    got = spark_rows(fetch_json(url, headers=browser_headers(), timeout=90, retries=0, quiet=True))
+    got = spark_rows(fetch_json(url, headers=yahoo_headers(), timeout=90, retries=0, quiet=True))
     for sym in batch:
         rows = got.get(sym) or {}
         write_json(spark_path(sym), {"symbol": sym, "fetched": iso(now()), "dates": sorted(rows), "close": [rows[d] for d in sorted(rows)]}, digits=None)

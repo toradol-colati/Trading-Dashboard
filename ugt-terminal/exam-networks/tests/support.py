@@ -24,8 +24,11 @@ class DataCase(unittest.TestCase):
         config.INPUT.mkdir()
 
     def tearDown(self):
-        config.DATA, config.INPUT, sec.MIN_LIST_ROWS = self._old
-        shutil.rmtree(self.tmp, ignore_errors=True)
+        try:
+            assert_outputs(self, config.DATA)  # whatever a test made a step write is held to the contract with the page
+        finally:
+            config.DATA, config.INPUT, sec.MIN_LIST_ROWS = self._old
+            shutil.rmtree(self.tmp, ignore_errors=True)
 
     def tab(self, project: str, tab: str) -> dict:
         with open(config.DATA / "out" / project / f"tab-{tab}.json", encoding="utf-8") as f:
@@ -64,12 +67,15 @@ TONES = {None, "good", "warn", "bad", "muted", "info", "error"}
 # What a sentence of the page must not carry: a date as the files write it, the wrong article before a percentage,
 # a plural after "1", the words of the program.
 _COMMAND = re.compile(r"\S+\.(?:py|R)\b[^.;:]*")
+_ADDRESS = re.compile(r"https?://\S+")           # an address is copied, not written: the day inside it stays as it is
 _SLIPS = (
     ("data scritta come nei file", re.compile(r"\b\d{4}-\d{2}-\d{2}\b")),
     ("articolo davanti alla percentuale", re.compile(r"\b(?:il|del|al|nel|dal|sul) (?:8|11|1\b|8\d|0[.,])[\d.,\u202f]*%")),
     ("apostrofo davanti a un numero che non lo vuole", re.compile(r"\b(?:l|dell|all|nell|dall|sull)'(?:[2-79]|1[02-9]|10)[\d.,\u202f]*%")),
     ("plurale dopo 1", re.compile(r"(?<![\d.,\u202f])\b1 (?:notizie|fondi|giorni|legami|articoli|gruppi|testate|ore|volte|righe|bilanci|titoli|messaggi|"
-                                 r"previsioni|autori|posizioni|coppie|casi|schede|storie|fonti|temi|protocolli|società sono|sono)\b")),
+                                 r"previsioni|autori|posizioni|coppie|casi|schede|storie|fonti|temi|protocolli|società sono|sono|minuti|sedute|clienti|fornitori|concorrenti|"
+                                 r"simboli|scenari|annunci|settimane|mesi|anni|parole|punti|prove|famiglie|salti|secondi|divisioni|estrazioni|candidati|"
+                                 r"emittenti|errori|avvisi|canali|trimestri|nodi|mercati|dichiarazioni|file caricati|token seguiti|stablecoin seguite)\b")),
     ("articolo plurale davanti a un numero", re.compile(r"\b(?:[Ii]|[Dd]ei|[Aa]i|[Dd]ai|[Nn]ei|[Ss]ui) (?:8[\d\u202f]*|11(?:\u202f\d{3})?)(?![\d.,%])"
                                                          r"|\b(?:[Gg]li|[Dd]egli|[Aa]gli|[Dd]agli|[Nn]egli|[Ss]ugli) (?:[2-79]|1[02-9]|10)[\d\u202f]*(?![\d.,%])")),
     ("preposizione senza articolo davanti alla percentuale", re.compile(r"\b(?:per|da|di|su|con|tra|fra|in|contro|sotto|sopra|oltre|entro|verso|circa) [\u2212-]?\d[\d.,\u202f]*%")),
@@ -81,7 +87,7 @@ _SLIPS = (
 def assert_prose(case: unittest.TestCase, text, where: str) -> None:
     if not isinstance(text, str):
         return
-    plain = _COMMAND.sub("", text)
+    plain = _COMMAND.sub("", _ADDRESS.sub("", text))
     for label, rx in _SLIPS:
         m = rx.search(plain)
         case.assertIsNone(m, f"{where}: {label}: {plain[max(0, (m.start() if m else 0) - 60):(m.end() if m else 0) + 40]!r}")
@@ -91,8 +97,11 @@ def assert_blocks(case: unittest.TestCase, blocks: list) -> None:
     """The contract with the page: what xn/blocks.py may write and ui/src/exam/net/Blocks.tsx draws."""
     import math
 
+    def finite(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
     def number(x, where):
-        case.assertTrue(x is None or (isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)), f"{where}: {x!r}")
+        case.assertTrue(x is None or finite(x), f"{where}: {x!r}")
 
     def prose(b):
         """Every sentence of a block, whatever its kind."""
@@ -123,7 +132,9 @@ def assert_blocks(case: unittest.TestCase, blocks: list) -> None:
             case.assertTrue(b["items"], where)
             for k in b["items"]:
                 case.assertTrue(isinstance(k["label"], str) and k["label"], where)
-                case.assertTrue(isinstance(k["value"], str) and k["value"], f"{where}: {k!r}")
+                # a text, or a number the page writes with its own separators, or nothing (drawn as a dash)
+                case.assertTrue(k["value"] is None or (isinstance(k["value"], str) and k["value"]) or finite(k["value"]), f"{where}: {k!r}")
+                assert_prose(case, k["value"], f"kpi {k['label']!r} value")
                 case.assertIn(k.get("tone"), TONES, where)
         elif kind == "table":
             keys = set()
@@ -173,3 +184,25 @@ def assert_blocks(case: unittest.TestCase, blocks: list) -> None:
             case.assertTrue(isinstance(b.get("title"), str), where)
         else:
             case.fail(f"blocco sconosciuto: {b!r}")
+
+
+def assert_outputs(case: unittest.TestCase, data: Path) -> None:
+    """Every file of blocks under the folder of the results: the tabs, the pages of one token, their variants."""
+    for path in sorted((Path(data) / "out").glob("*/*.json")):
+        with open(path, encoding="utf-8") as f:
+            body = json.load(f)
+        if not isinstance(body, dict) or "blocks" not in body:
+            continue
+        with case.subTest(file=f"{path.parent.name}/{path.name}"):
+            assert_blocks(case, body["blocks"])
+            for v in body.get("variants") or []:
+                if isinstance(v, dict) and "blocks" in v:
+                    assert_blocks(case, v["blocks"])
+    # what a step says of itself is read in the page too: its closing line and its warnings
+    for path in sorted((Path(data) / "work" / "_results").glob("*.json")):
+        with open(path, encoding="utf-8") as f:
+            body = json.load(f)
+        with case.subTest(result=path.name):
+            assert_prose(case, body.get("message"), f"{path.stem} message")
+            for w in body.get("warnings") or []:
+                assert_prose(case, w, f"{path.stem} warning")

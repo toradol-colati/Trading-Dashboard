@@ -56,10 +56,60 @@ Daily prices go through `xn/prices.py`: Yahoo for shares, funds, indices and cur
 DefiLlama for tokens, one file per series in the cache. When a source refuses, the last valid
 series is used and the page shows the date it stops at; after a refusal the other symbols of
 the same run are asked once, without retries.
+Yahoo offers no interface for programs: the service reads the addresses its own pages use,
+under its own name and never under the name of a browser. If Yahoo stops answering to that
+name, shares, funds and indices lose their prices and the pages say so.
 
 Minute prices of the Binance spot pairs go through `xn/binance.py`: the public archive of the
 exchange (one file per pair and day, kept once downloaded) and, for the hours the archive does
 not hold yet, its market data API (no key; `XN_BINANCE_API=off` turns that reading off).
+
+## Operation
+
+Times and memory were measured on the development data in December 2026 (peak of a step with
+everything it starts, R included). The steps that read the SEC and Yahoo could be measured only
+on files written for the tests: their first real run is the one on the server.
+
+| step | time | memory |
+|---|---|---|
+| `feed`, `na1_funds`, `na1_daily`, `na2_daily`, `na4_copies`, `smwa1_daily`, `smwa2_daily` | about 1 s each | 35-50 MB |
+| `na2_links` with the reports already read | under 1 s (the first run reads about 300 annual reports: one or two hours) | 40 MB |
+| `smwa3_daily` | 2 s | 80 MB |
+| `na3_daily` | 2 s | 170 MB |
+| `na3_map` (weekly) | 25-30 s | 400 MB |
+| `na4_outlets` (weekly) | 50 s on 8 days of GDELT | 1.3 GB on 8 days, 1.8 GB on the 14 it keeps |
+
+* Memory. One light and one heavy step run at a time, so the worst moment is about 2 GB. The
+  server gives the container 3 GB (`mem_limit`, in the override file of the server). R uses two
+  threads, every step runs at low priority. A fund report of 67 MB and 100,000 lines is read in
+  3.4 s with 25 MB above the size of the document; a register of 20,000 forecasts is read in
+  about a second.
+* Disk, what stays the same size: the GDELT files (a day and a half of raw files, 175-200 MB, and
+  14 day tables), two maps of NA 3 (25 MB), one file of prices per series, the results for the
+  page (17 MB), the logs (1 MB and one older file per step: 28 MB at most).
+* Disk, what grows and is never deleted: minute prices of the followed tokens (one file per pair
+  and day: 15-40 MB a year per token), the reports of the SEC as compressed text (about 300
+  annual reports and 250 fund reports a year: some tens of MB, estimated from the size of single
+  files), the daily copy of the News ranking (`work/feed`, 50 kB a day), the files uploaded in
+  the page (700 kB each at most; a replaced file stays) and the history of what was typed. At
+  the present size of the lists this is well under 1 GB a year.
+* `cache/` can be emptied with the service stopped: everything in it is downloaded again (the
+  reports of the SEC at the price of a first run). `work/feed` and the volume of the inputs hold
+  the only things that exist nowhere else.
+* Start. The service removes the temporary files an interruption left behind (older than a
+  day), forgets the state of steps that no longer exist and runs again the steps it was stopped
+  in. A step removes the page of a token that is no longer followed.
+* A night without network. A host is left alone after two requests without an answer: the night
+  costs about two minutes per unreachable host, every step ends with its reason and the page
+  keeps the last valid results.
+* Health. `/data/status.json` is rewritten every minute; the health check of the compose file
+  and the page call the service stopped when the file is older than five minutes.
+* What is typed. The API takes changes only from the UGT page (same origin), 120 a minute, and
+  holds 300 positions, 20,000 forecasts, 30 candidates, 40 tokens and 40 files. An uploaded
+  file is read with limits (200 columns; a part of an Excel file is opened only if it is under
+  40 MB once decompressed; the XML reader refuses entities that multiply). A name that comes
+  from outside (a ticker, the code of a filing, the name of a protocol) becomes part of a path
+  only if it matches a strict pattern.
 
 ## Checks
 

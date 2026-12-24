@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import gzip
 import io
+import re
 import socket
+import unittest
 import urllib.error
 from http.client import IncompleteRead
+from pathlib import Path
 from unittest import mock
 
 from xn import config, http
@@ -303,3 +306,18 @@ class Client(DataCase):
         self.script = [Answer(b"12345")]
         self.assertEqual(http.download("https://b.example/big", config.DATA / "big.bin", retries=1), 5)
         self.assertEqual((config.DATA / "big.bin").read_bytes(), b"12345")
+
+
+class Names(unittest.TestCase):
+    def test_the_service_never_passes_for_a_browser(self):
+        # a source that refuses programs is left alone, not deceived
+        name = http.yahoo_headers()["User-Agent"]
+        self.assertIn(config.USER_AGENT, name)
+        browser = re.compile(r"AppleWebKit|Chrome/|Safari/|Firefox/|Gecko/|Edg/|Windows NT|Macintosh|X11;")
+        self.assertIsNone(browser.search(name))
+        root = Path(__file__).resolve().parent.parent
+        for folder in ("xn", "tools", "r"):
+            for path in sorted((root / folder).rglob("*")):
+                if path.suffix in (".py", ".R"):
+                    self.assertIsNone(browser.search(path.read_text(encoding="utf-8")), path.name)
+

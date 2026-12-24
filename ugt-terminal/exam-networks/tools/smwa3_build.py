@@ -83,7 +83,6 @@ WORKERS = 4
 NOTE_FLAGS = (("cancel", "cancelled"), ("postpon", "cancelled"), ("futures", "futures"), ("vip", "early"), ("early", "early"),
               ("pre-pump", "early"), ("late", "late"), ("delay", "late"), ("wrong time", "late"),
               ("not pump", "not_pump"), ("buy & hold", "not_pump"), ("buy&hold", "not_pump"))
-csv.field_size_limit(10 ** 9)
 
 
 def work() -> Path:
@@ -932,6 +931,7 @@ def cmd_bounties(args) -> None:
 
 
 def main() -> None:
+    csv.field_size_limit(10 ** 9)       # the tables of the archive hold whole messages; set here, not on import: it is of the whole process
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("rows")

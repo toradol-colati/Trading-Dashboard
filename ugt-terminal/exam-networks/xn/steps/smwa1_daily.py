@@ -23,10 +23,13 @@ import numpy as np
 
 from .. import blocks as B
 from .. import config, inputs, prices
-from ..util import StepError, day, finish, fmt_num, fmt_pct, i_num, il_day, il_pct, log, now, parse_ts, read_json, run_step
+from ..util import StepError, day, finish, fmt_num, fmt_pct, i_num, il_day, il_pct, log, now, parse_ts, read_json, run_step, times
 
 STEP = "smwa1_daily"
 SAME_CALL_DAYS = 7          # the same call repeated within these days counts once
+ST_PAPER = ("Li, Alansari e Kaufman, «StockTwits: Comprehensive records of a financial social media platform from 2008 to 2022», "
+            "Journal of Quantitative Description: Digital Media, 2025 (doi:10.51685/jqd.2025.020; archivio stocktwits-nyu)")
+FIRST_DAY = date(2000, 1, 1)  # the oldest moment a forecast of the register can carry (the API refuses an older one)
 LATE_SHARE = 0.5            # registered after this share of its horizon has gone: shown, never scored
 FALLBACK_WEIGHT = 100.0     # weight of the coin, in forecasts, until the study is in the service
 NO_INFORMATION = 1e6
@@ -280,7 +283,7 @@ def tab_registro(rows: list[dict], units: list[dict], series: dict[str, prices.S
     late = sum(1 for r in rows if r["count"] == "late")
     repeats = sum(1 for r in rows if r["count"] == "repeat")
     out = [B.kpis([
-        B.kpi("Previsioni registrate", len(rows), f"{len({r['author'].casefold() for r in rows})} autori"
+        B.kpi("Previsioni registrate", len(rows), times(len({r['author'].casefold() for r in rows}), "autore", "autori")
               + (f", {late} {'registrata' if late == 1 else 'registrate'} tardi" if late else "")
               + (f", {repeats} {'ripetuta' if repeats == 1 else 'ripetute'}" if repeats else "")),
         B.kpi("Nel punteggio", len(units), f"{len(closed)} chiuse, {len(open_units)} aperte"
@@ -310,7 +313,7 @@ def tab_registro(rows: list[dict], units: list[dict], series: dict[str, prices.S
                                                       f"{it_date(o['exit_day'])}" + (f" (serie {s.label})" if s is not None and s.label else "")})
         if o["deadline"]:
             left = o["days_left"] if o["status"] in ("open", "waiting") and o["days_left"] is not None and o["days_left"] >= 0 else None
-            detail.append({"label": "Scadenza", "text": f"{it_date(o['deadline'])}, a {r['horizon_days']} giorni dalla previsione"
+            detail.append({"label": "Scadenza", "text": f"{it_date(o['deadline'])}, a {times(r['horizon_days'], 'giorno', 'giorni')} dalla previsione"
                                                         + ("" if left is None else ": oggi" if left == 0 else f": manca {left} giorno" if left == 1
                                                            else f": mancano {left} giorni")})
         if r.get("note"):
@@ -427,8 +430,8 @@ def verdict(main: dict, n_min: int) -> tuple[str, str]:
         return (f"Lo storico sembra contare ({lift} di vantaggio del miglior quinto), ma il vantaggio non regge con una pausa tra le due metà: "
                 "viene da previsioni vicine nel tempo che condividono lo stesso esito."), "warn"
     share = "" if not w.get("strength") else (
-        f" Nel registro, a {n_min} previsioni lo storico pesa il "
-        f"{fmt_pct(n_min / (n_min + (NO_INFORMATION if w.get('no_information') else w['strength'])))} della stima.")
+        f" Nel registro, a {n_min} previsioni lo storico pesa "
+        f"{il_pct(n_min / (n_min + (NO_INFORMATION if w.get('no_information') else w['strength'])))} della stima.")
     if pl.get("rho_p") is not None and pl["rho_p"] < 0.05:
         return (f"Lo storico dice qualcosa: il miglior quinto degli autori nella prima metà resta sopra gli altri di {lift} nella seconda, anche "
                 "con una pausa tra le due metà e più di quanto succede spostando nel tempo la storia di ogni autore." + share), "good"
@@ -450,7 +453,7 @@ def tab_regola(h: dict | None) -> list[dict]:
         return [B.notice("Lo studio sulla collezione di StockTwits non ha ancora autori valutabili: mancano i prezzi.", "warn")]
     p = main.get("persistence") or {}
     text_, tone = verdict(main, int(r["n_min"]))
-    out = [B.notice(text_, tone), B.kpis([
+    out = [B.notice(text_, "info" if tone == "good" else tone), B.kpis([      # a notice is blue, amber or red: the green goes on the number
         B.kpi("Previsioni analizzate", main["forecasts"], f"di {fmt_num(main['authors'])} autori, {c['first_day'][:4]}-{c['last_day'][:4]}"),
         B.kpi("Giuste", fmt_pct(main["hit"], 1), f"contro il riferimento, a {r['main_horizon']} sedute; direzione semplice {fmt_pct(main['hit_raw'], 1)}"),
         B.kpi("Autori valutabili", main["authors_rated"], f"almeno {r['n_min']} previsioni in {r['min_days']} giorni diversi"),
@@ -476,8 +479,8 @@ def tab_regola(h: dict | None) -> list[dict]:
     for hz in r["horizons"]:
         if hz != r["main_horizon"]:
             x = h["horizons"][str(hz)]
-            rows.append(_pers_row(f"{hz} sedute, contro il riferimento", x.get("persistence")))
-            rows.append(_pers_row(f"{hz} sedute, con una pausa di {(x.get('persistence_gap') or {}).get('gap_days')} giorni", x.get("persistence_gap")))
+            rows.append(_pers_row(f"{times(hz, 'seduta', 'sedute')}, contro il riferimento", x.get("persistence")))
+            rows.append(_pers_row(f"{times(hz, 'seduta', 'sedute')}, con una pausa di {(x.get('persistence_gap') or {}).get('gap_days')} giorni", x.get("persistence_gap")))
     out.append(B.table(
         "Lo storico di un autore dice qualcosa? Prima metà contro seconda metà",
         [B.col("label", "Misura"), B.col("authors", "Autori", "int"), B.col("rho", "Correlazione per ranghi", "num", digits=3),
@@ -620,10 +623,11 @@ def tab_regola(h: dict | None) -> list[dict]:
     cov = c["forecasts_with_prices"] / max(1, c["forecasts"])
     covered = [k["class"] for k in main["by_class"] if k["n"]]
     out.append(B.text("Dati e limiti", [
-        f"Collezione pubblica di StockTwits ({c['first_day'][:4]}-{c['last_day'][:4]}): {fmt_num(c['messages_single_symbol'])} messaggi con "
+        f"Collezione pubblica di StockTwits ({c['first_day'][:4]}-{c['last_day'][:4]}) che accompagna {ST_PAPER}: "
+        f"{fmt_num(c['messages_single_symbol'])} messaggi con "
         f"etichetta e un solo simbolo, {fmt_num(c['forecasts'])} previsioni di {fmt_num(c['authors'])} autori. Lo studio usa i "
-        f"{fmt_num(c['symbols_universe'])} simboli più citati; hanno un prezzo {fmt_num(c['symbols_with_prices'])} simboli, che coprono il "
-        f"{fmt_pct(cov)} delle previsioni.",
+        f"{fmt_num(c['symbols_universe'])} simboli più citati; hanno un prezzo {fmt_num(c['symbols_with_prices'])} simboli, che coprono "
+        f"{il_pct(cov)} delle previsioni.",
         ("Per ora hanno un prezzo solo i token, e sono quelli che UGT segue oggi: i token scomparsi nel frattempo restano fuori, quindi i "
          "numeri di questa scheda valgono per i sopravvissuti. Le azioni e i fondi, che sono la gran parte della collezione, entrano "
          "quando i loro prezzi sono scaricati. " if "azioni e fondi" not in covered else
@@ -643,7 +647,10 @@ def main() -> None:
     today = t.date()
     h = history()
     n_min, weight, from_history = rule(h)
-    items = [f for f in inputs.items("forecasts") if f.get("author") and f.get("asset") and parse_ts(f.get("said_at")) is not None]
+    listed = [f for f in inputs.items("forecasts") if f.get("author") and f.get("asset") and parse_ts(f.get("said_at")) is not None]
+    # a moment before FIRST_DAY or after today is a slip of the hand (the year 1, a year with a digit too many): not counted, and said
+    items = [f for f in listed if FIRST_DAY <= parse_ts(f["said_at"]).date() <= today + timedelta(days=1)]
+    odd_dates = len(listed) - len(items)
     series: dict[str, prices.Series | None] = {}
     problems: dict[str, str] = {}
     oldest = min((parse_ts(f["said_at"]).date() for f in items), default=today)
@@ -675,9 +682,14 @@ def main() -> None:
     log(f"previsioni {len(rows)}, nel punteggio {len(units)}, chiuse {len(closed)}, autori {len(table)}")
     if items and all(s is None for s in series.values()):
         raise StepError("nessun prezzo disponibile per gli asset del registro: " + "; ".join(f"{k}: {v}" for k, v in list(problems.items())[:3]))
-    msg = (f"{len(rows)} previsioni registrate, {len(units)} nel punteggio, {len(closed)} chiuse" + (f", {hits} giuste" if closed else "")
+    msg = (f"{times(len(rows), 'previsione registrata', 'previsioni registrate')}, {len(units)} nel punteggio, {times(len(closed), 'chiusa', 'chiuse')}"
+           + (f", {times(hits, 'giusta', 'giuste')}" if closed else "")
            if rows else "registro vuoto: nessuna previsione inserita")
-    finish(STEP, msg, data_through=last_price or day(t), warnings=[f"{k}: {v}" for k, v in problems.items()])
+    warnings = [f"{k}: {v}" for k, v in problems.items()]
+    if odd_dates:
+        warnings.insert(0, f"{times(odd_dates, 'previsione ha', 'previsioni hanno')} una data impossibile (prima del {FIRST_DAY.year} o nel futuro): "
+                           f"non {'è contata' if odd_dates == 1 else 'sono contate'}; va corretta nel registro")
+    finish(STEP, msg, data_through=last_price or day(t), warnings=warnings)
 
 
 if __name__ == "__main__":

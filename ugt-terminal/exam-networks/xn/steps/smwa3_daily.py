@@ -22,7 +22,7 @@ from .. import binance, config, inputs, pumps, shared
 from .. import blocks as B
 from .. import smwa3_pages as pages
 from ..http import HttpError
-from ..util import UTC, StepError, day as day_of, finish, fmt_num, iso, log, now, read_kept, run_step, write_json
+from ..util import UTC, StepError, day as day_of, finish, fmt_num, iso, log, now, read_kept, run_step, write_json, times
 
 STEP = "smwa3_daily"
 DAYS = 30                                   # days in which the sudden jumps are listed
@@ -228,8 +228,13 @@ def main() -> None:
 
     by_token = {tok["token"]: tok for tok in tokens}
     stamp = iso(t)
-    for key in set(a.by_token) | set(by_token):
+    keys = set(a.by_token) | set(by_token)
+    for key in keys:
         B.write_data("smwa3", f"token-{key}", {"generated": stamp, "blocks": pages.token_blocks(key, a, s, by_token.get(key))})
+    keep = {f"token-{key}.json" for key in keys}
+    for p in config.out("smwa3").glob("token-*.json"):         # tokens no longer followed: their page would stay at its last day
+        if p.name not in keep:
+            p.unlink(missing_ok=True)
     last = max((tok["last"] for tok in tokens if tok.get("last")), default=None)
     through = pages.utc(last)[:10] if last else None
     versions = {"inputs_version": {k: inputs.version(k) for k in ("tokens", "positions")}}
@@ -245,7 +250,7 @@ def main() -> None:
     in_archive = [tok["token"] for tok in tokens if a.by_token.get(tok["token"])]
     if not read and (failed or any(tok.get("pair") for tok in tokens)):          # the tabs of the archive are written all the same
         raise StepError("nessun prezzo letto da Binance per i token seguiti" + (f": {failed[0]['error']}" if failed else ""))
-    msg = (f"{fmt_num(len(tokens))} token seguiti, {fmt_num(len(read))} letti su Binance: "
+    msg = (f"{times(len(tokens), 'token seguito', 'token seguiti')}, {times(len(read), 'letto', 'letti')} su Binance: "
            + ("nessun salto improvviso" if not jumps else "1 salto improvviso" if jumps == 1 else f"{fmt_num(jumps)} salti improvvisi")
            + f" negli ultimi {DAYS} giorni; "
            + (f"in archivio {', '.join(in_archive[:4])}" if in_archive else "nessuno nell'archivio dei pump")) if tokens else \

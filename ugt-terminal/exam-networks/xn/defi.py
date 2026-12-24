@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import bisect
 import json
+import re
 import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
@@ -52,9 +53,15 @@ def meta(p: dict) -> dict:
             "stablecoins": [str(x) for x in (p.get("stablecoins") or []) if x]}
 
 
+# The name of a protocol becomes part of an address and of a file name: letters, digits and the few signs the
+# source uses ("synthetix-v1+v2", "dinero-(pxeth)", "yay!"), never a separator of folders.
+SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+!()\[\]~@=,'&-]{0,99}")
+
+
 def select(rows: Iterable[dict], top: int, also: Iterable[str] = ()) -> list[dict]:
     """The `top` protocols by value today that hold tokens under rules of their own, plus the named ones."""
-    usable = [meta(p) for p in rows if p.get("slug") and (p.get("category") or "") not in EXCLUDED_CATEGORIES]
+    usable = [meta(p) for p in rows if isinstance(p.get("slug"), str) and SLUG.fullmatch(p["slug"])
+              and (p.get("category") or "") not in EXCLUDED_CATEGORIES]
     usable.sort(key=lambda m: (-m["tvl"], m["slug"]))
     chosen = {m["slug"]: m for m in usable[:top]}
     wanted = set(also)
@@ -149,6 +156,8 @@ def extract(detail: dict, days: Iterable[str], windows: Iterable[tuple[str, str]
 
 def fetch_detail(slug: str, tmp_dir: Path | None = None) -> dict:
     """Downloads /protocol/<slug> to a temporary file, parses it and deletes it."""
+    if not isinstance(slug, str) or not SLUG.fullmatch(slug):
+        raise HttpError(0, f"{API}/protocol/", "nome di protocollo inatteso")
     tmp_dir = tmp_dir or config.cache("llama-detail")
     path = tmp_dir / f"{slug}.json"
     try:

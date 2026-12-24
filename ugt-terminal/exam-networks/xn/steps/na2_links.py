@@ -21,7 +21,7 @@ from datetime import date
 from .. import config, edgar, links, na2
 from ..names import Matcher
 from ..http import NO_CONTACT_SHORT
-from ..util import StepError, Waiting, finish, fmt_num, iso, log, now, run_step, write_json
+from ..util import StepError, Waiting, finish, iso, log, now, run_step, times, write_json
 
 STEP = "na2_links"
 READER = 1                    # raised when the rules change: the texts on disk are read again, without asking the SEC
@@ -138,14 +138,14 @@ def main() -> None:
         waits = contact is not None and contact.startswith(NO_CONTACT_SHORT)       # nothing is broken: the address has to be typed
         raise (Waiting if waits else StepError)(f"nessun bilancio letto: {why}")
 
-    message = (f"{fmt_num(read_n)} bilanci letti" + (f" ({fmt_num(new_n)} nuovi)" if new_n else "")
-               + f", {fmt_num(len(every))} legami: {fmt_num(by_kind.get('customer', 0))} clienti, {fmt_num(by_kind.get('supplier', 0))} fornitori, "
-               f"{fmt_num(by_kind.get('competitor', 0))} concorrenti")
+    message = (times(read_n, "bilancio letto", "bilanci letti") + (f" ({times(new_n, 'nuovo', 'nuovi')})" if new_n else "")
+               + f", {times(len(every), 'legame', 'legami')}: {times(by_kind.get('customer', 0), 'cliente', 'clienti')}, "
+               f"{times(by_kind.get('supplier', 0), 'fornitore', 'fornitori')}, {times(by_kind.get('competitor', 0), 'concorrente', 'concorrenti')}")
     warnings = []
     if contact:
-        warnings.append(f"{contact}: " + (f"lettura interrotta dopo {new_n} bilanci nuovi" if new_n else "nessun bilancio nuovo letto"))
+        warnings.append(f"{contact}: " + (f"lettura interrotta dopo {times(new_n, 'bilancio nuovo', 'bilanci nuovi')}" if new_n else "nessun bilancio nuovo letto"))
     if pending:
-        warnings.append(f"{pending} bilanci da leggere al prossimo giro (tempo finito)")
+        warnings.append(f"{times(pending, 'bilancio', 'bilanci')} da leggere al prossimo giro (tempo finito)")
     warnings += [f"{r['ticker']}: {r['error']}" for r in rows if r["error"]][:10]
     log(f"bilanci {read_n}, nuovi {new_n}, legami {len(every)}, in attesa {pending}")
     finish(STEP, message, data_through=last, warnings=warnings[:20])

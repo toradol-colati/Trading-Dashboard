@@ -1,6 +1,7 @@
 """Compositions of funds: files of the issuers in their real layouts, twins, storage."""
 import io
 import unittest
+from unittest import mock
 import zipfile
 
 from tests.support import DataCase
@@ -118,6 +119,46 @@ class Files(unittest.TestCase):
         with self.assertRaises(StepError):
             funds.read_rows(b"PK\x03\x04 not really a zip", "x.xlsx")
 
+    def test_an_odd_or_hostile_file_is_refused_in_words_and_costs_nothing(self):
+        ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+
+        def book(sheet: str, strings: str = "<si><t>Name</t></si><si><t>Weight (%)</t></si><si><t>Apple</t></si>") -> bytes:
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr("xl/sharedStrings.xml", f'<?xml version="1.0"?><sst {ns}>{strings}</sst>')
+                z.writestr("xl/worksheets/sheet1.xml", f'<?xml version="1.0"?><worksheet {ns}><sheetData>{sheet}</sheetData></worksheet>')
+            return buf.getvalue()
+
+        # cells far to the right (a stray note, or a reference no spreadsheet writes) do not widen the table
+        far = ('<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="XFD1"><v>9</v></c><c r="ZZZZZZZZZZ1"><v>9</v></c></row>'
+               '<row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"><v>100</v></c><c r="XFD2"><v>9</v></c></row>')
+        rows = funds.read_rows(book(far), "holdings.xlsx")
+        self.assertEqual(rows, [["Name", "Weight (%)"], ["Apple", "100"]])
+        # a string index that is not a number, or outside the table, is an empty cell
+        odd = '<row r="1"><c r="A1" t="s"><v>x</v></c><c r="B1" t="s"><v>99</v></c><c r="C1" t="s"><v>-1</v></c><c r="D1" t="s"><v>2</v></c></row>'
+        self.assertEqual(funds.read_rows(book(odd), "h.xlsx"), [["", "", "", "Apple"]])
+        # a part that opens into far more than a sheet holds is not opened (a few kilobytes can hide gigabytes)
+        with mock.patch.object(funds, "MAX_PART_BYTES", 2000):
+            with self.assertRaisesRegex(StepError, "troppo grande una volta aperto"):
+                funds.read_rows(book('<row r="1"><c r="A1"><v>1</v></c></row>' * 100), "h.xlsx")
+            self.assertEqual(funds.read_rows(book('<row r="1"><c r="A1"><v>1</v></c></row>'), "h.xlsx"), [["1"]])
+        # entities that multiply inside the file are refused by the reader of XML (here a kilobyte that would become 27 MB)
+        bomb = ('<?xml version="1.0"?><!DOCTYPE s [<!ENTITY a "' + "x" * 1000 + '">' +
+                "".join(f'<!ENTITY {chr(98 + i)} "{("&" + chr(97 + i) + ";") * 30}">' for i in range(3)) +
+                f']><worksheet {ns}><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>&d;</t></is></c></row></sheetData></worksheet>')
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("xl/worksheets/sheet1.xml", bomb)
+        with self.assertRaisesRegex(StepError, "illeggibile"):
+            funds.read_rows(buf.getvalue(), "h.xlsx")
+        # an archive with nothing inside, a text with a field longer than any table has
+        with self.assertRaisesRegex(StepError, "senza fogli"):
+            funds.read_rows(b"PK\x05\x06" + b"\x00" * 18, "h.xlsx")
+        with self.assertRaisesRegex(StepError, "illeggibile"):
+            funds.read_rows(('Name,Weight\n"' + "a" * 200_000 + '",1\n').encode(), "h.csv")
+        wide = funds.read_rows((",".join(["x"] * 5000) + "\n").encode(), "h.csv")
+        self.assertEqual(len(wide[0]), funds.MAX_COLS)
+
     def test_numbers(self):
         for raw, want in (("7.12", 7.12), ("7,12", 7.12), ("1,234.56", 1234.56), ("1.234,56", 1234.56), ("12,345,678", 12345678.0),
                           ("0,123", 0.123), ("5 %", 5.0), ("(1.5)", -1.5), ("-", None), ("", None), ("n/a", None), ("abc", None),
@@ -198,8 +239,13 @@ class Store(DataCase):
         back = funds.load("IVV")
         self.assertEqual(back, c)
         self.assertIsNone(funds.load("QQQ"))
-        with self.assertRaises(ValueError):
-            funds.load("../x")
+        # a name that could leave the folder of the funds is never read and never written
+        for odd in ("../x", "^GSPC", "", "a/b", ".hidden", "X" * 30):
+            self.assertFalse(funds.storable(odd), odd)
+            self.assertIsNone(funds.load(odd), odd)
+            with self.assertRaises(ValueError):
+                funds.save(Composition(odd, "x", "sec", "2026-09-30", "2026-11-25"))
+        self.assertTrue(all(funds.storable(ok) for ok in ("IVV", "BRK.B", "BF-B", "0P0000X", "X" * 24)))
 
 
 if __name__ == "__main__":

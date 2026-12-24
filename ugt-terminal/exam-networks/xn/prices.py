@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from . import config
-from .http import HttpError, browser_headers, fetch_json
+from .http import HttpError, fetch_json, yahoo_headers
 from .util import UTC, iso, now, parse_ts, read_kept, write_bytes_atomic, write_json
 
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/"
@@ -213,7 +213,7 @@ def _yahoo_json(url: str):
     except FileNotFoundError:
         patient = True
     try:
-        return fetch_json(url, headers=browser_headers(), timeout=40, retries=8 if patient else 0, pause=2.0, growth=1.5, quiet=True,
+        return fetch_json(url, headers=yahoo_headers(), timeout=40, retries=8 if patient else 0, pause=2.0, growth=1.5, quiet=True,
                           break_on_429=False)
     except HttpError as e:
         if e.status == 429:

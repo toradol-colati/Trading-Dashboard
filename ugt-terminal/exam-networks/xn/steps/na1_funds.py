@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from .. import config, figi, funds, inputs, positions, sec
 from ..na1 import Composition
-from ..util import StepError, Waiting, finish, iso, log, now, run_step, write_json
+from ..util import StepError, Waiting, finish, iso, log, now, run_step, write_json, times
 
 STEP = "na1_funds"
 ALWAYS = ("IVV", "QQQ")
@@ -64,6 +64,9 @@ def open_fund(symbol: str, isin: str, files: dict[str, dict]) -> dict:
     if twin and twin["asset"]:
         row.update({"asset": twin["asset"], "name": twin["name"]})
         return row                                     # gold and the like: no companies inside
+    if not funds.storable(base):                       # "^GSPC", "BTC=F": the ticker of an index or of a future, not of a fund
+        row["errors"].append("la sigla non è quella di un fondo (lettere, cifre e trattino): la posizione va inserita con un altro tipo")
+        return row
     found: list[Composition] = []
     if base in files:
         try:
@@ -156,7 +159,7 @@ def main() -> None:
     warnings = [f"{r['symbol']}: {e}" for r in rows for e in r["errors"] if e != contact_missing]
     if contact_missing:
         warnings.insert(0, contact_missing)
-    finish(STEP, message + (f"; {tickers} titoli con il ticker" if tickers else ""), data_through=last, warnings=warnings[:20])
+    finish(STEP, message + (f"; {times(tickers, 'titolo', 'titoli')} con il ticker" if tickers else ""), data_through=last, warnings=warnings[:20])
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ from tests.test_prices import chart, spark_body
 from tests.test_sec import ATOM, ENTRY, nport
 from xn import config, figi, http, prices
 from xn.steps import na1_daily, na1_funds
-from xn.util import Waiting, day, iso, now, write_json, write_jsonl
+from xn.util import Waiting, day, iso, now, read_json, write_json, write_jsonl
 
 APPLE = {"name": "Apple Inc", "lei": "HWUPKR0MPOU8FGXBT394", "cusip": "037833100", "ids": {"isin": "US0378331005"}}
 NVDA = {"name": "NVIDIA Corp", "cusip": "67066G104", "ids": {"isin": "US67066G1040"}}
@@ -254,6 +254,22 @@ class Steps(DataCase):
         exposure = {r["name"]: r for r in self.table(self.tab("na1", "portafoglio"), "Esposizione vera")["rows"]}
         self.assertAlmostEqual(exposure["SAP"]["value"], 300)
         self.assertAlmostEqual(exposure["Apple"]["value"], 800 + 195)        # held directly and inside the fund of the file
+
+    def test_a_ticker_that_cannot_name_a_fund_is_said_and_stops_nothing(self):
+        # an index typed as a fund, with a file uploaded for it: before, the file made the whole step fail
+        self.inputs({"positions": [{"symbol": "^GSPC", "kind": "etf", "value_eur": 1000, "broker": "Directa"},
+                                   {"symbol": "ABCD.MI", "kind": "etf", "value_eur": 500, "broker": "Directa"}], "candidates": []})
+        (config.INPUT / "files.json").write_text(json.dumps({"version": 2, "items": [
+            {"id": "f1", "purpose": "na1_holdings", "target": "ABCD.MI", "filename": "abcd_holdings.csv", "stored": "f1.csv", "created_at": "2026-12-20T10:00:00Z"},
+            {"id": "f2", "purpose": "na1_holdings", "target": "^GSPC", "filename": "index.csv", "stored": "f1.csv", "created_at": "2026-12-21T10:00:00Z"}]}))
+        na1_funds.main()
+        rows = {f["symbol"]: f for f in read_json(config.work("na1") / "funds.json")["funds"]}
+        self.assertIn("non è quella di un fondo", rows["^GSPC"]["errors"][0])
+        self.assertIsNone(rows["^GSPC"]["source"])
+        self.assertEqual(rows["ABCD.MI"]["source"], "file")
+        na1_daily.main()
+        for name in ("portafoglio", "controllo"):
+            assert_blocks(self, self.tab("na1", name)["blocks"])
 
     def test_a_bank_that_only_signs_a_judgement_is_not_a_company_of_the_news(self):
         """The same reading as NA 2 (xn.subjects): a bank named as the author of a view, or tagged by UGT from

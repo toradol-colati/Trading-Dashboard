@@ -90,6 +90,9 @@ class Lists(DataCase):
             self.assertEqual(edgar.annual(1234)["form"], "20-F")
         with self.fake({edgar.SUBMISSIONS.format(cik=1234): submissions([("F-6", "0001234-20-000001", "2020-04-01", "", "f6.htm")])}):
             self.assertIsNone(edgar.annual(1234))
+        # a number of filing that is not a number is not used in an address or in a file name
+        with self.fake({edgar.SUBMISSIONS.format(cik=1234): submissions([("10-K", "../../../x", "2027-02-10", "2026-12-31", "a.htm")])}):
+            self.assertIsNone(edgar.annual(1234))
         # a report filed on paper has no page to read
         with self.fake({edgar.SUBMISSIONS.format(cik=1234): submissions([("10-K", "0001234-99-000001", "1999-03-01", "1998-12-31", "")])}):
             self.assertIsNone(edgar.annual(1234))

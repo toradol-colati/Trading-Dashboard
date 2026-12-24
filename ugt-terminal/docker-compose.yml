@@ -152,6 +152,13 @@ services:
       - no-new-privileges:true
     depends_on:
       api: { condition: service_healthy }
+    healthcheck:
+      # the scheduler rewrites /data/status.json every minute: older than five minutes means it is stuck
+      test: ["CMD-SHELL", "test $$(( $$(date +%s) - $$(stat -c %Y /data/status.json) )) -lt 300"]
+      interval: 60s
+      timeout: 5s
+      retries: 2
+      start_period: 60s
 
   ui:
     build: ./ui

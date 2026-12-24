@@ -10,7 +10,7 @@ from typing import Any
 
 from . import blocks as B
 from . import config, pumps
-from .util import UTC, cap, fmt_num, fmt_pct, fmt_usd, i_num, il_day, il_pct, read_json
+from .util import UTC, cap, fmt_num, fmt_pct, fmt_usd, i_num, il_day, il_pct, read_json, times
 
 EXCHANGE = {"binance": "Binance", "yobit": "YoBit", "cryptopia": "Cryptopia", "bittrex": "Bittrex", "kucoin": "KuCoin",
             "hotbit": "Hotbit", "pancakeswap": "PancakeSwap", "gate.io": "Gate.io", "coinexchange": "CoinExchange",
@@ -22,7 +22,7 @@ PAID = {"SIGNATURE": "firma nel forum", "ARTICLE": "articoli", "BLOG": "blog", "
 SOURCES = ("Fonti. Annunci: archivio che accompagna Mahrous e Di Pietro, «PumpSense», IEEE ICBC 2026 (Zenodo, "
            "doi:10.5281/zenodo.19616802, licenza MIT). Campagne: Zilius, Spiliotopoulos e van Moorsel, «A Dataset of Coordinated "
            "Cryptocurrency-Related Social Media Campaigns», ICWSM 2023 (Zenodo, doi:10.5281/zenodo.7813450, licenza CC BY 4.0); "
-           "di ogni campagna sono tenuti solo date, conteggi, lavori pagati e nomi dei token. Prezzi: archivio pubblico di Binance.")
+           "di ogni campagna sono tenuti solo date, conteggi, lavori pagati e nomi dei token. Prezzi: archivio pubblico di Binance (data.binance.vision).")
 
 
 def study() -> dict | None:
@@ -102,9 +102,9 @@ def pump_table(rows: list[dict]) -> dict:
     for r in sorted(rows, key=lambda r: (r["time"] or r["day"]), reverse=True):
         detail = [{"label": "Gruppi", "text": ", ".join(r["groups"])}]
         if r["jump"] is not None:
-            text = f"al minuto annunciato {signed(r['jump'])} con volume {fmt_num(r['volume'])} volte il solito"
+            text = f"al minuto annunciato {signed(r['jump'])} con volume {times(r['volume'], 'volta', 'volte')} il solito"
             if r["peak"] is not None:
-                text += f"; massimo {signed(r['peak'])} " + ("nel primo minuto" if not r["peak_minutes"] else f"dopo {fmt_num(r['peak_minutes'])} minuti")
+                text += f"; massimo {signed(r['peak'])} " + ("nel primo minuto" if not r["peak_minutes"] else f"dopo {times(r['peak_minutes'], 'minuto', 'minuti')}")
             if r["after_30"] is not None:
                 text += f"; dopo 30 minuti {signed(r['after_30'])} per chi ha comprato alla chiusura del primo minuto"
             detail.append({"label": "Prezzi", "text": text})
@@ -389,7 +389,7 @@ def groups_blocks(s: dict) -> list[dict]:
         n = by_name.get(g["group"], {})
         top = sorted(g["exchanges"].items(), key=lambda kv: -kv[1])
         detail = [{"label": "Exchange", "text": ", ".join(f"{exchange_name(k)} {fmt_num(v)}" for k, v in top)},
-                  {"label": "Periodo", "text": f"messaggi {il_day(g['first'], 'da')} {il_day(g['last'], 'a')}; {fmt_num(g['messages'])} messaggi, {fmt_num(g['labelled'])} etichettati come annunci"}]
+                  {"label": "Periodo", "text": f"messaggi {il_day(g['first'], 'da')} {il_day(g['last'], 'a')}; {times(g['messages'], 'messaggio', 'messaggi')}, {times(g['labelled'], 'etichettato come annuncio', 'etichettati come annunci')}"}]
         clock = clock_text(g)
         if clock:
             detail.append({"label": "Orologio", "text": f"{clock}, trovato " + ("dai prezzi" if g["clock_from"] == "prezzi" else "dagli annunci in comune con altri gruppi")
@@ -413,7 +413,7 @@ def groups_blocks(s: dict) -> list[dict]:
             lead, n = (k["a"], k["a_first"]) if k["a_first"] >= k["b_first"] else (k["b"], k["b_first"])
             ties = k["shared"] - k["a_first"] - k["b_first"]
             if k["a_first"] == k["b_first"]:
-                who = f"nessuno dei due: {fmt_num(k['a_first'])} volte l'uno, {fmt_num(k['b_first'])} l'altro" + (f", {fmt_num(ties)} nello stesso secondo" if ties else "")
+                who = f"nessuno dei due: {times(k['a_first'], 'volta', 'volte')} l'uno, {fmt_num(k['b_first'])} l'altro" + (f", {fmt_num(ties)} nello stesso secondo" if ties else "")
             else:
                 who = f"{lead} in {of_total(n, k['shared'])}" + (f", {fmt_num(ties)} nello stesso secondo" if ties else "")
             links.append({"a": k["a"], "b": k["b"], "shared": k["shared"], "expected": k["expected"], "who": who,
@@ -491,7 +491,7 @@ def check_blocks(s: dict) -> list[dict]:
         rows = []
         for r in b["at_close"]:
             x = late.get(r["minutes"])
-            rows.append({"after": "24 ore" if r["minutes"] == 1440 else f"{r['minutes']} minuti", "median": 100 * r["median"], "losing": 100 * r["losing"],
+            rows.append({"after": "24 ore" if r["minutes"] == 1440 else times(r["minutes"], "minuto", "minuti"), "median": 100 * r["median"], "losing": 100 * r["losing"],
                          "q1": 100 * r["worst_quarter"], "q3": 100 * r["best_quarter"],
                          "late": None if not x else 100 * x["median"], "late_losing": None if not x else 100 * x["losing"]})
         return rows

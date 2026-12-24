@@ -212,7 +212,7 @@ def process_day(day: str) -> dict:
     if b.files_ok < MIN_FILES:
         raise StepError(f"solo {b.files_ok} file leggibili su 192" + (f", {b.files_bad} illeggibili" if b.files_bad else ""))
     if b.total < MIN_ARTICLES or b.kept < MIN_ARTICLES_LANG:
-        raise StepError(f"solo {fmt_num(b.total)} articoli nei file, {fmt_num(b.kept)} in inglese e italiano: "
+        raise StepError(f"solo {times(b.total, 'articolo', 'articoli')} nei file, {fmt_num(b.kept)} in inglese e italiano: "
                         "i file di GDELT non sono più quelli di prima")
     groups, bad, uf_t, uf_o = groups_of(b)
     out = days_dir()
@@ -336,7 +336,7 @@ def tab_fonti(r: dict) -> list[dict]:
             detail.append({"label": "Ordine di uscita", "text": f"prima in {fmt_num(o.get('first') or 0)} testi su {fmt_num(timed)} con l'ora dichiarata; "
                                                                  f"per caso sarebbero {fmt_num(o.get('first_expected') or 0, 1)}"})
         if o.get("comm_name"):
-            detail.append({"label": "Gruppo", "text": f"{o['comm_name']} ({fmt_num(o.get('comm_size') or 0)} testate che pubblicano gli stessi testi)"})
+            detail.append({"label": "Gruppo", "text": f"{o['comm_name']} ({times(o.get('comm_size') or 0, 'testata che pubblica', 'testate che pubblicano')} gli stessi testi)"})
         if o.get("wires_used"):
             detail.append({"label": "Agenzie", "text": f"{fmt_num(o.get('wire_stories') or 0)} testi da {o['wires_used']} agenzie, soprattutto {_wire(o.get('main_wire'))}"})
         orows.append({"outlet": o.get("outlet") or o["site"], "site": o["site"], "articles": o["articles"],
@@ -366,7 +366,7 @@ def tab_fonti(r: dict) -> list[dict]:
         "gonfia il peso di una notizia.",
         f"Tra i testi usciti su almeno cinque testate, {il_pct(v['one_voice_share_5'])} resta dentro un solo gruppo di testate "
         f"(mediana: {times(v['median_sites_5'], 'testata', 'testate')}, {times(v['median_voices_5'], 'voce', 'voci')}). "
-        f"La rete validata conta {fmt_num(net['nodes'])} testate in {fmt_num(net['communities'])} gruppi.",
+        f"La rete validata conta {times(net['nodes'], 'testata', 'testate')} in {times(net['communities'], 'gruppo', 'gruppi')}.",
     ]))
     return out
 
@@ -380,7 +380,7 @@ def tab_rete(r: dict) -> list[dict]:
     d, net, wn = r["desc"], r["net"], r["wire_net"]
     out = [B.kpis([
         B.kpi("Testate collegate", net["nodes"], f"su {fmt_num(d['sites_in_groups'])} con almeno una copia"),
-        B.kpi("Legami validati", net["edges"], f"su {fmt_num(net['n_pairs'])} coppie con un testo in comune"),
+        B.kpi("Legami validati", net["edges"], f"su {times(net['n_pairs'], 'coppia', 'coppie')} con un testo in comune"),
         B.kpi("Gruppi di testate", net["communities"], f"modularità {fmt_num(net['modularity'], 2)}", "info"),
         B.kpi("Chiusura dei triangoli", fmt_num(net["transitivity"], 2), f"attesa a parità di gradi: {fmt_num(net['null']['transitivity_mean'], 2)}"),
     ])]
@@ -392,7 +392,7 @@ def tab_rete(r: dict) -> list[dict]:
         hsize = B.unit([n.get("outlets") for n in hubs], floor=0.25)
         lsize = B.unit([n.get("s") for n in leaves])
         nodes = [{"id": n["id"], "label": _wire(n["label"]), "x": n["x"], "y": n["y"], "size": hsize[i], "group": n["group"], "show": True,
-                  "title": f"{_wire(n['label'])}: testi su {fmt_num(n.get('outlets'))} testate nel periodo"} for i, n in enumerate(hubs)]
+                  "title": f"{_wire(n['label'])}: testi su {times(n.get('outlets'), 'testata', 'testate')} nel periodo"} for i, n in enumerate(hubs)]
         nodes += [{"id": n["id"], "label": n.get("outlet") or n["id"], "x": n["x"], "y": n["y"], "size": 0.02 + 0.1 * lsize[i], "group": n["group"],
                    "show": False,
                    "title": f"{n['id']}: {fmt_num(n.get('s'))} testi d'agenzia da {fmt_num(n.get('k'))} agenzie"} for i, n in enumerate(leaves)]
@@ -402,8 +402,8 @@ def tab_rete(r: dict) -> list[dict]:
             note=f"Legame orientato dall'agenzia alla testata; spessore = numero di testi; il colore di una testata è quello dell'agenzia "
                  f"che le dà più testi. Fuori dall'anello le testate servite da una sola delle agenzie disegnate, dentro quelle servite da "
                  f"più agenzie. Sono disegnate le agenzie con almeno 20 testate, le dieci testate più servite da ciascuna e quelle servite "
-                 f"da almeno cinque agenzie; la rete completa ha {fmt_num(wn['outlets'])} testate, {fmt_num(wn['edges'])} legami e "
-                 f"{fmt_num(wn['outlets_multi'])} testate servite da più di un'agenzia."))
+                 f"da almeno cinque agenzie; la rete completa ha {times(wn['outlets'], 'testata', 'testate')}, {times(wn['edges'], 'legame', 'legami')} e "
+                 f"{times(wn['outlets_multi'], 'testata servita', 'testate servite')} da più di un'agenzia."))
     f3 = r["fig3"]
     if f3["nodes"]:
         size = B.unit([n.get("s") for n in f3["nodes"]])
@@ -425,7 +425,7 @@ def tab_rete(r: dict) -> list[dict]:
         many = len(f2["nodes"]) > 30
         nodes = [{"id": n["id"], "label": n["label"], "x": n["x"], "y": n["y"], "size": 0.08 + 0.92 * size[i], "group": i % 10,
                   "show": (not many) or n["size"] >= 30,
-                  "title": f"{n['label']}: {fmt_num(n['size'])} testate ({n['top']})"} for i, n in enumerate(f2["nodes"])]
+                  "title": f"{n['label']}: {times(n['size'], 'testata', 'testate')} ({n['top']})"} for i, n in enumerate(f2["nodes"])]
         out.append(B.network(
             "I gruppi tra loro", nodes, _edges(f2["edges"], floor=0.35), directed=False, id="na4-groups",
             note="Un nodo è un gruppo di almeno tre testate, grande quanto il numero di testate; un legame unisce due gruppi con testate "
@@ -579,6 +579,8 @@ def tab_verifica(r: dict, hand: dict | None) -> list[dict]:
         "Limiti: GDELT non legge le testate a pagamento (Financial Times, Wall Street Journal, Bloomberg), che compaiono solo come citazioni; "
         "dell'articolo sono disponibili titolo e attacco, non il testo intero; l'ora di uscita manca per più di metà delle copie, quindi "
         "la direzione è certa solo per i testi d'agenzia.",
+        "Fonti. Elenchi degli articoli di The GDELT Project (www.gdeltproject.org), file GAL: di ogni articolo titolo, attacco, sito, lingua e "
+        "ora. La scheda Copie usa invece le notizie raccolte dalla UGT.",
     ]))
     return out
 
@@ -627,7 +629,7 @@ def main() -> None:
     rscript.run("analisi della rete delle testate", "na4_outlets.R", config.work("na4"))
     publish(days)
     warnings = [f"giornate non conteggiate: {'; '.join(failed)}"] if failed else []
-    finish(STEP, f"rete delle testate su {len(days)} giorni di GDELT", data_through=days[-1], warnings=warnings)
+    finish(STEP, f"rete delle testate su {times(len(days), 'giorno', 'giorni')} di GDELT", data_through=days[-1], warnings=warnings)
 
 
 if __name__ == "__main__":

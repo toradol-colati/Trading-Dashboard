@@ -12,6 +12,7 @@ import csv
 import io
 import re
 import zipfile
+import zlib
 from functools import lru_cache
 from pathlib import Path
 from xml.etree import ElementTree
@@ -102,6 +103,15 @@ COUNTRIES = {
     "danimarca": "DK", "sweden": "SE", "svezia": "SE", "brazil": "BR", "brasile": "BR", "hong kong": "HK",
 }
 MAX_ROWS = 20000
+MAX_COLS = 200                  # a composition has a dozen columns
+MAX_PART_BYTES = 40_000_000     # a part of an Excel file once opened (the upload is 700 kB at most, compressed)
+
+
+def _part(z: zipfile.ZipFile, name: str) -> bytes:
+    """A part of an Excel file; refused when it would open into far more than a sheet of this size holds."""
+    if z.getinfo(name).file_size > MAX_PART_BYTES:
+        raise StepError("file Excel troppo grande una volta aperto")
+    return z.read(name)
 
 
 def _xlsx_rows(data: bytes) -> list[list[str]]:
@@ -112,27 +122,31 @@ def _xlsx_rows(data: bytes) -> list[list[str]]:
         names = z.namelist()
         shared: list[str] = []
         if "xl/sharedStrings.xml" in names:
-            for si in ElementTree.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+            for si in ElementTree.fromstring(_part(z, "xl/sharedStrings.xml")).findall("m:si", ns):
                 shared.append("".join(t.text or "" for t in si.iter("{%s}t" % ns["m"])))
         sheets = sorted((n for n in names if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)),
                         key=lambda n: int(re.search(r"(\d+)\.xml$", n).group(1)))
         if not sheets:
             raise StepError("file Excel senza fogli")
-        root = ElementTree.fromstring(z.read(sheets[0]))
-    except (zipfile.BadZipFile, ElementTree.ParseError, KeyError) as e:
+        root = ElementTree.fromstring(_part(z, sheets[0]))
+    except (zipfile.BadZipFile, ElementTree.ParseError, KeyError, RuntimeError, NotImplementedError, zlib.error, EOFError, ValueError) as e:
+        # not an archive, a damaged or protected one, a part that is not XML
         raise StepError(f"file Excel illeggibile ({e})") from None
     rows: list[list[str]] = []
     for row in root.iter("{%s}row" % ns["m"]):
         cells: dict[int, str] = {}
         for c in row.findall("m:c", ns):
-            ref = c.get("r") or ""
+            letters = re.match(r"[A-Z]*", c.get("r") or "").group(0)
             col = 0
-            for ch in re.match(r"[A-Z]*", ref).group(0):
+            for ch in letters[:4]:
                 col = col * 26 + ord(ch) - 64
+            if len(letters) > 3 or col > MAX_COLS or (not col and len(cells) >= MAX_COLS):
+                continue                                  # a cell far to the right is not part of the table
             kind = c.get("t")
             v = c.find("m:v", ns)
             if kind == "s" and v is not None and v.text is not None:
-                text = shared[int(v.text)] if int(v.text) < len(shared) else ""
+                index = int(v.text) if v.text.strip().isdigit() else -1
+                text = shared[index] if 0 <= index < len(shared) else ""
             elif kind == "inlineStr":
                 text = "".join(t.text or "" for t in c.iter("{%s}t" % ns["m"]))
             else:
@@ -162,7 +176,10 @@ def _text_rows(data: bytes) -> list[list[str]]:
         n = sum(1 for ln in lines[:400] if ln.count(cand) >= 2)
         if n > best:
             best, sep = n, cand
-    return [row for row in csv.reader(io.StringIO(text), delimiter=sep)][:MAX_ROWS]
+    try:
+        return [row[:MAX_COLS] for row in csv.reader(io.StringIO(text), delimiter=sep)][:MAX_ROWS]
+    except csv.Error as e:                                 # a field of hundreds of thousands of characters, a stray character
+        raise StepError(f"file di testo illeggibile ({e})") from None
 
 
 def read_rows(data: bytes, filename: str = "") -> list[list[str]]:
@@ -296,8 +313,13 @@ def composition_from_rows(rows: list[list[str]], fund: str) -> Composition:
 # ------------------------------------------------------------------------------------------
 # compositions kept by the weekly step
 # ------------------------------------------------------------------------------------------
+def storable(fund: str) -> bool:
+    """Whether a ticker can name the file of a fund: letters, digits, dot, underscore and hyphen."""
+    return isinstance(fund, str) and re.fullmatch(r"[A-Z0-9][A-Z0-9._\-]{0,23}", fund) is not None
+
+
 def _store(fund: str) -> Path:
-    if not re.fullmatch(r"[A-Z0-9][A-Z0-9._\-]{0,23}", fund):
+    if not storable(fund):
         raise ValueError(f"sigla di fondo non valida: {fund!r}")
     return config.work("na1") / "funds" / f"{fund}.json"
 
@@ -311,6 +333,8 @@ def save(comp: Composition, extra: dict | None = None) -> None:
 
 
 def load(fund: str) -> Composition | None:
+    if not storable(fund):                            # nothing is ever kept under a name like "^GSPC"
+        return None
     body = read_kept(_store(fund), None)
     if not isinstance(body, dict) or not body.get("fund"):
         return None

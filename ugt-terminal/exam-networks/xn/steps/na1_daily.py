@@ -20,7 +20,7 @@ from .. import config, figi, funds, inputs, na1, na2, news, positions, prices
 from .. import na1_pages as pages
 from ..names import Matcher
 from ..subjects import Reader
-from ..util import StepError, day as day_of, finish, il_day, il_pct, iso, log, now, read_json, run_step, write_json
+from ..util import StepError, day as day_of, finish, il_day, il_pct, iso, log, now, read_json, run_step, write_json, times
 
 STEP = "na1_daily"
 ALERT_DEFAULT = 5.0            # percent of the portfolio above which a company is flagged
@@ -359,7 +359,7 @@ def main() -> None:
         message = "nessuna posizione inserita"
     else:
         top = look["issuers"][0] if look["issuers"] else None
-        message = (f"{len(vals)} posizioni, {pages.eur(look['total'])}; aperto in società {il_pct(look['opened_share'])}"
+        message = (f"{times(len(vals), 'posizione', 'posizioni')}, {pages.eur(look['total'])}; aperto in società {il_pct(look['opened_share'])}"
                    + (f"; prima società {top['name']} {pages.pct(top['share'])}" if top else "")
                    + (f"; {len(alerts)} sopra la soglia" if alerts else ""))
     warnings = [f"{p['symbol']}: {p['why']}" for p in look["unvalued"][:10]]

@@ -379,6 +379,7 @@ export const ForecastsPanel = ({ onChanged }: PanelProps) => {
       const t = new Date(form.said);
       if (Number.isNaN(t.getTime())) return setLocal('Data non valida.');
       if (t.getTime() > Date.now() + 60_000) return setLocal('La data della previsione non può essere nel futuro.');
+      if (t.getTime() < Date.UTC(2000, 0, 1)) return setLocal("La data della previsione non può essere prima del 2000: l'anno va scritto con quattro cifre.");
       said = t.toISOString();
     }
     if (form.url.trim() && !/^https?:\/\/\S+$/i.test(form.url.trim())) return setLocal("Il link deve iniziare con http:// o https://.");

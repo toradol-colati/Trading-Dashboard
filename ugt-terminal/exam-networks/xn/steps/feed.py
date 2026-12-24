@@ -12,7 +12,7 @@ from datetime import timedelta
 
 from .. import config
 from ..http import HttpError, fetch
-from ..util import StepError, day, finish, iso, log, now, parse_ts, run_step, write_json, write_jsonl
+from ..util import StepError, day, finish, iso, log, now, parse_ts, run_step, write_json, write_jsonl, times
 
 STEP = "feed"
 WINDOW_DAYS = 60
@@ -118,7 +118,8 @@ def main() -> None:
         "first": news[0]["first_seen"] if news else None, "last": news[-1]["first_seen"] if news else None,
         "ranking_days": sorted(ranked), "positions": len(positions),
     })
-    finish(STEP, f"{len(news)} notizie degli ultimi {WINDOW_DAYS} giorni, {len(positions)} posizioni dai broker",
+    finish(STEP, f"{times(len(news), 'notizia', 'notizie')} degli ultimi {WINDOW_DAYS} giorni, "
+                 f"{times(len(positions), 'posizione', 'posizioni')} dai broker",
            data_through=last)
 
 

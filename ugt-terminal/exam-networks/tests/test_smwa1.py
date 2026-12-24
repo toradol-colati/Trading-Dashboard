@@ -371,7 +371,8 @@ class Tabs(DataCase):
         self.assertAlmostEqual(table["Guru"]["est"], 100 * 46 / 91, places=4)           # weight 90 from the study: (45 + 1) / (90 + 1)
 
         rule = self.tab("smwa1", "regola")
-        self.assertEqual(self.blocks(rule, "notice")[0]["tone"], "good")
+        self.assertEqual(self.blocks(rule, "notice")[0]["tone"], "info")       # the page draws a notice blue, amber or red
+        self.assertEqual(self.blocks(rule, "kpis")[0]["items"][3]["tone"], "good")
         self.assertEqual(len(self.table(rule, "Lo storico di un autore")["rows"]), 2)           # the measures without numbers are left out
         moved = self.table(rule, "E se la storia")["rows"]
         self.assertEqual((moved[0]["obs"], moved[0]["mean"], moved[0]["p"]), ("0.200", "0.050", "0.010"))
@@ -396,6 +397,21 @@ class Tabs(DataCase):
         self.assertEqual(self.blocks(reg, "notice")[0]["tone"], "info")
         self.assertEqual(self.result("smwa1_daily")["message"], "registro vuoto: nessuna previsione inserita")
         self.assertEqual(self.asked, [])
+
+    def test_a_forecast_with_an_impossible_date_is_left_out_and_said(self):
+        # the year 1 (a slip in the field of the date) made the step fail with an error nobody could read
+        self.inputs([forecast("2026-12-11T15:00:00Z", id="f1"), forecast("0001-01-01T00:00:00Z", id="f2"), forecast("9999-12-31T23:59:59Z", id="f3"),
+                     forecast("1969-12-31T23:59:59+14:00", id="f4")])
+        self.run_step()
+        r = self.result("smwa1_daily")
+        self.assertIn("1 previsione registrata, 1 nel punteggio", r["message"])
+        self.assertEqual(r["warnings"][0], "3 previsioni hanno una data impossibile (prima del 2000 o nel futuro): non sono contate; va corretta nel registro")
+        self.assertEqual(self.kpi(self.tab("smwa1", "registro"), "Previsioni registrate"), 1)
+        self.assertTrue(all(start >= "1999-12-01" for _, start in self.asked))
+        self.inputs([forecast("0001-01-01T00:00:00Z", id="f2")])
+        self.run_step()
+        self.assertIn("1 previsione ha una data impossibile", self.result("smwa1_daily")["warnings"][0])
+        self.assertIn("non è contata", self.result("smwa1_daily")["warnings"][0])
 
     def test_no_price_at_all_is_a_failure(self):
         self.inputs([forecast("2026-12-15T10:00:00Z", id="f6", asset="NOPE")])

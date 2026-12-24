@@ -154,6 +154,22 @@ class Step(DataCase):
             {"token": "AAA", "origin": ["watchlist", "posizione", "aggiunto a mano"]}, {"token": "BBB", "origin": ["watchlist"]},
             {"token": "SPX", "origin": ["watchlist"]}, {"token": "CCC", "origin": ["posizione"]}, {"token": "RDN", "origin": ["aggiunto a mano"]}])
 
+    def test_the_page_of_a_token_no_longer_followed_is_removed(self):
+        m = Market()
+        with m.patch():
+            step.main()
+        folder = config.DATA / "out" / "smwa3"
+        self.assertTrue((folder / "token-CCC.json").exists() and (folder / "token-RDN.json").exists())
+        # CCC leaves the positions, RDN leaves the list written by hand: the first page goes, the second stays because the archive knows RDN
+        (config.INPUT / "positions.json").write_text(json.dumps({"version": 4, "items": [{"kind": "etf", "symbol": "VWCE"}]}))
+        (config.INPUT / "tokens.json").write_text(json.dumps({"version": 6, "items": [{"symbol": "aaa"}]}))
+        with m.patch():
+            step.main()
+        self.assertFalse((folder / "token-CCC.json").exists())
+        self.assertTrue((folder / "token-RDN.json").exists() and (folder / "token-AAA.json").exists())
+        ids = {i["id"] for i in self.tab("smwa3", "cerca")["picker"]["items"]}
+        self.assertEqual({p.name for p in folder.glob("token-*.json")}, {f"token-{i}.json" for i in ids})
+
     def test_a_night(self):
         m = Market()
         with m.patch():

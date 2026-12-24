@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from .. import config, figi, links, na2, na2_net, prices
 from .. import na2_study as S
-from ..util import StepError, Waiting, finish, fmt_num, i_num, iso, log, now, run_step, write_json
+from ..util import StepError, Waiting, finish, fmt_num, i_num, iso, log, now, run_step, write_json, times
 
 STEP = "na2_study"
 SPAN = "2y"
@@ -43,7 +43,7 @@ def main() -> None:
         raise StepError("prezzi non disponibili: " + (note["error"] if note.get("error") else f"Yahoo non ha dato nessuno {i_num(note.get('asked', 0), 'di')} titoli chiesti"))
     days, tickers, e, left = S.panel(found)
     if len(tickers) < S.MIN_COMPANIES or len(days) < S.MIN_DAYS:
-        raise StepError(f"prezzi insufficienti per la prova: {len(tickers)} società con una serie completa su {len(days)} sedute "
+        raise StepError(f"prezzi insufficienti per la prova: {len(tickers)} società con una serie completa su {times(len(days), 'seduta', 'sedute')} "
                         f"(ne servono {S.MIN_COMPANIES} su {S.MIN_DAYS})" + (f"; {note['error']}" if note.get("error") else ""))
     partners = {a: {b: links.roles(said) for b, said in others.items()} for a, others in links.partners(every).items()}
     res = S.study(e, tickers, partners, na2_net.sectors(stored)[0])
@@ -54,8 +54,9 @@ def main() -> None:
 
     judged = [r for r in res["rows"] if r["pass"] is not None]
     passed = [r for r in judged if r["pass"]]
-    message = (f"{fmt_num(len(tickers))} società, {fmt_num(len(days))} sedute, {fmt_num(res['events'])} giorni di forte movimento; "
-               + (f"{len(passed)} righe su {len(judged)} oltre il caso" if judged else "nessuna riga con abbastanza casi"))
+    message = (f"{fmt_num(len(tickers))} società, {times(len(days), 'seduta', 'sedute')}, "
+               f"{times(res['events'], 'giorno', 'giorni')} di forte movimento; "
+               + (f"{times(len(passed), 'riga', 'righe')} su {len(judged)} oltre il caso" if judged else "nessuna riga con abbastanza casi"))
     warnings = []
     if note.get("error"):
         warnings.append(f"prezzi letti solo in parte: {note['error']}")

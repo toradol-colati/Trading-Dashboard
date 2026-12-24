@@ -80,8 +80,11 @@ def _rows(block) -> list[dict]:
         raise SecError("elenco dei documenti di una società in un formato inatteso") from None
 
 
+_ACCESSION = re.compile(r"\d[\d-]{0,24}")          # the number of a filing becomes part of an address and of a file name
+
+
 def _latest(rows: list[dict]) -> dict | None:
-    hits = [r for r in rows if r["form"] in ANNUAL and r["doc"]]
+    hits = [r for r in rows if r["form"] in ANNUAL and r["doc"] and _ACCESSION.fullmatch(r["accession"])]
     return max(hits, key=lambda r: (r["filed"], r["accession"])) if hits else None
 
 

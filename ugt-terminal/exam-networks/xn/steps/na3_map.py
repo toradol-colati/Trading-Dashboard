@@ -19,7 +19,7 @@ from .. import blocks as B
 from .. import config, defi, na3, rscript
 from .. import na3_pages as pages
 from ..http import HttpError
-from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, i_num, il_pct, iso, log, now, parse_ts, read_json, run_step, write_json
+from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, i_num, il_pct, iso, log, now, parse_ts, read_json, run_step, write_json, times
 
 STEP = "na3_map"
 TOP = 300                    # protocols of the map
@@ -299,7 +299,7 @@ def tab_verifica(m: pages.Map, r: dict, history: dict | None, failed: list[dict]
              "dei token cambia poco; la dimensione del secondo giro dipende invece dalle regole: è la parte meno certa del risultato."))
     total = n["total"] or 1.0
     out.append(B.kpis([
-        B.kpi("Valore con composizione nota", fmt_pct(1 - n["unusable_value"] / total), f"{fmt_usd(n['unusable_value'])} in {len(n['unusable'])} protocolli "
+        B.kpi("Valore con composizione nota", fmt_pct(1 - n["unusable_value"] / total), f"{fmt_usd(n['unusable_value'])} in {times(len(n['unusable']), 'protocollo', 'protocolli')} "
                                                                                            "senza composizione utilizzabile"),
         B.kpi("Valore in token identificati", fmt_pct(n["in_tokens"] / total), f"il resto ({fmt_usd(n['other'])}) è in posizioni piccole o non pubblicate"),
         B.kpi("Token con un legame noto", fmt_usd(n["linked_value"]), f"{n['claims']} diritti e {n['par']} creazioni alla pari"),
@@ -344,6 +344,8 @@ def tab_verifica(m: pages.Map, r: dict, history: dict | None, failed: list[dict]
         "i tetti alla creazione alla pari non sono modellati (un token creabile alla pari segue per intero quello da cui si crea); i prezzi "
         "di mercato possono scendere più o meno di quanto dice il valore delle garanzie. Nessun numero qui è una previsione: sono conti su "
         "un'ipotesi dichiarata.",
+        "Fonti. Protocolli, token, prezzi e stablecoin: DefiLlama (defillama.com). Legami tra token: scritti a mano dai documenti dei protocolli; "
+        "ogni riga datata porta il suo documento.",
     ]))
     return out
 
@@ -391,12 +393,12 @@ def main() -> None:
     total = sum(m["tvl"] for m in chosen) or 1.0
     missing = sum(m["tvl"] for m in failed) / total
     if missing > MAX_MISSING:
-        raise StepError(f"{len(failed)} protocolli non letti da DefiLlama ({fmt_pct(missing, 1)} del valore): la mappa resta quella precedente")
+        raise StepError(f"{times(len(failed), 'protocollo non letto', 'protocolli non letti')} da DefiLlama ({fmt_pct(missing, 1)} del valore): la mappa resta quella precedente")
     stables = defi.stablecoins(max_age_hours=6)
     today = day(t)
     net = na3.build(today, snaps, stables, links)
     if len(net.protocols) < 0.8 * TOP or len(net.holdings) < MIN_HOLDINGS or not net.claims:
-        raise StepError(f"mappa troppo piccola per essere credibile ({len(net.protocols)} protocolli, {len(net.holdings)} posizioni, "
+        raise StepError(f"mappa troppo piccola per essere credibile ({times(len(net.protocols), 'protocollo', 'protocolli')}, {times(len(net.holdings), 'posizione', 'posizioni')}, "
                         f"{len(net.claims)} diritti): la mappa resta quella precedente")
 
     folder = pages.maps_dir() / t.strftime("%Y%m%d-%H%M%S")
@@ -443,8 +445,9 @@ def main() -> None:
     if failed:
         warnings.append(f"protocolli non letti: {', '.join(f['slug'] for f in failed)}")
     if open_ended:
-        warnings.append(f"{open_ended} scenari senza punto fermo")
-    finish(STEP, f"mappa di {len(net.protocols)} protocolli e {r['desc']['tokens']} token ({fmt_usd(net.notes['total'])}), scenari per {n_files} token",
+        warnings.append(f"{times(open_ended, 'scenario', 'scenari')} senza punto fermo")
+    finish(STEP, f"mappa di {times(len(net.protocols), 'protocollo', 'protocolli')} e {fmt_num(r['desc']['tokens'])} token ({fmt_usd(net.notes['total'])}), "
+                 f"scenari per {fmt_num(n_files)} token",
            data_through=today, warnings=warnings)
 
 

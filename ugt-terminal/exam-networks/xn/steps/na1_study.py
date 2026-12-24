@@ -26,7 +26,7 @@ from .. import blocks as B
 from .. import config, na1, prices, rscript, sec
 from .. import na1_pages as pages
 from .. import na1_study as S
-from ..util import StepError, finish, fmt_num, il_day, il_pct, iso, log, now, read_json, read_kept, run_step, write_bytes_atomic, write_json
+from ..util import StepError, finish, fmt_num, il_day, il_pct, iso, log, now, read_json, read_kept, run_step, write_bytes_atomic, write_json, times
 
 STEP = "na1_study"
 MIN_FUNDS = 10
@@ -220,14 +220,14 @@ def main() -> None:
     failed = [r for r in rows if r.get("error")]
     if len(read) < MIN_FUNDS:
         why = f": {failed[0]['error']}" if failed else ""
-        raise StepError(f"solo {len(read)} fondi con un rendiconto su {len(rows)}, ne servono almeno {MIN_FUNDS}{why}")
+        raise StepError(f"solo {times(len(read), 'fondo', 'fondi')} con un rendiconto su {len(rows)}, ne servono almeno {MIN_FUNDS}{why}")
     by_fund = {r["ticker"]: [x["as_of"] for x in r["reports"] if x["assets"]] for r in read}
     dates = S.choose_dates({k: v for k, v in by_fund.items() if v}, now().date())
     if not dates:
         raise StepError("nessuna fine trimestre per cui almeno quattro fondi su cinque hanno un rendiconto")
     issuer_no, last = write_network(work, rows, dates, registry, numbers)
     if len(last) < MIN_FUNDS:
-        raise StepError(f"solo {len(last)} fondi con un rendiconto {il_day(dates[-1], 'a')}")
+        raise StepError(f"solo {times(len(last), 'fondo', 'fondi')} con un rendiconto {il_day(dates[-1], 'a')}")
     portfolio = write_portfolio(work, registry, issuer_no)
     caps, no_level = level(dates)
     write_json(work / "spec.json", {"alpha": S.ALPHA, "runs": S.RUNS, "sticks": list(S.STICKS), "base": S.BASE, "caps": caps}, digits=None)
@@ -269,8 +269,9 @@ def main() -> None:
     f = res["facts"]
     cap = caps.get(dates[-1])
     all_sell = next((d.get("all") for d in res["dates"] if d["date"] == dates[-1]), None)
-    message = (f"{fmt_num(f['funds'])} fondi in rete {il_day(dates[-1], 'a')}, {fmt_num(f['issuers'])} società; {fmt_num(f['kept'])} legami confermati su "
-               f"{fmt_num(f['pairs'])} coppie, {fmt_num(f['families'])} famiglie")
+    message = (f"{times(f['funds'], 'fondo', 'fondi')} in rete {il_day(dates[-1], 'a')}, {fmt_num(f['issuers'])} società; "
+               f"{times(f['kept'], 'legame confermato', 'legami confermati')} su {times(f['pairs'], 'coppia', 'coppie')}, "
+               f"{times(f['families'], 'famiglia', 'famiglie')}")
     if cap and all_sell is not None:
         message += f"; se tutti rendono {il_pct(S.OUTFLOW)} i prezzi scendono in media {il_pct(S.OUTFLOW * S.MULTIPLIER * all_sell / cap, 2, 'di')}"
     warnings = [f"{r['ticker']}: {r['error']}" for r in funds if r["error"]][:12]

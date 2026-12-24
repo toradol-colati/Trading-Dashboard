@@ -68,7 +68,7 @@ class World(DataCase):
         self.assertEqual(read_json(config.work("feed") / "intelligence-2026-12-21.json")["all_selected"], [{"id": "id-1"}])
         self.assertEqual(read_json(config.work("feed") / "portfolio.json")["items"][0]["symbol"], "AAPL")
         result = read_json(config.DATA / "work" / "_results" / "feed.json")
-        self.assertEqual((result["message"], result["data_through"]), ("3 notizie degli ultimi 60 giorni, 1 posizioni dai broker", "2026-12-22"))
+        self.assertEqual((result["message"], result["data_through"]), ("3 notizie degli ultimi 60 giorni, 1 posizione dai broker", "2026-12-22"))
 
     def test_mock_data_never_enter(self):
         for said, answer in (("le notizie", self.pages[0]), ("le posizioni", self.portfolio), ("modalità mock", self.ranking)):

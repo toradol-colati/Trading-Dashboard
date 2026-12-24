@@ -7,7 +7,7 @@ from typing import Any
 
 from . import blocks as B
 from . import config
-from .util import fmt_num, fmt_pct, fmt_usd, i_num, il_day, il_pct, read_kept
+from .util import fmt_num, fmt_pct, fmt_usd, i_num, il_day, il_pct, read_kept, times
 
 MAIN, ALT = "clearing", "debtrank"
 MAIN_LABEL = "a conti fatti"            # Eisenberg-Noe: a debt loses only what its collateral no longer covers
@@ -103,7 +103,7 @@ def token_facts(m: Map, sym: str) -> list[dict]:
     else:
         what, detail = "Token", ["senza legami noti alla mappa"]
     items = [
-        B.kpi("Tenuto dai protocolli", fmt_usd(t["held"]), f"da {fmt_num(t['holders'])} protocolli"
+        B.kpi("Tenuto dai protocolli", fmt_usd(t["held"]), f"da {times(t['holders'], 'protocollo', 'protocolli')}"
               + (f", di cui {fmt_usd(t['bridged'])} nei ponti" if t.get("bridged", 0) >= 1e6 else "")),
         B.kpi("Che cos'è", what, " · ".join(x for x in detail if x) or None, "info"),
     ]
@@ -142,6 +142,21 @@ def shocks_of(sc: dict) -> dict[str, float]:
     if sc.get("shocks"):
         return {k: float(v) for k, v in sc["shocks"].items()}
     return {sc["token"]: float(sc["loss"])}
+
+
+def _explains(m, p: dict, values: dict) -> str:
+    """The tokens a protocol holds that carry its loss, the heaviest in dollars lost first."""
+    if not p["before"] > 0:
+        return ""
+    held = [(tok, usd, 1 - values[tok]) for tok, usd in m.holdings.get(p["protocol"], []) if values.get(tok, 1.0) < 1 - 1e-9]
+    held.sort(key=lambda h: -h[1] * h[2])
+    seen = [h for h in held if h[2] >= 0.0005] or held          # a loss written 0.0% explains nothing, unless there is nothing else
+    parts = []
+    for tok, usd, loss in seen[:8]:
+        share = usd / p["before"]
+        of_value = fmt_pct(share, 0) if share >= 0.005 else "meno dell'1%"
+        parts.append(f"{tok} {fmt_usd(usd)} ({of_value} del valore), che perde " + (il_pct(loss, 1) if loss >= 0.0005 else "meno dello 0.1%"))
+    return "; ".join(parts)
 
 
 def scenario_blocks(m: Map, sc: dict, suffix: str = "") -> list[dict]:
@@ -201,9 +216,7 @@ def scenario_blocks(m: Map, sc: dict, suffix: str = "") -> list[dict]:
     prows = []
     for p in main["protocols"]:
         info = m.protocols.get(p["protocol"]) or {}
-        held = [(tok, usd) for tok, usd in m.holdings.get(p["protocol"], []) if values.get(tok, 1.0) < 1 - 1e-9]
-        detail = [{"label": "Tiene", "text": "; ".join(f"{tok} {fmt_usd(usd)} ({fmt_pct(usd / p['before'], 0)} del valore), che perde il "
-                                                      f"{fmt_pct(1 - values[tok], 1)}" for tok, usd in held[:8])}] if held and p["before"] > 0 else []
+        detail = [{"label": "Tiene", "text": text}] if (text := _explains(m, p, values)) else []
         prows.append({"name": info.get("name") or p["protocol"], "category": info.get("category"),
                       "bridge": {"label": "ponte", "tone": "muted"} if info.get("bridge") else None,
                       "before": p["before"], "loss": p["loss"], "share": 100 * p["share"], "direct": p["direct"],
