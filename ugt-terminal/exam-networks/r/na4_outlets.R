@@ -412,5 +412,8 @@ res <- list(
   variants = variants, fdr = fdr_cmp, null_links = null_links,
   fig1 = fig1, fig2 = fig2, fig3 = fig3)
 xn_write_json(res, file.path(work, "outlets_r.json"))
-fwrite(node[, .(site, comm)], file.path(work, "communities.csv"))
+# il gruppo di ogni testata, per chi vuole guardarlo fuori dalla pagina: compare solo quando è completo
+comm_file <- file.path(work, "communities.csv")
+fwrite(node[, .(site, comm)], paste0(comm_file, ".tmp"))
+if (!file.rename(paste0(comm_file, ".tmp"), comm_file)) stop("impossibile scrivere ", comm_file)
 xn_log("fatto: ", nrow(CM), " comunità, modularità ", round(B$modularity, 3))

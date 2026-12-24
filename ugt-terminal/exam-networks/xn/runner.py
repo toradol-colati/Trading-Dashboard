@@ -33,7 +33,9 @@ already downloaded is on disk. After that it waits like any failed step.
 from __future__ import annotations
 
 import os
+import re
 import signal
+import stat
 import subprocess
 import sys
 import threading
@@ -205,6 +207,14 @@ class State:
 
     def step(self, name: str) -> dict:
         return self.data["steps"].setdefault(name, {})
+
+    def forget_removed(self) -> list[str]:
+        """Called when the service starts: drops what the state keeps about steps that no longer exist (renamed
+        or removed by an update) and entries in a shape nobody wrote. Returns their names."""
+        gone = [name for name, st in self.data["steps"].items() if name not in BY_NAME or not isinstance(st, dict)]
+        for name in gone:
+            del self.data["steps"][name]
+        return gone
 
     def mark_interrupted(self) -> list[str]:
         """Called when the service starts: a run that began and never ended was cut by the stop of the
@@ -413,10 +423,41 @@ def lane_loop(lane: str, state: State) -> None:
             _stop.wait(POLL_SECONDS)
 
 
+_LEFTOVER = re.compile(r"^\..+\.[a-z0-9_]{8}$|\.tmp$")
+
+
+def sweep(root, age: float = 24 * 3600) -> int:
+    """Removes what a write cut by a stop or by a power loss left behind: the temporary names of the atomic
+    writes (".name.xxxxxxxx") and the ".tmp" files of the steps, when older than a day. Returns how many."""
+    n, limit = 0, time.time() - age
+    for folder, _, files in os.walk(root):
+        for name in files:
+            if not _LEFTOVER.search(name):
+                continue
+            path = os.path.join(folder, name)
+            try:
+                st = os.lstat(path)
+                if stat.S_ISREG(st.st_mode) and st.st_mtime < limit:
+                    os.unlink(path)
+                    n += 1
+            except OSError:
+                pass
+    return n
+
+
 def serve() -> None:
     state = State()
+    try:
+        left = sweep(config.DATA)
+        if left:
+            log(f"rimossi {left} file temporanei lasciati da un'interruzione")
+    except Exception as e:                   # tidying up must never stop the start
+        log(f"file temporanei non controllati: {e!r}")
     # a step interrupted by a restart of the container is not "running" any more: it is recorded as cut and taken up again
     with state.lock:
+        gone = state.forget_removed()
+        if gone:
+            log("passi che non esistono più, tolti dallo stato: " + ", ".join(sorted(gone)))
         cut = state.mark_interrupted()
         try:
             state.save()

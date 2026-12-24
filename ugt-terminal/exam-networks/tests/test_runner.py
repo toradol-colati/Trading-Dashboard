@@ -161,6 +161,47 @@ class Schedule(DataCase):
             self.assertIsNotNone(importlib.util.find_spec(s.module), s.module)
 
 
+class Tidy(DataCase):
+    def test_what_a_cut_write_left_behind_is_removed_after_a_day(self):
+        import time
+        old = time.time() - 2 * 86400
+        folder = config.DATA / "work" / "na4" / "days"
+        folder.mkdir(parents=True)
+        gone = [config.DATA / ".status.json.k3j2x9ab", folder / "2026-12-16.groups.csv.gz.tmp", folder / ".2026-12-16.meta.json.a_b0c1d2"]
+        kept = [config.DATA / "state.json", folder / "2026-12-16.meta.json", config.DATA / ".hidden", folder / "ABCBTC-1m-2026-01-01.zip.missing",
+                config.DATA / ".note.TOOLONGX9"]
+        fresh = [config.DATA / ".status.json.zzzzzzzz", folder / "2026-12-24.sites.csv.gz.tmp"]      # a write in course
+        for path in gone + kept + fresh:
+            path.write_text("x")
+        for path in gone + kept:
+            os.utime(path, (old, old))
+        (folder / ".dir.abcdefgh").mkdir()
+        os.utime(folder / ".dir.abcdefgh", (old, old))
+        self.assertEqual(runner.sweep(config.DATA), len(gone))
+        self.assertEqual([p.exists() for p in gone], [False] * len(gone))
+        self.assertTrue(all(p.exists() for p in kept + fresh) and (folder / ".dir.abcdefgh").is_dir())
+        self.assertEqual(runner.sweep(config.DATA), 0)
+        self.assertEqual(runner.sweep(config.DATA / "nothing-here"), 0)
+
+    def test_the_temporary_name_of_an_atomic_write_is_one_the_sweep_knows(self):
+        import tempfile
+        fd, tmp = tempfile.mkstemp(prefix=".status.json.", dir=str(config.DATA))       # as util.write_bytes_atomic names it
+        os.close(fd)
+        self.assertRegex(os.path.basename(tmp), runner._LEFTOVER)
+
+    def test_steps_that_no_longer_exist_leave_the_state(self):
+        real = runner.STEPS[0].name
+        write_json(config.DATA / "state.json", {"steps": {real: {"start": iso(at(2026, 12, 24, 2, 31)), "end": iso(at(2026, 12, 24, 2, 40)), "ok": True},
+                                                           "na1_network": {"start": iso(at(2026, 12, 24, 0, 39)), "ok": False, "message": "No module named"},
+                                                           "na2_daily": "damaged"}})
+        state = runner.State()
+        self.assertEqual(sorted(state.forget_removed()), ["na1_network", "na2_daily"])
+        self.assertEqual(list(state.data["steps"]), [real])
+        self.assertEqual(state.mark_interrupted(), [])
+        state.save()
+        self.assertEqual(state.forget_removed(), [])
+
+
 class Names(unittest.TestCase):
     def test_a_step_named_in_a_sentence_is_named_as_in_the_list(self):
         import re
