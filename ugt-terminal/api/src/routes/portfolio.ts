@@ -18,16 +18,24 @@ const portfolioRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     }
 
     const { query } = await import('../db/pool.js');
+    // One row per symbol and currency: amounts in different currencies are never added up, and the
+    // unit cost is the average weighted by the quantity held at each broker. A quantity whose cost
+    // no broker gave stays out of the cost: `cost_value` is what was paid for the rest, and
+    // `quantity_without_cost` says how much has no cost.
     const res = await query(`
       SELECT
         symbol,
         SUM(quantity)::text AS total_quantity,
-        COALESCE(AVG(avg_cost_basis), 0)::text AS avg_cost,
-        MIN(currency) AS currency,
-        MIN(asset_class) AS asset_class
+        (SUM(quantity * avg_cost_basis) FILTER (WHERE avg_cost_basis IS NOT NULL)
+          / NULLIF(SUM(quantity) FILTER (WHERE avg_cost_basis IS NOT NULL), 0))::text AS avg_cost,
+        (SUM(quantity * avg_cost_basis) FILTER (WHERE avg_cost_basis IS NOT NULL))::text AS cost_value,
+        COALESCE(SUM(quantity) FILTER (WHERE avg_cost_basis IS NULL), 0)::text AS quantity_without_cost,
+        currency,
+        MIN(asset_class) AS asset_class,
+        MAX(last_update_at) AS last_update_at
       FROM portfolio_holdings
-      GROUP BY symbol
-      ORDER BY symbol ASC
+      GROUP BY symbol, currency
+      ORDER BY symbol ASC, currency ASC
     `);
     return res.rows;
   });

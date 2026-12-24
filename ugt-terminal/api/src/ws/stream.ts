@@ -1,148 +1,141 @@
 import { FastifyInstance } from 'fastify';
 import Redis from 'ioredis';
 import { isMock } from '../db/pool.js';
+import { sameOrigin } from '../routes/exam-net.js';
+import { Hub, PriceStore, route } from './hub.js';
 
-const CONSUMER_GROUP = 'cg:api';
-const CONSUMER_NAME = `api-${process.pid}`;
+// Live stream for the page (/ws/stream, reached through nginx as /ws/).
+//
+// One reader for the whole process follows the Redis streams from the moment it starts and hands
+// every message to every open socket that asked for its channel. Reading through a consumer group,
+// one read per socket, had two effects: the first socket received everything still in the streams
+// (thousands of old messages shown as new), and two sockets shared the messages between them, half
+// each.
+//
+// Protocol, unchanged for the page: {"action":"subscribe","channel":"prices"} and "unsubscribe";
+// messages are {"channel", "data"}. "prices" carries an array with the newest trade of each symbol,
+// four times a second at most; "book" an array with the newest order book of each symbol, once a
+// second; the other channels carry one message as the workers wrote it.
 
-let redisClient: any = null;
+const STREAMS = ['stream:prices', 'stream:onchain', 'stream:macro', 'stream:news', 'stream:sentiment', 'stream:portfolio', 'stream:pac'];
+const CHANNELS = new Set(['prices', 'book', 'onchain', 'macro', 'news', 'sentiment', 'portfolio', 'pac']);
+const PRIME_MS = 60 * 60 * 1000;       // ticks still in the stream at start fill the first chart
+const MAX_BUFFERED = 1_000_000;        // a socket that does not read is skipped, not fed without end
 
-async function isHostResolvable(host: string): Promise<boolean> {
+export type FeedState = 'off' | 'starting' | 'ok' | 'error';
+
+export const store = new PriceStore();
+const hub = new Hub();
+let feed: FeedState = 'off';
+let feedError: string | null = null;
+
+/** State of the reader: "off" when Redis is not used (MOCK_MODE), "error" while it cannot be read. */
+export const feedState = (): { state: FeedState; error: string | null } => ({ state: feed, error: feedError });
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function redisUrl(): Promise<string> {
+  if (process.env.REDIS_URL) return process.env.REDIS_URL;
+  // outside compose (a local run) the name "redis" does not resolve
   const dns = await import('node:dns/promises');
-  try {
-    const res = await dns.lookup(host);
-    return !!res.address;
-  } catch {
-    return false;
-  }
+  const inCompose = await dns.lookup('redis').then((r) => !!r.address).catch(() => false);
+  return inCompose ? 'redis://redis:6379' : 'redis://127.0.0.1:6379';
 }
 
-async function getRedis() {
-  if (redisClient) return redisClient;
-  
-  if (isMock) {
-    console.log('⚠️ Redis disabled (MOCK_MODE)');
-    redisClient = {
-      xgroup: async () => {},
-      xreadgroup: async () => { await new Promise(r => setTimeout(r, 1000)); return null; },
-      on: () => {}
-    };
-    return redisClient;
-  }
-  
-  const isRedisResolvable = await isHostResolvable('redis');
-  const redisUrl = process.env.REDIS_URL || (isRedisResolvable ? 'redis://redis:6379' : 'redis://127.0.0.1:6379');
-  
-  console.log(`Connecting to Redis at ${redisUrl}...`);
-  const client = new Redis(redisUrl, {
-    maxRetriesPerRequest: 1,
-    connectTimeout: 2000,
-    retryStrategy: (times) => (times > 3 ? null : 1000)
+async function read(fastify: FastifyInstance): Promise<void> {
+  const redis = new Redis(await redisUrl(), {
+    // the reader lives as long as the process: it waits for Redis instead of giving up
+    maxRetriesPerRequest: null,
+    retryStrategy: (times) => Math.min(times * 500, 5000),
   });
-  
-  client.on('error', (err: any) => console.error('Redis connection error:', err.message));
-  redisClient = client;
-  return client;
+  redis.on('error', (err: Error) => {
+    if (feed !== 'error') fastify.log.error(`WS: Redis non raggiungibile: ${err.message}`);
+    feed = 'error';
+    feedError = err.message;
+  });
+
+  const last: Record<string, string> = {};
+  for (;;) {
+    try {
+      if (!Object.keys(last).length) {
+        // start from the present: what is already in the streams is not sent to the page as new
+        for (const s of STREAMS) {
+          const tail = await redis.xrevrange(s, '+', '-', 'COUNT', 1);
+          last[s] = tail.length ? tail[0][0] : '0-0';
+        }
+        if (last['stream:prices'] !== '0-0') {
+          const old = await redis.xrange('stream:prices', String(Date.now() - PRIME_MS), last['stream:prices']);
+          for (const [id, fields] of old) route(store, null, 'stream:prices', id, fields);
+        }
+        if (feed !== 'ok') fastify.log.info('WS: lettura dei flussi attiva');
+        feed = 'ok';
+        feedError = null;
+      }
+      const res = (await redis.xread('COUNT', 1000, 'BLOCK', 5000, 'STREAMS', ...STREAMS, ...STREAMS.map((s) => last[s]))) as
+        | [string, [string, string[]][]][]
+        | null;
+      if (feed !== 'ok') fastify.log.info('WS: lettura dei flussi ripresa');
+      feed = 'ok';
+      feedError = null;
+      if (!res) continue;
+      for (const [stream, entries] of res) {
+        for (const [id, fields] of entries) {
+          last[stream] = id;
+          route(store, hub, stream, id, fields);
+        }
+      }
+    } catch (err: any) {
+      if (feed !== 'error') fastify.log.error(`WS: lettura dei flussi fallita: ${err?.message || err}`);
+      feed = 'error';
+      feedError = String(err?.message || err);
+      await sleep(2000);
+    }
+  }
 }
 
 export default async function wsStream(fastify: FastifyInstance) {
-  const redis = await getRedis();
-  
-  // Ensure consumer group exists
-  const streams = ['stream:prices', 'stream:onchain', 'stream:macro', 'stream:news', 'stream:sentiment', 'stream:portfolio', 'stream:pac'];
-  
-  for (const stream of streams) {
-    try {
-      await redis.xgroup('CREATE', stream, CONSUMER_GROUP, '0', 'MKSTREAM');
-    } catch (err: any) {
-      if (!err.message.includes('BUSYGROUP')) {
-        fastify.log.error(`Error creating consumer group for ${stream}: ${err.message}`);
-      }
-    }
+  if (isMock) {
+    fastify.log.warn('WS: MOCK_MODE, nessun flusso letto');
+  } else {
+    feed = 'starting';
+    void read(fastify);
+    setInterval(() => hub.flushTicks(), 250).unref();
+    setInterval(() => hub.flushBooks(), 1000).unref();
   }
 
-  fastify.get('/ws/stream', { websocket: true }, (connection, req) => {
+  fastify.get('/ws/stream', {
+    websocket: true,
+    // a page of another site must not read the stream through the browser of who is on the tailnet
+    preValidation: async (request, reply) => {
+      if (!sameOrigin(request)) return reply.status(403).send({ error: 'cross_origin' });
+      return undefined;
+    },
+  }, (connection) => {
     const socket = (connection as any).socket || connection;
     if (!socket || typeof socket.on !== 'function') {
-        fastify.log.error('WS: Internal error - socket not available');
-        return;
+      fastify.log.error('WS: socket non disponibile');
+      return;
     }
-
-    fastify.log.info('WS: New connection established');
-    const subscriptions = new Set<string>();
-    
-    // Price tick batching buffer
-    const priceBuffer: Record<string, any> = {};
-    const batchInterval = setInterval(() => {
-      if (Object.keys(priceBuffer).length > 0 && subscriptions.has('prices')) {
-        socket.send(JSON.stringify({ channel: 'prices', data: Object.values(priceBuffer) }));
-        // Clear buffer
-        for (const key in priceBuffer) delete priceBuffer[key];
-      }
-    }, 100);
+    const client = hub.add((text) => {
+      if (socket.readyState === 1 && socket.bufferedAmount < MAX_BUFFERED) socket.send(text);
+    });
+    fastify.log.info(`WS: connessione aperta (${hub.size})`);
 
     socket.on('message', (message: any) => {
       try {
         const { action, channel } = JSON.parse(message.toString());
-        if (action === 'subscribe') {
-          subscriptions.add(channel);
-          fastify.log.info(`WS: Subscribed to ${channel}`);
-        } else if (action === 'unsubscribe') {
-          subscriptions.delete(channel);
-          fastify.log.info(`WS: Unsubscribed from ${channel}`);
-        }
-      } catch (err) {
-        fastify.log.error('WS: Error parsing message');
+        if (typeof channel !== 'string' || !CHANNELS.has(channel)) return;
+        if (action === 'subscribe') client.channels.add(channel);
+        else if (action === 'unsubscribe') client.channels.delete(channel);
+      } catch {
+        /* not a message of the protocol: ignored */
       }
     });
-
-    const poll = async () => {
-      while (socket.readyState === 1) { // 1 = OPEN
-        try {
-          // Read from all streams in one call using XREADGROUP
-          const data = await redis.xreadgroup(
-            'GROUP', CONSUMER_GROUP, CONSUMER_NAME,
-            'COUNT', 10,
-            'BLOCK', 1000,
-            'STREAMS', ...streams, ...streams.map(() => '>')
-          );
-
-          if (data) {
-            for (const [streamName, entries] of data as [string, any][]) {
-              const channel = streamName.split(':')[1];
-              if (!subscriptions.has(channel)) continue;
-
-              for (const [id, fields] of entries) {
-                // Convert [key, val, key, val] to object
-                const payload: any = {};
-                for (let i = 0; i < fields.length; i += 2) {
-                  payload[fields[i]] = fields[i+1];
-                }
-
-                if (channel === 'prices') {
-                  // Batch price ticks by symbol
-                  const dataObj = JSON.parse(payload.data);
-                  priceBuffer[dataObj.symbol] = dataObj;
-                } else {
-                  // Immediate relay for others
-                  socket.send(JSON.stringify({ channel, data: JSON.parse(payload.data) }));
-                }
-              }
-            }
-          }
-        } catch (err) {
-          fastify.log.error(`WS: Error polling Redis: ${err}`);
-          break;
-        }
-      }
-      clearInterval(batchInterval);
-    };
-
-    poll();
-
+    const drop = () => hub.remove(client);
     socket.on('close', () => {
-      fastify.log.info('WS: Connection closed');
-      clearInterval(batchInterval);
+      drop();
+      fastify.log.info(`WS: connessione chiusa (${hub.size})`);
     });
+    socket.on('error', drop);
   });
 }

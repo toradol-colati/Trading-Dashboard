@@ -7,7 +7,7 @@ import websocket from '@fastify/websocket';
 import multipart from '@fastify/multipart';
 import pino from 'pino';
 import { bootstrapKek } from './crypto/kek.js';
-import pool from './db/pool.js';
+import pool, { isMock } from './db/pool.js';
 import migrate from 'node-pg-migrate';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -47,6 +47,13 @@ const server = fastify({
 await server.register(cors, { origin: true });
 await server.register(websocket);
 await server.register(multipart);
+
+// Without a database the routes answer with sample rows (MOCK_MODE). Every answer then says so,
+// and the page refuses it: sample numbers must never be shown as if they were real.
+server.addHook('onSend', async (_request, reply, payload) => {
+  if (isMock) reply.header('x-ugt-data', 'mock');
+  return payload;
+});
 
 // Healthcheck
 server.get('/health', async (request, reply) => {
