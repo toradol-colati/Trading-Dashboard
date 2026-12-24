@@ -4,6 +4,7 @@ computed here beyond changes of unit."""
 from __future__ import annotations
 
 from . import blocks as B
+from .http import NO_CONTACT_SHORT
 from .util import fmt_num, fmt_usd, il_pct
 
 SOURCE = {"sec": "rendiconto alla SEC", "twin": "fondo gemello", "file": "file dell'emittente"}
@@ -165,7 +166,8 @@ def contribution_blocks(effects: list[dict], look: dict, amount: float, stats: d
     rows = []
     for e in effects:
         if e.get("error"):
-            rows.append({"fund": e["symbol"], "held": "", "open": e["error"], "_tone": "bad"})
+            why = NO_CONTACT_SHORT if e["error"].startswith(NO_CONTACT_SHORT) else e["error"]      # the whole sentence is in the tab Controllo
+            rows.append({"fund": e["symbol"], "held": "", "open": why, "_tone": "bad"})
             continue
         rows.append({"fund": e["symbol"], "held": "posseduto" if e["held"] else "candidato", "open": e["open"],
                      "overlap": round(100 * e["overlap"], 1), "new_weight": round(100 * e["new_weight"], 1), "new": e["new_issuers"],

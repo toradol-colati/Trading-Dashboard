@@ -244,7 +244,7 @@ class Contact(DataCase):
 
     def test_nothing_set_stops_with_the_place_where_to_write_it(self):
         self.assertEqual(http.sec_user_agent(), "")
-        with self.assertRaisesRegex(StepError, "contatto per la SEC non configurato: va scritto nella scheda Controllo di NA 1"):
+        with self.assertRaisesRegex(StepError, "contatto per la SEC non impostato: va scritto nella scheda Controllo di NA 1"):
             http.sec_headers()
 
     def test_the_address_typed_in_the_page_comes_first(self):

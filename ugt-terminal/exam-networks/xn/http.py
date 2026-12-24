@@ -65,7 +65,8 @@ def _throttle(host: str) -> None:
 # The address typed in the page was checked by the API with this same pattern; it is checked again here,
 # before it goes into a request header.
 CONTACT_EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,80}\.[A-Za-z]{2,24}")
-NO_CONTACT = ("contatto per la SEC non configurato: va scritto nella scheda Controllo di NA 1 "
+NO_CONTACT_SHORT = "contatto per la SEC non impostato"
+NO_CONTACT = (f"{NO_CONTACT_SHORT}: va scritto nella scheda Controllo di NA 1 "
               "(oppure in SEC_USER_AGENT nel file .env del server)")
 
 

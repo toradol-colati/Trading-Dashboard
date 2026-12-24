@@ -333,7 +333,7 @@ class Weekly(World):
         config.SEC_USER_AGENT = ""
         self.patches[0].stop()
         try:
-            with self.assertRaisesRegex(StepError, "nessun bilancio letto: contatto per la SEC non configurato: va scritto nella scheda Controllo"):
+            with self.assertRaisesRegex(StepError, "nessun bilancio letto: contatto per la SEC non impostato: va scritto nella scheda Controllo"):
                 na2_links.main()
         finally:
             self.patches[0].start()
