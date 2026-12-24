@@ -2,7 +2,8 @@
 
 Every request is throttled per host, retried with a growing pause on temporary failures
 (429, 5xx, a transfer cut half-way) and never retried on a refusal (403, 404): a refusal is
-reported as it is. A request left without an answer within its time is asked once more only.
+reported as it is. A request left without an answer within its time is asked once more only,
+and a host must be reached within a few seconds whatever the time given to its answer.
 A host that cannot be connected to, or that left two requests in a row without an answer or
 with an error of the server, is not asked again for a few minutes: the other requests of the
 step fail at once instead of waiting each its own round of tries, so that a step ends with its
@@ -18,6 +19,7 @@ import json
 import os
 import re
 import socket
+import ssl
 import threading
 import time
 import urllib.error
@@ -56,10 +58,54 @@ DOWN_AFTER = 1             # retries a request must have had before its failure 
 STRIKES = 2                # requests in a row ended without an answer, or on an error of the server, after which the host is left alone
 TIMEOUT_TRIES = 2          # times a request is left to wait for an answer that does not come, whatever its retries
 
+CONNECT_TIMEOUT = 20.0     # seconds to reach a host (its proxy, the agreement on the encryption); the time of a request is for its answer
+
 _lock = threading.Lock()
 _last: dict[str, float] = {}
 _down: dict[str, tuple[float, str]] = {}      # host -> (when it was left alone, why), in this process
 _strikes: dict[str, int] = {}                 # host -> requests in a row that ended badly after their tries
+
+
+class _Reach:
+    """A connection made within CONNECT_TIMEOUT whatever the time given to the answer: a network that lets
+    nothing through (a Wi-Fi that asks to sign in again, a cable out) costs seconds a try, not minutes."""
+
+    def connect(self):
+        whole = self.timeout
+        if not isinstance(whole, (int, float)) or whole <= CONNECT_TIMEOUT:
+            return super().connect()
+        self.timeout = CONNECT_TIMEOUT
+        try:
+            super().connect()
+        finally:
+            self.timeout = whole
+        self.sock.settimeout(whole)
+
+
+class _HTTPConnection(_Reach, http.client.HTTPConnection):
+    pass
+
+
+class _HTTPSConnection(_Reach, http.client.HTTPSConnection):
+    pass
+
+
+class _HTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_HTTPConnection, req)
+
+
+class _HTTPSHandler(urllib.request.HTTPSHandler):
+    def __init__(self):
+        self._xn_context = ssl.create_default_context()
+        super().__init__(context=self._xn_context)
+
+    def https_open(self, req):
+        return self.do_open(_HTTPSConnection, req, context=self._xn_context)
+
+
+# Every request of a step goes through these two (a step is a process of its own; the runner asks nothing).
+urllib.request.install_opener(urllib.request.build_opener(_HTTPHandler(), _HTTPSHandler()))
 
 
 class HttpError(Exception):
@@ -174,7 +220,16 @@ def _how(e: Exception) -> str:
         return "trasferimento interrotto"
     if isinstance(e, (EOFError, zlib.error, gzip.BadGzipFile)):
         return "risposta compressa illeggibile"
-    return str(getattr(e, "reason", e)) or type(e).__name__
+    reason = getattr(e, "reason", e)
+    if isinstance(reason, TimeoutError):
+        return "nessuna risposta in tempo"
+    if isinstance(reason, ConnectionRefusedError):
+        return "connessione rifiutata"
+    if isinstance(reason, socket.gaierror):
+        return "nome del sito non trovato: rete assente?"
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return "certificato non riconosciuto: rete che chiede di accedere?"
+    return str(reason) or type(e).__name__
 
 
 def _decode(body: bytes, encoding: str | None) -> bytes:

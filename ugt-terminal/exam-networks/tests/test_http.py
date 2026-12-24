@@ -35,6 +35,111 @@ def status(code: int, headers: dict | None = None):
     return urllib.error.HTTPError("http://x", code, "x", headers or {}, io.BytesIO(b"no"))
 
 
+class Wire(DataCase):
+    """The requests as they really leave: a small server on this machine, no stand-in for urlopen."""
+
+    def setUp(self):
+        super().setUp()
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        release = self.release = threading.Event()
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == "/slow":
+                    release.wait(5)
+                body = gzip.compress(b"ciao") if self.path == "/packed" else b"ciao"
+                self.send_response(200)
+                if self.path == "/packed":
+                    self.send_header("Content-Encoding", "gzip")
+                self.send_header("Content-Length", str(len(body)))
+                try:
+                    self.end_headers()
+                    self.wfile.write(body)
+                except OSError:                # the client gave up waiting: that is the test
+                    pass
+
+            def log_message(self, *a):
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.patches = [mock.patch.dict("os.environ", {"no_proxy": "127.0.0.1", "NO_PROXY": "127.0.0.1"}),
+                        mock.patch.object(http, "DEFAULT_INTERVAL", 0.0), mock.patch("time.sleep", lambda s: None)]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        self.release.set()
+        self.server.shutdown()
+        self.server.server_close()
+        for p in self.patches:
+            p.stop()
+        super().tearDown()
+
+    def test_a_request_goes_out_and_comes_back(self):
+        self.assertEqual(http.fetch(f"{self.base}/plain", retries=0), b"ciao")
+        self.assertEqual(http.fetch(f"{self.base}/packed", retries=0), b"ciao")
+        self.assertEqual(http.download(f"{self.base}/plain", config.DATA / "f.bin", retries=0), 4)
+        self.assertEqual((config.DATA / "f.bin").read_bytes(), b"ciao")
+
+    def test_an_answer_that_does_not_come_is_said_in_words(self):
+        with self.assertRaisesRegex(HttpError, r"^127\.0\.0\.1:\d+: non raggiungibile \(nessuna risposta in tempo\)$"):
+            http.fetch(f"{self.base}/slow", timeout=0.3, retries=0, quiet=True)
+
+    def test_a_closed_door_is_said_in_words(self):
+        port = self.server.server_address[1]
+        self.server.shutdown()
+        self.server.server_close()
+        with self.assertRaisesRegex(HttpError, r"non raggiungibile \(connessione rifiutata\)"):
+            http.fetch(f"http://127.0.0.1:{port}/x", retries=0, quiet=True)
+        # the other two that a network asking to sign in again produces (built by hand: no name is looked up in a test)
+        import ssl
+        self.assertEqual(http._how(urllib.error.URLError(socket.gaierror(-2, "Name or service not known"))),
+                         "nome del sito non trovato: rete assente?")
+        self.assertEqual(http._how(urllib.error.URLError(ssl.SSLCertVerificationError(1, "certificate verify failed"))),
+                         "certificato non riconosciuto: rete che chiede di accedere?")
+        self.assertEqual(http._how(urllib.error.URLError(OSError(101, "Network is unreachable"))), "[Errno 101] Network is unreachable")
+
+    def test_the_host_is_reached_in_seconds_and_the_answer_waited_for_as_long_as_given(self):
+        seen = {}
+
+        class Sock:
+            def settimeout(self, t):
+                seen["answer"] = t
+
+            def setsockopt(self, *a):
+                pass
+
+        def create(address, timeout, source):
+            seen["reach"] = timeout
+            return Sock()
+
+        conn = http._HTTPConnection("a.example", timeout=300)
+        conn._create_connection = create
+        conn.connect()
+        self.assertEqual(seen, {"reach": http.CONNECT_TIMEOUT, "answer": 300})
+        self.assertEqual(conn.timeout, 300)
+        seen.clear()
+        conn = http._HTTPConnection("a.example", timeout=5)             # a shorter time asked for is kept as it is
+        conn._create_connection = create
+        conn.connect()
+        self.assertEqual(seen, {"reach": 5})
+        # a connection that fails leaves the time of the answer as it was
+        conn = http._HTTPSConnection("a.example", timeout=120)
+
+        def refuse(address, timeout, source):
+            seen["reach"] = timeout
+            raise ConnectionRefusedError(111, "Connection refused")
+
+        conn._create_connection = refuse
+        with self.assertRaises(ConnectionRefusedError):
+            conn.connect()
+        self.assertEqual((seen["reach"], conn.timeout), (http.CONNECT_TIMEOUT, 120))
+
+
 class Client(DataCase):
     def setUp(self):
         super().setUp()
@@ -120,7 +225,7 @@ class Client(DataCase):
 
     def test_a_request_left_without_an_answer_is_asked_once_more_only(self):
         self.script = [socket.timeout("timed out"), urllib.error.URLError(TimeoutError("timed out")), Answer(b"never")]
-        with self.assertRaisesRegex(HttpError, r"non raggiungibile \(timed out\)"):
+        with self.assertRaisesRegex(HttpError, r"non raggiungibile \(nessuna risposta in tempo\)"):
             http.fetch("https://a.example/slow", retries=4, quiet=True)
         self.assertEqual(len(self.asked), 2)                           # not five waits of a minute each
         self.script = [socket.timeout("timed out"), status(503), Answer(b"ok")]
