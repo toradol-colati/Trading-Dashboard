@@ -13,8 +13,8 @@ sectors).
 ## Data
 
 * **SEC EDGAR, annual reports** (`www.sec.gov`, `data.sec.gov`, public; the SEC asks every
-  client for a contact, read from the environment variable `SEC_USER_AGENT` and never written
-  in the repository). Form 10-K, 20-F for a foreign company. Route: ticker -> registrant (the
+  client for a contact: the address typed in the tab Controllo of NA 1, or the environment
+  variable `SEC_USER_AGENT` of the server, never written in the repository). Form 10-K, 20-F for a foreign company. Route: ticker -> registrant (the
   list of tickers published by the SEC) -> list of its filings -> main document of the most
   recent annual report, a page of HTML turned into text (`xn/edgar.py`). Amended reports are
   skipped; a 40-F (Canada) is a cover and is not read. A report never changes once filed: its
@@ -300,7 +300,7 @@ Sentences in the tests are written for the tests, not copied from reports.
 ## To reproduce
 
 ```
-SEC_USER_AGENT="<name> <contact>" python3 -m xn.steps.na2_links
+SEC_USER_AGENT="<name> <contact>" python3 -m xn.steps.na2_links     # or the address typed in the tab Controllo of NA 1
 python3 -m xn.steps.na2_daily          # runs r/na2_links.R
 python3 -m xn.steps.na2_study
 python3 -m unittest tests.test_na2 tests.test_edgar tests.test_authors tests.test_na2_steps tests.test_na2_study

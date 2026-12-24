@@ -5,7 +5,7 @@ import { useJson, day, when, type Load } from '../data';
 import { Notice, Loading, Tabs, Chips } from '../ui';
 import { SectionBoundary } from '../../components/SectionBoundary';
 import { Blocks } from './Blocks';
-import { PositionsPanel, CandidatesPanel, FilesPanel, LinksPanel, ForecastsPanel, TokensPanel } from './Panels';
+import { PositionsPanel, CandidatesPanel, ControlPanel, LinksPanel, ForecastsPanel, TokensPanel, type PanelProps } from './Panels';
 import type { CourseDef, ProjectDef } from './registry';
 import type { ItemFile, NetStatus, Picker, StepStatus, TabFile } from './types';
 
@@ -154,18 +154,18 @@ const ItemView = ({ project, prefix, id, version }: { project: string; prefix: s
 // --------------------------------------------------------------------------------------------
 // una scheda
 // --------------------------------------------------------------------------------------------
-const PANELS: Record<string, (p: { onChanged: (kind: string, version: number) => void }) => JSX.Element> = {
+const PANELS: Record<string, (p: PanelProps) => JSX.Element> = {
   'na1/portafoglio': PositionsPanel,
   'na1/versamento': CandidatesPanel,
-  'na1/controllo': FilesPanel,
+  'na1/controllo': ControlPanel,
   'na2/legami': LinksPanel,
   'smwa1/registro': ForecastsPanel,
   'smwa3/cerca': TokensPanel,
 };
 
-const TabView = ({ project, tab, arg, pick, reloadKey, onChanged }: {
+const TabView = ({ project, tab, arg, pick, reloadKey, onChanged, secContact }: {
   project: ProjectDef; tab: string; arg?: string; pick: (id: string) => void; reloadKey: number;
-  onChanged: (kind: string, version: number) => void;
+  onChanged: (kind: string, version: number) => void; secContact: boolean | null;
 }) => {
   const load = useJson<TabFile>(`/api/exam/net/${project.id}/tab-${tab}?k=${reloadKey}`, { refreshMs: REFRESH });
   const InputPanel = PANELS[`${project.id}/${tab}`];
@@ -197,7 +197,7 @@ const TabView = ({ project, tab, arg, pick, reloadKey, onChanged }: {
   })();
   return (
     <div className="space-y-4">
-      {InputPanel && <InputPanel onChanged={onChanged} />}
+      {InputPanel && <InputPanel onChanged={onChanged} secContact={secContact} />}
       {body}
     </div>
   );
@@ -269,6 +269,7 @@ export const NetSection = ({ course, route, go, status }: {
       <SectionBoundary name={`Scheda ${project.tabs.find((t) => t.id === tab)?.label}`} resetKey={`${project.id}/${route.join('/')}/${reloadKey}`}>
         <TabView key={`${project.id}/${tab}`} project={project} tab={tab} arg={route[2]} reloadKey={reloadKey}
           pick={(id) => go(`${project.n}/${tab}/${encodeURIComponent(id)}`)}
+          secContact={status.state === 'ok' ? Boolean(status.data.sec_contact) : null}
           onChanged={(kind, version) => setPending({ kind, version, since: Date.now() })} />
       </SectionBoundary>
     </div>

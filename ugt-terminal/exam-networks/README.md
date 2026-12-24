@@ -44,9 +44,13 @@ Files for the page are in `/data/out/<project>/`: `tab-<name>.json` holds the bl
 
 All requests go through `xn/http.py` (retries, pause between requests per host, cache on disk).
 The client identifies itself with a generic name. The SEC asks automated clients for a contact
-address: it is read from the environment variable `SEC_USER_AGENT`, set only in the `.env`
-file of the server and never written in this repository; without it the steps that read the
-SEC stop with a message that says so.
+address. It is typed once in the page (NA 1, tab Controllo): the API keeps it in the volume of
+the inputs and gives back only its first letter and its domain; the history of the inputs
+records that it changed, not what it is; the service puts it in the requests to the SEC and
+nowhere else (`xn.http.sec_user_agent`). The environment variable `SEC_USER_AGENT` of the
+`.env` file of the server is the other way to give it. The address is never written in this
+repository. Without it the steps that read the SEC stop with a message that says so, and the
+two that read it first (`na1_funds`, `na2_links`) run again as soon as it is typed.
 
 Daily prices go through `xn/prices.py`: Yahoo for shares, funds, indices and currencies,
 DefiLlama for tokens, one file per series in the cache. When a source refuses, the last valid

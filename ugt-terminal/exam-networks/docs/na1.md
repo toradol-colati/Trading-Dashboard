@@ -10,8 +10,8 @@ must sell?
 ## Data
 
 * **SEC EDGAR, form N-PORT** (`www.sec.gov`, public; the SEC asks every client to declare a
-  contact, read from the environment variable `SEC_USER_AGENT` and never written in the
-  repository). A fund registered in the United States reports every holding each month; the
+  contact: an address typed in the tab Controllo, or the environment variable
+  `SEC_USER_AGENT` of the server, never written in the repository). A fund registered in the United States reports every holding each month; the
   report of the last month of each quarter becomes public sixty days after the end of the
   quarter. For every line: issuer (name, LEI), CUSIP, ISIN, shares, value in dollars, share of
   the net assets; for the fund: net assets, monthly returns, monthly sales and redemptions of
@@ -217,7 +217,7 @@ a half minutes the first night, a little more than one minute afterwards, 270 MB
 ## To reproduce
 
 ```
-SEC_USER_AGENT="<name> <contact>" python3 -m xn.steps.na1_funds
+SEC_USER_AGENT="<name> <contact>" python3 -m xn.steps.na1_funds     # or the address typed in the tab Controllo
 python3 -m xn.steps.na1_daily
 python3 -m xn.steps.na1_study          # runs r/na1_funds.R
 python3 -m unittest tests.test_na1 tests.test_na1_steps tests.test_na1_study tests.test_sec tests.test_funds tests.test_figi tests.test_names

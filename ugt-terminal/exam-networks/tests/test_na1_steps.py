@@ -249,6 +249,7 @@ class Steps(DataCase):
         r = self.result("na1_funds")
         self.assertIn("1 fondi aperti su 6", r["message"])
         self.assertIn("SEC_USER_AGENT", r["warnings"][0])
+        self.assertEqual(sum("contatto per la SEC" in w for w in r["warnings"]), 1)      # said once, not once for each fund
         na1_daily.main()
         exposure = {r["name"]: r for r in self.table(self.tab("na1", "portafoglio"), "Esposizione vera")["rows"]}
         self.assertAlmostEqual(exposure["SAP"]["value"], 300)

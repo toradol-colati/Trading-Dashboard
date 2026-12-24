@@ -66,6 +66,20 @@ class Schedule(DataCase):
         heavy = runner.Step("x", "na4", "x", lane="heavy", period="weekly")
         self.assertEqual([runner.retry_wait(heavy, n) for n in (1, 2, 3)], [timedelta(hours=3), timedelta(hours=3), None])
 
+    def test_a_step_that_reads_the_sec_runs_again_when_the_contact_appears(self):
+        t = at(2026, 12, 24, 12, 0)
+        reader = runner.Step("x", "na2", "x", lane="heavy", period="weekly", sec=True)
+        ran_without = {"start": iso(at(2026, 12, 20, 2, 30)), "end": iso(at(2026, 12, 20, 2, 31)), "ok": False, "fails": 3, "seen": {}, "contact": False}
+        self.assertIsNone(runner.is_due(reader, ran_without, t, {"sec_contact": 0}))                 # retries over, still no contact
+        self.assertEqual(runner.is_due(reader, ran_without, t, {"sec_contact": 1}), "contatto per la SEC inserito")
+        self.assertEqual(runner.is_due(reader, dict(ran_without, ok=True, fails=0), t, {"sec_contact": 1}), "contatto per la SEC inserito")
+        self.assertIsNone(runner.is_due(reader, dict(ran_without, contact=True), t, {"sec_contact": 1}))   # it already ran with it
+        before = {k: v for k, v in ran_without.items() if k != "contact"}                               # state written before this rule
+        self.assertIsNone(runner.is_due(reader, before, t, {"sec_contact": 1}))
+        other = runner.Step("y", "na4", "y", lane="heavy", period="weekly")                             # a step that does not read the SEC
+        self.assertIsNone(runner.is_due(other, ran_without, t, {"sec_contact": 1}))
+        self.assertEqual(sorted(s.name for s in runner.STEPS if s.sec), ["na1_funds", "na2_links"])
+
     def test_order_feed_before_readers_and_names_unique(self):
         names = [s.name for s in runner.STEPS]
         self.assertEqual(len(names), len(set(names)))
@@ -111,6 +125,26 @@ class Running(DataCase):
         self.assertEqual(status["inputs"]["positions"], 7)
         self.assertFalse(any(s["running"] for s in status["steps"]))
         self.assertEqual(len(status["steps"]), len(runner.STEPS))
+
+    def test_status_says_whether_a_contact_is_set_and_never_which(self):
+        # period "after": no time of its own, so the test does not depend on the hour it runs at
+        reader = runner.Step("selftest", "common", "Prova", timeout=30, period="after", triggers=("step:feed",), sec=True)
+        with mock.patch.object(config, "SEC_USER_AGENT", ""):
+            self.assertNotIn("contact", self.run_mode("ok"))                   # only the steps that read the SEC record it
+            st = self.run_mode("ok", reader)
+            self.assertIs(st["contact"], False)
+            self.assertIs(read_json(config.DATA / "status.json")["sec_contact"], False)
+            write_json(config.INPUT / "settings.json", {"version": 1, "values": {"sec_contact_email": "prova.nome@example.org"}})
+            self.assertEqual(runner.versions(runner.State().data)["sec_contact"], 1)
+            self.assertEqual(runner.is_due(reader, st, runner.now(), runner.versions(runner.State().data)), "contatto per la SEC inserito")
+            st = self.run_mode("ok", reader)
+            self.assertIs(st["contact"], True)
+            self.assertIsNone(runner.is_due(reader, st, runner.now(), runner.versions(runner.State().data)))
+        self.assertIs(read_json(config.DATA / "status.json")["sec_contact"], True)
+        for name in ("status.json", "state.json"):
+            self.assertNotIn("prova.nome", (config.DATA / name).read_text(encoding="utf-8"))
+        logs = "".join(p.read_text(encoding="utf-8") for p in config.logs().glob("*.log"))
+        self.assertNotIn("prova.nome", logs)
 
     def test_clean_failure_shows_its_reason(self):
         st = self.run_mode("fail")

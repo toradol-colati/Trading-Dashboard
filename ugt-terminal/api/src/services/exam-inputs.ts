@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 // Values entered by hand in the exam projects pages (positions, forecasts read, candidate ETFs,
-// files of the ETF issuers, two settings). They live as JSON files in a volume of the server,
+// files of the ETF issuers, a few settings). They live as JSON files in a volume of the server,
 // never in the repository and not in the database: the exam-networks service reads them from
 // the same volume (read-only). Every change raises the version of its file and is appended to
 // history.jsonl; a removed item is only marked as removed.
@@ -61,12 +61,30 @@ const fileUpload = z.object({
   content_base64: z.string().min(1).max(Math.ceil(MAX_FILE_BYTES / 3) * 4 + 8),
 }).strict();
 
+// The same pattern is checked again by the service before the address goes into a request header.
+export const CONTACT_EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,80}\.[A-Za-z]{2,24}$/;
+
 export const settingsSchema = z.object({
   // amount of the next contribution, for the comparison of the candidate ETFs
   contribution_eur: z.number().min(0).max(1e9).optional(),
   // share of the portfolio above which a company is flagged as concentrated
   alert_pct: z.number().min(0.5).max(100).optional(),
+  // address the SEC asks of automated readers, sent only to the SEC by the steps of NA 1 and NA 2
+  // that read its archives; an empty string removes it
+  sec_contact_email: z.union([z.literal(''), z.string().trim().max(120).regex(CONTACT_EMAIL, 'indirizzo email non valido')]).optional(),
 }).strict();
+
+/** The address as the API gives it back: first letter and domain, enough to recognise it. */
+export const maskEmail = (email: string) => {
+  const at = email.lastIndexOf('@');
+  return at > 0 ? `${email[0]}•••${email.slice(at)}` : '•••';
+};
+
+/** Settings as the page may read them: the contact for the SEC is personal data and never leaves whole. */
+const shown = (values: Record<string, unknown>) => {
+  const { sec_contact_email: email, ...rest } = values;
+  return typeof email === 'string' && email ? { ...rest, sec_contact_hint: maskEmail(email) } : rest;
+};
 
 const LIST_SCHEMAS = { positions: position, forecasts: forecast, candidates: candidate, tokens: token } as const;
 export type ListKind = keyof typeof LIST_SCHEMAS;
@@ -239,26 +257,38 @@ export class InputStore {
     });
   }
 
-  async settings() {
+  private async storedSettings(): Promise<{ version: number; updated_at: string | null; values: Record<string, unknown> }> {
     try {
       const body = JSON.parse(await readFile(join(this.dir, 'settings.json'), 'utf8'));
-      return { version: Number(body.version) || 0, updated_at: body.updated_at ?? null, values: body.values || {} };
+      const values = body.values && typeof body.values === 'object' && !Array.isArray(body.values) ? body.values : {};
+      return { version: Number(body.version) || 0, updated_at: body.updated_at ?? null, values };
     } catch (err: any) {
       if (err?.code === 'ENOENT') return { version: 0, updated_at: null, values: {} };
       throw new InputError(500, 'unreadable', `file settings.json illeggibile: ${err?.message || err}`);
     }
   }
 
+  async settings() {
+    const s = await this.storedSettings();
+    return { ...s, values: shown(s.values) };
+  }
+
   setSettings(raw: unknown) {
     return this.serial(async () => {
       const parsed = settingsSchema.safeParse(raw);
       if (!parsed.success) throw new InputError(400, 'bad_input', issues(parsed.error));
-      const current = await this.settings();
-      const values = { ...current.values, ...parsed.data };
+      const current = await this.storedSettings();
+      const values: Record<string, unknown> = { ...current.values, ...parsed.data };
+      const logged: Record<string, unknown> = { ...parsed.data };
+      if (parsed.data.sec_contact_email !== undefined) {
+        if (parsed.data.sec_contact_email === '') delete values.sec_contact_email;
+        // the history says that the contact changed, not what it is
+        logged.sec_contact_email = parsed.data.sec_contact_email === '' ? '(rimosso)' : '(impostato)';
+      }
       const body = { kind: 'settings', version: current.version + 1, updated_at: new Date().toISOString(), values };
       await this.write('settings', body);
-      await this.history({ kind: 'settings', action: 'set', values: parsed.data });
-      return { version: body.version, updated_at: body.updated_at, values };
+      await this.history({ kind: 'settings', action: 'set', values: logged });
+      return { version: body.version, updated_at: body.updated_at, values: shown(values) };
     });
   }
 }

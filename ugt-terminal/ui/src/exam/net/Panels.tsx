@@ -7,10 +7,11 @@ import { grouped } from './Blocks';
 import { fileBase64, useInputList, useSettings, type Item } from './api';
 
 // Inserimenti a mano dei progetti: posizioni (NA 1), ETF candidati e versamento (NA 1), file degli
-// emittenti (NA 1), file di legami (NA 2), previsioni lette (SMWA 1), token da seguire (SMWA 3). Ogni voce resta sul server,
-// con lo storico delle modifiche; una voce rimossa viene solo segnata come rimossa.
+// emittenti e indirizzo per la SEC (NA 1), file di legami (NA 2), previsioni lette (SMWA 1), token da seguire (SMWA 3).
+// Ogni voce resta sul server, con lo storico delle modifiche; una voce rimossa viene solo segnata come rimossa.
 
-type PanelProps = { onChanged: (kind: string, version: number) => void };
+// secContact: il servizio ha un indirizzo da dichiarare alla SEC (null finché lo stato non è letto)
+export type PanelProps = { onChanged: (kind: string, version: number) => void; secContact?: boolean | null };
 
 const input = 'bg-black/40 border border-white/10 px-2 py-1.5 text-[12px] text-white placeholder:text-[#555] outline-none focus:border-neoGreen/50 min-w-0 w-full';
 const button = 'border border-neoGreen/50 bg-neoGreen/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-neoGreen hover:bg-neoGreen/20 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap';
@@ -187,7 +188,8 @@ export const CandidatesPanel = ({ onChanged }: PanelProps) => {
               e.preventDefault();
               const x = number(shownAmount);
               if (!(x >= 0)) return;
-              if (await settings.save({ contribution_eur: x })) { setAmount(null); onChanged('settings', settings.version + 1); }
+              const v = await settings.save({ contribution_eur: x });
+              if (v !== null) { setAmount(null); onChanged('settings', v); }
             }}>
               <Field label="Versamento (€)" className="w-36"><input className={input} value={shownAmount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="500" /></Field>
               <button type="submit" disabled={settings.busy || amount === null} className={ghost}>Salva</button>
@@ -267,12 +269,71 @@ const FileUpload = ({ purpose, title, note, withTarget, tooLarge, onChanged }: P
   );
 };
 
-export const FilesPanel = ({ onChanged }: PanelProps) => (
+const FilesPanel = ({ onChanged }: PanelProps) => (
   <FileUpload purpose="na1_holdings" withTarget onChanged={onChanged} title="Composizione caricata a mano"
     tooLarge="salvarlo in formato CSV con le sole colonne nome, ISIN e peso."
     note={<>Per un ETF che la SEC non copre: il file con la composizione scaricato dal sito dell'emittente (CSV o XLSX, fino a 700 kB). Le colonne
       di nome, ISIN, sigla e peso vengono riconosciute da sole; l'esito della lettura compare nella tabella dei controlli qui sotto. Un nuovo file
       per lo stesso ETF sostituisce il precedente.</>} />
+);
+
+// --------------------------------------------------------------------------------------------
+// NA 1 e NA 2 · indirizzo dichiarato alla SEC
+// --------------------------------------------------------------------------------------------
+// La SEC risponde alle letture automatiche solo se chi legge dichiara un indirizzo. Si scrive qui una volta: resta nel
+// volume degli inserimenti, il servizio lo mette nelle richieste alla SEC e la pagina non lo rilegge mai intero.
+const SecContactPanel = ({ onChanged, secContact }: PanelProps) => {
+  const settings = useSettings();
+  const [email, setEmail] = useState('');
+  const hint = settings.values?.sec_contact_hint;
+  const set = async (value: string) => {
+    const v = await settings.save({ sec_contact_email: value });
+    if (v !== null) { setEmail(''); onChanged('settings', v); }
+  };
+
+  return (
+    <Panel title="Indirizzo dichiarato alla SEC"
+      note={<>La SEC risponde alle letture automatiche dei suoi archivi solo se chi legge dichiara un indirizzo email. Serve per la composizione
+        dei fondi (NA 1) e per i bilanci annuali (NA 2). L'indirizzo resta sul server e viene inviato soltanto alla SEC; questa pagina ne mostra
+        l'iniziale e il dominio.</>}>
+      {settings.values === null && (settings.error ? <Notice tone="error" text={settings.error} /> : <Loading />)}
+      {settings.values !== null && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+            {hint ? (
+              <>
+                <span className="text-[#8a8a8a]">Impostato:</span>
+                <b className="text-white break-all">{hint}</b>
+                <RowActions busy={settings.busy} onRemove={() => set('')} />
+              </>
+            ) : secContact ? (
+              <span className="text-[#c9c9c9]">Nessun indirizzo scritto qui: il servizio usa quello del file .env del server.</span>
+            ) : (
+              <span className="text-[#e8cf8a]">Non impostato: i passi che leggono la SEC si fermano e lo dicono.</span>
+            )}
+          </div>
+          <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (email.trim()) set(email.trim()); }}>
+            <Field label={hint ? 'Nuovo indirizzo' : 'Indirizzo email'} className="w-72 max-w-full">
+              <input className={input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@esempio.it"
+                maxLength={120} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+            </Field>
+            <button type="submit" disabled={settings.busy || !email.trim()} className={button}>
+              {settings.busy ? <Loader2 size={12} className="animate-spin" /> : 'Salva'}
+            </button>
+          </form>
+          {settings.error && <Notice tone="error" text={settings.error.replace(/^sec_contact_email: /, '').replace(/^./, (c) => c.toUpperCase())} />}
+        </div>
+      )}
+    </Panel>
+  );
+};
+
+/** Scheda Controllo di NA 1: l'indirizzo per la SEC e i file caricati a mano. */
+export const ControlPanel = (p: PanelProps) => (
+  <div className="space-y-4">
+    <SecContactPanel {...p} />
+    <FilesPanel {...p} />
+  </div>
 );
 
 // --------------------------------------------------------------------------------------------

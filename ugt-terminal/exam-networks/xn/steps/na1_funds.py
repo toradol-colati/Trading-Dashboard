@@ -150,7 +150,8 @@ def main() -> None:
     message = f"{len(opened)} fondi aperti su {len(asked)}" if asked else "nessun fondo tra posizioni e candidati"
     if closed:
         message += f"; senza composizione: {', '.join(closed[:6])}"
-    warnings = [f"{r['symbol']}: {e}" for r in rows for e in r["errors"]]
+    # the missing contact is said once, not once for each fund
+    warnings = [f"{r['symbol']}: {e}" for r in rows for e in r["errors"] if e != contact_missing]
     if contact_missing:
         warnings.insert(0, contact_missing)
     finish(STEP, message + (f"; {tickers} titoli con il ticker" if tickers else ""), data_through=last, warnings=warnings[:20])

@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from . import config
+from .http import sec_user_agent
 from .util import UTC, iso, log, now, parse_ts, read_json, write_json
 
 RUN_HOUR, RUN_MINUTE = 2, 30          # UTC
@@ -45,6 +46,7 @@ class Step:
     period: str = "daily"              # daily | weekly | after (only when a trigger changes)
     timeout: int = 600                 # seconds
     triggers: tuple[str, ...] = ()     # input kinds, or "step:<name>" (a success of that step)
+    sec: bool = False                  # reads the SEC: runs again as soon as the contact it lacked is typed in the page
 
     @property
     def module(self) -> str:
@@ -60,7 +62,7 @@ STEPS: tuple[Step, ...] = (
     # the first run reads some three hundred annual reports from the SEC (an hour or two, within its own budget of
     # time); afterwards only the reports of the year. No value entered in the page starts it: the page waits for the
     # steps that read what was entered, and this one can take hours
-    Step("na2_links", "na2", "Legami dai bilanci (SEC)", lane="heavy", period="weekly", timeout=4 * 3600),
+    Step("na2_links", "na2", "Legami dai bilanci (SEC)", lane="heavy", period="weekly", timeout=4 * 3600, sec=True),
     # daily steps and reactions to a value entered in the page (light lane)
     Step("na3_daily", "na3", "Parità delle stablecoin e posizioni", timeout=600, triggers=("positions", "step:feed", "step:na3_map")),
     Step("na4_copies", "na4", "Copie tra le notizie della UGT", timeout=600, triggers=("step:feed",)),
@@ -69,7 +71,8 @@ STEPS: tuple[Step, ...] = (
     Step("smwa2_daily", "smwa2", "Notizie di oggi contro la regola misurata sullo storico", timeout=300, triggers=("step:feed",)),
     # the first run reads every report from the SEC and asks OpenFIGI for the tickers (minutes); afterwards
     # both are on disk and the step only looks for new reports
-    Step("na1_funds", "na1", "Composizione dei fondi (SEC, file caricati)", timeout=1800, triggers=("positions", "candidates", "files")),
+    Step("na1_funds", "na1", "Composizione dei fondi (SEC, file caricati)", timeout=1800, triggers=("positions", "candidates", "files"),
+         sec=True),
     Step("na1_daily", "na1", "Portafoglio aperto, notizie e versamento", timeout=900,
          triggers=("positions", "candidates", "files", "settings", "step:feed", "step:na1_funds")),
     # after the portfolio of NA 1 (its shares), the reports and the test on prices: the four tabs of NA 2 in seconds
@@ -121,6 +124,7 @@ def versions(state: dict) -> dict[str, int]:
         v[kind] = int(body.get("version", 0)) if isinstance(body, dict) else 0
     for name, st in state.get("steps", {}).items():
         v[f"step:{name}"] = int(st.get("runs_ok", 0))
+    v["sec_contact"] = 1 if sec_user_agent() else 0
     return v
 
 
@@ -135,6 +139,8 @@ def is_due(step: Step, st: dict, t: datetime, v: dict[str, int]) -> str | None:
     changed = [k for k in step.triggers if v.get(k, 0) > int(seen.get(k, 0))]
     if changed:
         return "aggiornamento di " + ", ".join(changed)
+    if step.sec and st.get("contact") is False and v.get("sec_contact"):
+        return "contatto per la SEC inserito"
     if st.get("ok") is False:
         wait = retry_wait(step, int(st.get("fails", 1)))
         end = parse_ts(st.get("end")) or start
@@ -180,7 +186,7 @@ class State:
         write_json(config.DATA / "status.json", {
             "service": "exam-networks", "updated": iso(t), "started": self.started,
             "inputs": {k: v.get(k, 0) for k in INPUT_KINDS},
-            "sec_contact": bool(config.SEC_USER_AGENT),
+            "sec_contact": bool(v.get("sec_contact")),
             "steps": steps,
         })
 
@@ -223,7 +229,10 @@ def run_step(step: Step, state: State, reason: str) -> bool:
     with state.lock:
         st = state.step(step.name)
         st["start"] = iso(t0)
-        st["seen"] = {k: versions(state.data).get(k, 0) for k in step.triggers}
+        v = versions(state.data)
+        st["seen"] = {k: v.get(k, 0) for k in step.triggers}
+        if step.sec:
+            st["contact"] = bool(v.get("sec_contact"))
         state.running[step.lane] = step.name
         state.save()
     log(f"[{step.name}] inizio ({reason})")
@@ -342,7 +351,7 @@ def serve() -> None:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     log(f"exam-networks avviato: {len(STEPS)} passi, dati in {config.DATA}, API {config.API}, "
-        f"contatto SEC {'configurato' if config.SEC_USER_AGENT else 'assente'}")
+        f"contatto SEC {'configurato' if sec_user_agent() else 'assente'}")
     lanes = [threading.Thread(target=lane_loop, args=(lane, state), name=lane, daemon=True) for lane in ("light", "heavy")]
     for th in lanes:
         th.start()

@@ -8,7 +8,7 @@ from xml.sax.saxutils import escape
 
 from tests.support import DataCase
 from xn import config, http, sec
-from xn.util import StepError
+from xn.util import StepError, write_json
 
 
 def nport(as_of: str, lines: list[dict], returns=("1.00", "2.00", "-0.50"), net: float = 1e9, series: str = "S000004310",
@@ -225,6 +225,55 @@ class Client(DataCase):
         config.SEC_USER_AGENT = ""
         with self.assertRaisesRegex(StepError, "SEC_USER_AGENT"):
             sec.fund_ids("QQQ")
+
+
+class Contact(DataCase):
+    """The contact declared to the SEC: the address typed in the page first, then the variable of the server."""
+
+    def setUp(self):
+        super().setUp()
+        self._ua = config.SEC_USER_AGENT
+        config.SEC_USER_AGENT = ""
+
+    def tearDown(self):
+        config.SEC_USER_AGENT = self._ua
+        super().tearDown()
+
+    def typed(self, value) -> None:
+        write_json(config.INPUT / "settings.json", {"kind": "settings", "version": 3, "values": {"alert_pct": 5, "sec_contact_email": value}})
+
+    def test_nothing_set_stops_with_the_place_where_to_write_it(self):
+        self.assertEqual(http.sec_user_agent(), "")
+        with self.assertRaisesRegex(StepError, "contatto per la SEC non configurato: va scritto nella scheda Controllo di NA 1"):
+            http.sec_headers()
+
+    def test_the_address_typed_in_the_page_comes_first(self):
+        config.SEC_USER_AGENT = "Altro nome altro@example.org"
+        self.assertEqual(http.sec_headers()["User-Agent"], "Altro nome altro@example.org")
+        self.typed("prova.nome+x@example.org")
+        self.assertEqual(http.sec_headers()["User-Agent"], "UGT exam-networks prova.nome+x@example.org")
+        self.typed(" prova@example.org ")
+        self.assertEqual(http.sec_user_agent(), "UGT exam-networks prova@example.org")
+
+    def test_what_is_not_an_address_never_reaches_a_header(self):
+        for bad in ("prova", "a@b", "a b@example.org", "a@example.org\r\nX-Other: 1", "a@example.org\nX: 1", "nome <a@example.org>",
+                    "x" * 70 + "@example.org", "a@" + "d" * 90 + ".org", "", None, 5, ["a@example.org"], {"a": 1}):
+            self.typed(bad)
+            self.assertEqual(http.sec_user_agent(), "", repr(bad))
+            config.SEC_USER_AGENT = "Nome riserva@example.org"                 # the variable of the server is used instead
+            self.assertEqual(http.sec_user_agent(), "Nome riserva@example.org", repr(bad))
+            config.SEC_USER_AGENT = ""
+        for bad in ("Nome senza indirizzo", "Nome a@example.org\r\nX-Other: 1", "Nome\ta@example.org", "N" * 200 + " a@example.org", "Nomé a@example.org"):
+            config.SEC_USER_AGENT = bad
+            self.assertEqual(http.sec_user_agent(), "", repr(bad))
+
+    def test_unreadable_settings_fall_back_on_the_variable(self):
+        (config.INPUT / "settings.json").write_text("{ not json", encoding="utf-8")
+        self.assertEqual(http.sec_user_agent(), "")
+        config.SEC_USER_AGENT = "Nome riserva@example.org"
+        self.assertEqual(http.sec_user_agent(), "Nome riserva@example.org")
+        (config.INPUT / "settings.json").write_text('["a list"]', encoding="utf-8")
+        self.assertEqual(http.sec_user_agent(), "Nome riserva@example.org")
 
 
 if __name__ == "__main__":

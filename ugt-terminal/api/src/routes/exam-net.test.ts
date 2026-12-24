@@ -233,6 +233,35 @@ describe('values entered by hand', () => {
     expect((await app.inject({ method: 'PUT', url: '/api/exam/input/settings', payload: { other: 1 } })).statusCode).toBe(400);
   });
 
+  it('takes the contact for the SEC and never gives it back whole', async () => {
+    const put = (payload: unknown) => app.inject({ method: 'PUT', url: '/api/exam/input/settings', payload: payload as any });
+    await put({ alert_pct: 5 });
+    const set = await put({ sec_contact_email: '  prova.nome@example.org ' });
+    expect(set.statusCode).toBe(200);
+    expect(set.json().values).toEqual({ alert_pct: 5, sec_contact_hint: 'p•••@example.org' });
+    expect(set.body).not.toContain('prova.nome');
+    const got = await app.inject({ method: 'GET', url: '/api/exam/input/settings' });
+    expect(got.json().values).toEqual({ alert_pct: 5, sec_contact_hint: 'p•••@example.org' });
+    expect(got.body).not.toContain('prova.nome');
+    // the service reads the whole address from the volume; the history only says that it changed
+    const stored = JSON.parse(await readFile(join(dir, 'input', 'settings.json'), 'utf8'));
+    expect(stored.values).toEqual({ alert_pct: 5, sec_contact_email: 'prova.nome@example.org' });
+    expect(await readFile(join(dir, 'input', 'history.jsonl'), 'utf8')).not.toContain('prova.nome');
+    // another setting leaves it where it is
+    expect((await put({ contribution_eur: 300 })).json().values).toEqual({ alert_pct: 5, contribution_eur: 300, sec_contact_hint: 'p•••@example.org' });
+    // nothing that could break a request header, and nothing that is not an address
+    for (const bad of ['prova', 'a@b', 'a b@example.org', 'a@example.org\r\nX-Other: 1', 'a@exam ple.org', `${'x'.repeat(70)}@example.org`, 'nome <a@example.org>', 5, null]) {
+      expect((await put({ sec_contact_email: bad })).statusCode).toBe(400);
+    }
+    expect(JSON.parse(await readFile(join(dir, 'input', 'settings.json'), 'utf8')).values.sec_contact_email).toBe('prova.nome@example.org');
+    // an empty string removes it
+    const gone = await put({ sec_contact_email: '' });
+    expect(gone.json().values).toEqual({ alert_pct: 5, contribution_eur: 300 });
+    expect(JSON.parse(await readFile(join(dir, 'input', 'settings.json'), 'utf8')).values).toEqual({ alert_pct: 5, contribution_eur: 300 });
+    const lines = (await readFile(join(dir, 'input', 'history.jsonl'), 'utf8')).trim().split('\n').map((l) => JSON.parse(l));
+    expect(lines.filter((l) => l.values?.sec_contact_email).map((l) => l.values.sec_contact_email)).toEqual(['(impostato)', '(rimosso)']);
+  });
+
   it('keeps the tokens to follow', async () => {
     const a = await post('/api/exam/input/tokens', { symbol: ' pepe ', note: 'visto su un canale' });
     expect(a.statusCode).toBe(201);

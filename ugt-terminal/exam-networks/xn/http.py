@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -21,7 +22,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
-from . import config
+from . import config, inputs
 from .util import StepError, log, write_bytes_atomic
 
 # Minimum pause between two requests to the same host, in seconds. The SEC allows 10 requests
@@ -61,11 +62,35 @@ def _throttle(host: str) -> None:
         time.sleep(wait)
 
 
+# The address typed in the page was checked by the API with this same pattern; it is checked again here,
+# before it goes into a request header.
+CONTACT_EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,80}\.[A-Za-z]{2,24}")
+NO_CONTACT = ("contatto per la SEC non configurato: va scritto nella scheda Controllo di NA 1 "
+              "(oppure in SEC_USER_AGENT nel file .env del server)")
+
+
+def sec_user_agent() -> str:
+    """Client name declared to the SEC, or "" when no contact is set. The address typed in the page (NA 1,
+    tab Controllo) comes first; otherwise SEC_USER_AGENT of the server ("name address"). The value is
+    never written in a log, in a result or in the status of the service."""
+    try:
+        email = inputs.settings().get("sec_contact_email")
+    except ValueError:                       # unreadable settings: the steps that need them say so
+        email = None
+    if isinstance(email, str) and len(email) <= 120 and CONTACT_EMAIL.fullmatch(email.strip()):
+        return f"UGT exam-networks {email.strip()}"
+    ua = config.SEC_USER_AGENT
+    if ua and "@" in ua and len(ua) <= 200 and all(32 <= ord(c) < 127 for c in ua):
+        return ua
+    return ""
+
+
 def sec_headers() -> dict[str, str]:
     """Headers for sec.gov. Without a declared contact the SEC answers 403: better to stop here."""
-    if not config.SEC_USER_AGENT or "@" not in config.SEC_USER_AGENT:
-        raise StepError("contatto per la SEC non configurato: manca SEC_USER_AGENT nel file .env del server")
-    return {"User-Agent": config.SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"}
+    ua = sec_user_agent()
+    if not ua:
+        raise StepError(NO_CONTACT)
+    return {"User-Agent": ua, "Accept-Encoding": "gzip, deflate"}
 
 
 def browser_headers() -> dict[str, str]:

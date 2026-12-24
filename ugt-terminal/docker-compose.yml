@@ -133,8 +133,9 @@ services:
   # collectors in Python, on public data and on the news UGT collects. Reads the API, writes only
   # to its own volume, which the API reads (read-only). The values typed in the UGT page reach it
   # through the volume exam-input, written by the API only. No ports, no secrets.
-  # SEC_USER_AGENT is the contact the SEC asks of automated readers ("name email"): it stays in
-  # the untracked .env; without it only the steps that read the SEC stop, and say so.
+  # The SEC asks automated readers for a contact: an address typed in the page (NA 1, tab Controllo),
+  # kept in the volume exam-input, or SEC_USER_AGENT ("name email") in the untracked .env. Without
+  # either, only the steps that read the SEC stop, and say so.
   exam-networks:
     build: ./exam-networks
     restart: unless-stopped

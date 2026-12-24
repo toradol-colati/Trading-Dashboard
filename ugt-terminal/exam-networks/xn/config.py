@@ -17,8 +17,10 @@ R_DIR = APP / "r"
 
 # Generic client name: no personal detail leaves the server with it.
 USER_AGENT = "ugt-exam-networks/1.0"
-# The SEC refuses automated requests without a declared contact ("Name email"). The value lives
-# only in the untracked .env of the server; without it the SEC steps stop with a clear message.
+# The SEC refuses automated requests without a declared contact ("Name email"). The address is typed in
+# the page (NA 1, tab Controllo) and read from the volume of the inputs by xn.http.sec_user_agent; this
+# variable of the untracked .env of the server is the other way to give it. Without either, the steps
+# that read the SEC stop with a clear message.
 SEC_USER_AGENT = os.environ.get("SEC_USER_AGENT", "").strip()
 
 PROJECTS = ("na1", "na2", "na3", "na4", "smwa1", "smwa2", "smwa3")

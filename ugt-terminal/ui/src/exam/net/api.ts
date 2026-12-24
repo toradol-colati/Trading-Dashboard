@@ -67,7 +67,9 @@ export function useInputList<T extends Item>(kind: 'positions' | 'forecasts' | '
   };
 }
 
-export type Settings = { contribution_eur?: number; alert_pct?: number };
+// L'indirizzo dichiarato alla SEC si scrive e non si rilegge: il server ne restituisce solo l'iniziale e il dominio.
+export type Settings = { contribution_eur?: number; alert_pct?: number; sec_contact_hint?: string };
+export type SettingsPatch = { contribution_eur?: number; alert_pct?: number; sec_contact_email?: string };
 export function useSettings() {
   const [values, setValues] = useState<Settings | null>(null);
   const [version, setVersion] = useState(0);
@@ -80,17 +82,19 @@ export function useSettings() {
       .catch((e) => { if (alive) setError(e instanceof Error ? e.message : String(e)); });
     return () => { alive = false; };
   }, []);
-  const save = async (patch: Settings) => {
+  /** Salva e restituisce la nuova versione delle impostazioni, o null se il server rifiuta. */
+  const save = async (patch: SettingsPatch): Promise<number | null> => {
     setBusy(true);
     setError(null);
     try {
       const d = await call('PUT', '/api/exam/input/settings', patch);
+      const v = Number(d?.version) || 0;
       setValues(d?.values || {});
-      setVersion(Number(d?.version) || 0);
-      return true;
+      setVersion(v);
+      return v;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
