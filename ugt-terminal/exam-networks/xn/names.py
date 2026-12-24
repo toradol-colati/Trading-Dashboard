@@ -47,6 +47,25 @@ AMBIGUOUS = frozenset("""
     atlas apollo pandora olympus orion kronos matador endurance ribbon spire meridian bridgewater mercantile
     peoples comstock apache aspen nextgen berkshire trinity permian chesapeake
 """.split())
+# Among them, the surnames and the places: ambiguous also inside a sentence of a report, where the other
+# one-word names written with a capital letter (Apple, Target, Visa) can only be the company.
+PERSONS_PLACES = frozenset("""
+    williams lincoln jackson ross marsh franklin jacobs howard graham carter kennedy johnson morgan wells paris london
+    boston texas phoenix aurora victoria orange illinois norfolk zurich kimberly warner powell cooper miller cohen adams
+    evans brady marcus santos dover hartford huntington sterling summit liberty pioneer frontier legacy trinity
+""".split())
+# One-word names that are words of the language and, in a sentence of a report, are the company all the same
+# when written with a capital letter. The other names of this kind (Block, Match, Strategy, Arm) are the
+# title of a paragraph too often: in a sentence they need their legal form, as in a title.
+PROSE_NAMES = frozenset("apple oracle meta visa target chase shell progressive facebook pfizer salesforce travelers snap".split())
+# Among the one-word names, those that a report writes in front of the name of a product or of a division
+# ("Apple App Store", "Amazon Prime Video", "Oracle Cloud"): for the others a capitalised word that follows
+# makes another name ("Delta Dental", "Hess Midstream").
+PROSE_BRANDS = frozenset("apple amazon oracle intel meta visa facebook sony nike ford dell ebay".split())
+# Small words that tie the words of a title ("Risks Related to Reliance on Third Parties").
+_SMALL = frozenset("to of on in for and the a an with by from at as or our".split())
+# Words that follow a company at the start of a sentence ("Apple is our largest customer").
+_AFTER_SUBJECT = frozenset("is are was were has have had accounted represented and or also remains remained continues".split())
 # Countries, states, cities and regions: a name that starts with one ("Singapore Airlines", "Columbia Financial",
 # "Carolina Financial") is never searched as that word alone.
 GEOGRAPHY = frozenset("""
@@ -191,6 +210,23 @@ def _forms(name: str) -> list[tuple[tuple[str, ...], str, bool]]:
     return [(words, rule, derived) for words, (rule, derived) in out.items()]
 
 
+_RULE_ORDER = ["free", "caps", "context", "legal"]
+
+
+def _all_forms(names: list[str]) -> list[tuple[tuple[str, ...], str, bool]]:
+    """Forms of a company known under several names (the name of the report, a brand, an acronym): each once,
+    the name itself before the first word of another of its names."""
+    out: dict[tuple[str, ...], tuple[str, bool]] = {}
+    for name in names:
+        for words, rule, derived in _forms(name):
+            if words not in out:
+                out[words] = (rule, derived)
+            else:                 # "NVIDIA Corp" asks for capitals, the brand "Nvidia" does not: the wider rule
+                was, d = out[words]
+                out[words] = (min(was, rule, key=_RULE_ORDER.index), d and derived)
+    return [(words, rule, derived) for words, (rule, derived) in out.items()]
+
+
 def _largest(keys: set[str], size: dict[str, float] | None) -> str | None:
     """The company that is SHORT_NAME_RATIO times larger than each of the others, if there is one."""
     if not size:
@@ -213,12 +249,18 @@ class Matcher:
     than not (Powell Industries and the chairman of the Federal Reserve, Carolina Financial and the state):
     measured on a million titles, see docs/na1.md. The others are searched with their full name only."""
 
-    def __init__(self, companies: dict[str, str], size: dict[str, float] | None = None, short: set[str] | None = None):
+    def __init__(self, companies: dict[str, str | list[str]], size: dict[str, float] | None = None, short: set[str] | None = None):
         self.first: dict[str, list[tuple[tuple[str, ...], str, str]]] = {}
         self.rules: dict[str, str] = {}
         # first word of a name -> second word -> the companies whose name goes on like that
         self.second: dict[str, dict[str, set[str]]] = {}
-        forms = {key: _forms(name) for key, name in companies.items()}
+        # names that are acronyms themselves (IBM, UPS, AWS), as written in the list
+        self.acronyms: set[str] = set()
+        for name in companies.values():
+            for one in ([name] if isinstance(name, str) else name):
+                if one.isupper() and 2 <= len(one) <= 5 and one.replace("&", "").isalnum():
+                    self.acronyms.add(_norm(one))
+        forms = {key: _all_forms([name] if isinstance(name, str) else list(name)) for key, name in companies.items()}
         for key, rows in forms.items():
             for words, _, derived in rows:
                 if len(words) >= 2 and not derived:
@@ -259,18 +301,55 @@ class Matcher:
             return True
         return follower[0].isupper() and not follower.isupper() and nxt not in common_words()
 
+    def _plain(self, i: int, cand: str, bare: str, nxt: str, raw: list[str], spans: list[tuple[str, int, int]], text: str) -> bool:
+        """In a sentence of a report: True when the one-word name at word i is the company without any word
+        about companies after it. It must not be an acronym of something else, a surname, a place or a market
+        word; if it is a word of the language it must be in the short list PROSE_NAMES or be an acronym of
+        the list written as such (UPS, SAP); and its capital letter must not be the one of a title or of a
+        longer name."""
+        if bare.upper() in ACRONYMS or cand in PERSONS_PLACES or cand in GEOGRAPHY or cand in MARKET_WORDS:
+            return False
+        acronym = bare.isupper() and cand in self.acronyms
+        if cand in common_words() and cand not in PROSE_NAMES and not acronym:
+            return False
+
+        def capital(j: int) -> bool:
+            return 0 <= j < len(raw) and raw[j][0].isupper() and not (j == 0 and _norm(raw[0]) in common_words())
+
+        def tied(a: int, b: int) -> bool:           # words a..b with nothing but one space between them
+            return a >= 0 and b < len(raw) and all(text[spans[k][2]:spans[k + 1][1]] == " " for k in range(a, b))
+
+        if i == 0 and cand in common_words():        # the first word of a sentence has a capital anyway
+            return cand in PROSE_NAMES and nxt in _AFTER_SUBJECT and raw[1][0].islower()
+        if i and tied(i - 1, i) and capital(i - 1):
+            return False                             # "Adobe Target", "The Win Strategy": the end of a longer name
+        if tied(i, i + 1) and raw[i + 1][0].isupper() and nxt not in CONTEXT and nxt not in LEGAL_NEXT \
+                and not (cand in PROSE_BRANDS or acronym):
+            return False                             # "Delta Dental", "Target Markets": the start of a longer name
+        before = tied(i - 2, i) and raw[i - 1].lower() in _SMALL and capital(i - 2)
+        after = tied(i, i + 2) and raw[i + 1].lower() in _SMALL and raw[i + 2][0].isupper()
+        return not (before and after)                # "Related to Reliance on Third Parties": a title
+
     def recognisable(self, key: str) -> bool:
         """True when the company can be found without a word about companies after its name."""
         return self.rules.get(key) == "free"
 
     def find(self, title: str) -> list[str]:
         """Keys of the companies named in the title, each once, in order of appearance."""
+        return list(dict.fromkeys(key for key, _, _ in self.locate(title)))
+
+    def locate(self, title: str, prose: bool = False) -> list[tuple[str, int, int]]:
+        """Every name found, with its place in the text: (key, first character, one past the last).
+
+        prose: the text is a sentence of a report, not a title. There only names and titles of paragraphs
+        are written with a capital letter, so a one-word name that in a title would need a word about
+        companies after it (Apple, Target, Visa) is taken as it is when the rules of _plain allow."""
         text = str(title or "")
         spans = [(m.group(0), m.start(), m.end()) for m in _TOKEN.finditer(text)]
         raw = [t for t, _, _ in spans]
         # every word in two forms: as written, and without the possessive (Linde's -> Linde)
         norm = [(_norm(t), _norm(re.sub(r"['\u2019]s$", "", t))) for t in raw]
-        found: list[str] = []
+        found: list[tuple[str, int, int]] = []
         i = 0
         while i < len(raw):
             hit = None
@@ -294,10 +373,11 @@ class Matcher:
                         rule = "context"                   # BARCLAYS in capitals is the name of an index, of a fund, of a ticker
                     nxt = _norm(raw[i + n]) if i + n < len(raw) else ""
                     if rule in ("context", "legal"):
-                        if nxt not in (CONTEXT if rule == "context" else LEGAL_NEXT):
+                        plain = prose and rule == "context" and (n > 1 or self._plain(i, cand, bare, nxt, raw, spans, text))
+                        if nxt not in (CONTEXT if rule == "context" else LEGAL_NEXT) and not plain:
                             continue
-                        if rule == "context" and i and norm[i - 1][0] in BEFORE_A_VERB:
-                            continue
+                        if rule == "context" and not prose and i and norm[i - 1][0] in BEFORE_A_VERB:
+                            continue                       # in a sentence "sales to Apple" is the rule, not the exception
                     elif n == 1 and nxt and text[spans[i][2]:spans[i + 1][1]] == " " and self._another_name(key, cand, raw[i + 1], nxt):
                         continue                           # "Siemens Gamesa", "Samsung SDI": the first word of another name
                     hit = (key, n)
@@ -305,8 +385,10 @@ class Matcher:
                 if hit:
                     break
             if hit:
-                if hit[0] not in found:
-                    found.append(hit[0])
+                end = spans[i + hit[1] - 1][2]
+                while end > spans[i][1] + 1 and text[end - 1] in ".'\u2019":
+                    end -= 1                               # the full stop that closes the sentence is not in the name
+                found.append((hit[0], spans[i][1], end))
                 i += hit[1]
             else:
                 i += 1

@@ -1,0 +1,87 @@
+ticker,name,aliases
+AAPL,Apple Inc,Apple
+AMZN,Amazon.com Inc,Amazon|Amazon.com|Amazon Web Services|AWS
+GOOGL,Alphabet Inc,Alphabet|Google|Google Cloud|YouTube
+META,Meta Platforms Inc,Meta|Facebook|Instagram|WhatsApp
+MSFT,Microsoft Corp,Microsoft|Microsoft Azure|LinkedIn
+NVDA,NVIDIA Corp,NVIDIA|Nvidia
+TSLA,Tesla Inc,Tesla
+TSM,Taiwan Semiconductor Manufacturing Co Ltd,TSMC|Taiwan Semiconductor
+AVGO,Broadcom Inc,Broadcom
+INTC,Intel Corp,Intel
+AMD,Advanced Micro Devices Inc,AMD
+QCOM,Qualcomm Inc,Qualcomm
+TXN,Texas Instruments Inc,Texas Instruments
+MU,Micron Technology Inc,Micron
+AMAT,Applied Materials Inc,Applied Materials
+ASML,ASML Holding NV,ASML
+CSCO,Cisco Systems Inc,Cisco
+ORCL,Oracle Corp,Oracle
+CRM,Salesforce Inc,Salesforce|salesforce.com
+SAP,SAP SE,SAP
+ADBE,Adobe Inc,Adobe
+IBM,International Business Machines Corp,IBM|Red Hat
+HPQ,HP Inc,HP Inc
+HPE,Hewlett Packard Enterprise Co,Hewlett Packard Enterprise|HPE
+DELL,Dell Technologies Inc,Dell|Dell Technologies
+NFLX,Netflix Inc,Netflix
+DIS,Walt Disney Co/The,Disney|Walt Disney
+CMCSA,Comcast Corp,Comcast|NBCUniversal
+T,AT&T Inc,AT&T
+VZ,Verizon Communications Inc,Verizon|Verizon Wireless
+TMUS,T-Mobile US Inc,T-Mobile
+WMT,Walmart Inc,Walmart|Wal-Mart|Sam's Club
+COST,Costco Wholesale Corp,Costco
+TGT,Target Corp,Target
+HD,Home Depot Inc/The,Home Depot
+LOW,Lowe's Cos Inc,Lowe's
+KR,Kroger Co/The,Kroger
+CVS,CVS Health Corp,CVS|CVS Health|CVS Caremark|Aetna
+WBA,Walgreens Boots Alliance Inc,Walgreens
+UNH,UnitedHealth Group Inc,UnitedHealth|UnitedHealthcare|Optum|OptumRx
+CI,Cigna Group/The,Cigna|Express Scripts
+MCK,McKesson Corp,McKesson
+COR,Cencora Inc,Cencora|AmerisourceBergen
+CAH,Cardinal Health Inc,Cardinal Health
+JNJ,Johnson & Johnson,Johnson & Johnson|J&J|Janssen
+PG,Procter & Gamble Co/The,Procter & Gamble|P&G
+KO,Coca-Cola Co/The,Coca-Cola
+PEP,PepsiCo Inc,PepsiCo|Pepsi|Frito-Lay
+GM,General Motors Co,General Motors|GM
+F,Ford Motor Co,Ford|Ford Motor
+BA,Boeing Co/The,Boeing
+LMT,Lockheed Martin Corp,Lockheed Martin
+RTX,RTX Corp,RTX|Raytheon|Raytheon Technologies|Pratt & Whitney|Collins Aerospace
+GE,General Electric Co,General Electric|GE
+HON,Honeywell International Inc,Honeywell
+CAT,Caterpillar Inc,Caterpillar
+DE,Deere & Co,Deere|John Deere
+MMM,3M Co,3M
+V,Visa Inc,Visa
+MA,Mastercard Inc,Mastercard|MasterCard
+PYPL,PayPal Holdings Inc,PayPal
+JPM,JPMorgan Chase & Co,JPMorgan|JPMorgan Chase|J.P. Morgan|Chase
+BAC,Bank of America Corp,Bank of America|Merrill Lynch
+WFC,Wells Fargo & Co,Wells Fargo
+C,Citigroup Inc,Citigroup|Citibank|Citi
+GS,Goldman Sachs Group Inc/The,Goldman Sachs
+MS,Morgan Stanley,Morgan Stanley
+XOM,Exxon Mobil Corp,ExxonMobil|Exxon Mobil|Exxon
+CVX,Chevron Corp,Chevron
+UPS,United Parcel Service Inc,UPS|United Parcel Service
+FDX,FedEx Corp,FedEx
+LLY,Eli Lilly & Co,Eli Lilly|Lilly
+PFE,Pfizer Inc,Pfizer
+MRK,Merck & Co Inc,Merck
+ABBV,AbbVie Inc,AbbVie
+ABT,Abbott Laboratories,Abbott
+MDT,Medtronic PLC,Medtronic
+NKE,Nike Inc,Nike
+SBUX,Starbucks Corp,Starbucks
+MCD,McDonald's Corp,McDonald's
+SSNLF,Samsung Electronics Co Ltd,Samsung|Samsung Electronics
+SONY,Sony Group Corp,Sony
+TM,Toyota Motor Corp,Toyota
+HMC,Honda Motor Co Ltd,Honda
+BABA,Alibaba Group Holding Ltd,Alibaba
+HNHPF,Hon Hai Precision Industry Co Ltd,Foxconn|Hon Hai

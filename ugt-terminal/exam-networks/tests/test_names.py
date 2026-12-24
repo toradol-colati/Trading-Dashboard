@@ -131,6 +131,17 @@ class Names(unittest.TestCase):
         self.assertEqual(m.find("Zions Bancorp falls 5%"), [])                                    # a word that closes many names
         self.assertEqual(m.find("Robinhood adds crypto transfers"), ["hood"])
 
+    def test_a_sentence_of_a_report(self):
+        m = names.Matcher({"aapl": ["Apple Inc", "APPLE"], "tgt": "Target Corp", "amzn": ["Amazon.com Inc", "Amazon", "Amazon Web Services", "AWS"],
+                           "wmb": "Williams Cos Inc/The", "tsm": ["Taiwan Semiconductor Manufacturing Co Ltd", "TSMC"]})
+        text = "Sales to Apple and Target accounted for 31% of revenue; we host our platform on Amazon Web Services and buy wafers from TSMC."
+        self.assertEqual(m.find(text), ["amzn"])                                                # as a title: only the name that is safe
+        found = m.locate(text, prose=True)
+        self.assertEqual([k for k, _, _ in found], ["aapl", "tgt", "amzn", "tsm"])
+        self.assertEqual([text[a:b] for _, a, b in found], ["Apple", "Target", "Amazon Web Services", "TSMC"])
+        self.assertEqual(m.locate("Target markets include retailers; Mr. Williams joined the board.", prose=True), [])   # first word; a surname
+        self.assertEqual([k for k, _, _ in m.locate("We use AWS and the cloud of Amazon.", prose=True)], ["amzn", "amzn"])
+
     def test_affiliates_that_no_fund_holds(self):
         m = names.Matcher({"tcehy": "Tencent Holdings Ltd", "sams": "Samsung Electronics Co Ltd", "tm": "Toyota Motor Corp"})
         self.assertEqual(m.find("Tencent Music Entertainment Group tops revenue estimates"), [])
