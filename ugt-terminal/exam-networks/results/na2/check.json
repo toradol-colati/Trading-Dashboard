@@ -1,0 +1,1564 @@
+{
+ "corpus": "EDGAR-CORPUS, annual reports of fiscal year 2020 (Zenodo 5589195, 2020.zip)",
+ "seed": 2020,
+ "test_half": {
+  "large competitor": 137,
+  "large customer": 28,
+  "large reports": 142,
+  "large supplier": 45,
+  "other competitor": 176,
+  "other customer": 120,
+  "other reports": 600,
+  "other supplier": 56
+ },
+ "precision": {
+  "large": {
+   "customer": {
+    "judged": 28,
+    "right": 24,
+    "sentences": 24
+   },
+   "supplier": {
+    "judged": 40,
+    "right": 34,
+    "sentences": 26
+   },
+   "competitor": {
+    "judged": 40,
+    "right": 40,
+    "sentences": 29
+   }
+  },
+  "other": {
+   "customer": {
+    "judged": 20,
+    "right": 17,
+    "sentences": 18
+   },
+   "supplier": {
+    "judged": 20,
+    "right": 18,
+    "sentences": 20
+   },
+   "competitor": {
+    "judged": 20,
+    "right": 18,
+    "sentences": 19
+   }
+  }
+ },
+ "links": [
+  {
+   "group": "large",
+   "cik": 1164727,
+   "company": "NEWMONT Corp /DE/",
+   "target": "JPM",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 92122,
+   "company": "SOUTHERN CO",
+   "target": "CVX",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 712515,
+   "company": "ELECTRONIC ARTS INC.",
+   "target": "MSFT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1393311,
+   "company": "Public Storage",
+   "target": "GOOGL",
+   "kind": "customer",
+   "right": false,
+   "reason": "la pubblicità su un motore di ricerca è un canale, non un cliente"
+  },
+  {
+   "group": "large",
+   "cik": 55785,
+   "company": "KIMBERLY CLARK CORP",
+   "target": "WMT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 4962,
+   "company": "AMERICAN EXPRESS CO",
+   "target": "SAP",
+   "kind": "customer",
+   "right": false,
+   "reason": "tra parentesi ci sono piattaforme di pagamento, non clienti"
+  },
+  {
+   "group": "large",
+   "cik": 712515,
+   "company": "ELECTRONIC ARTS INC.",
+   "target": "SONY",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 313927,
+   "company": "CHURCH & DWIGHT CO INC /DE/",
+   "target": "WMT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1045810,
+   "company": "NVIDIA CORP",
+   "target": "DELL",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1428439,
+   "company": "ROKU, INC",
+   "target": "BBY",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 804328,
+   "company": "QUALCOMM INC/DE",
+   "target": "AAPL",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 106040,
+   "company": "WESTERN DIGITAL CORP",
+   "target": "DELL",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1637459,
+   "company": "Kraft Heinz Co",
+   "target": "WMT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 80661,
+   "company": "PROGRESSIVE CORP/OH/",
+   "target": "UBER",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 829224,
+   "company": "STARBUCKS CORP",
+   "target": "NSRGY",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1418135,
+   "company": "Keurig Dr Pepper Inc.",
+   "target": "WMT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 80661,
+   "company": "PROGRESSIVE CORP/OH/",
+   "target": "LYFT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1428439,
+   "company": "ROKU, INC",
+   "target": "WMT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1090727,
+   "company": "UNITED PARCEL SERVICE INC",
+   "target": "AMZN",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 829224,
+   "company": "STARBUCKS CORP",
+   "target": "UL",
+   "kind": "customer",
+   "right": false,
+   "reason": "vendite nel passaggio di un marchio ceduto, date per finite"
+  },
+  {
+   "group": "large",
+   "cik": 804328,
+   "company": "QUALCOMM INC/DE",
+   "target": "SSNLF",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 927653,
+   "company": "MCKESSON CORP",
+   "target": "CVS",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1428439,
+   "company": "ROKU, INC",
+   "target": "AMZN",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 882095,
+   "company": "GILEAD SCIENCES INC",
+   "target": "JNJ",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1413447,
+   "company": "NXP Semiconductors N.V.",
+   "target": "AVT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 92122,
+   "company": "SOUTHERN CO",
+   "target": "DUK",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1730168,
+   "company": "Broadcom Inc.",
+   "target": "AAPL",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1177394,
+   "company": "SYNNEX CORP",
+   "target": "HPQ",
+   "kind": "customer",
+   "right": false,
+   "reason": "produce la merce rivenduta: è un fornitore"
+  },
+  {
+   "group": "large",
+   "cik": 1559720,
+   "company": "Airbnb, Inc.",
+   "target": "GOOGL",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 100517,
+   "company": "United Airlines Holdings, Inc.",
+   "target": "BA",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1177394,
+   "company": "SYNNEX CORP",
+   "target": "CSCO",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1045810,
+   "company": "NVIDIA CORP",
+   "target": "SSNLF",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 319687,
+   "company": "UNITED AIRLINES, INC.",
+   "target": "BA",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 4515,
+   "company": "AMERICAN AIRLINES, INC.",
+   "target": "BA",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 75362,
+   "company": "PACCAR INC",
+   "target": "ETN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1375365,
+   "company": "Super Micro Computer, Inc.",
+   "target": "INTC",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 891103,
+   "company": "Match Group, Inc.",
+   "target": "GOOGL",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1759509,
+   "company": "Lyft, Inc.",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1177394,
+   "company": "SYNNEX CORP",
+   "target": "LNVGY",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1045810,
+   "company": "NVIDIA CORP",
+   "target": "INTC",
+   "kind": "supplier",
+   "right": false,
+   "reason": "voce di un elenco di concorrenti: i fornitori di un mercato"
+  },
+  {
+   "group": "large",
+   "cik": 1555280,
+   "company": "Zoetis Inc.",
+   "target": "PFE",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 64803,
+   "company": "CVS HEALTH Corp",
+   "target": "TGT",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 313927,
+   "company": "CHURCH & DWIGHT CO INC /DE/",
+   "target": "ARM",
+   "kind": "supplier",
+   "right": false,
+   "reason": "omonimo: è un marchio di chi scrive"
+  },
+  {
+   "group": "large",
+   "cik": 6281,
+   "company": "ANALOG DEVICES INC",
+   "target": "TSM",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 891103,
+   "company": "Match Group, Inc.",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1177394,
+   "company": "SYNNEX CORP",
+   "target": "INTC",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1177394,
+   "company": "SYNNEX CORP",
+   "target": "GOOGL",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1065280,
+   "company": "NETFLIX INC",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1559720,
+   "company": "Airbnb, Inc.",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1045810,
+   "company": "NVIDIA CORP",
+   "target": "TSM",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1177394,
+   "company": "SYNNEX CORP",
+   "target": "SSNLF",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1375365,
+   "company": "Super Micro Computer, Inc.",
+   "target": "NVDA",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1177394,
+   "company": "SYNNEX CORP",
+   "target": "MSFT",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1535527,
+   "company": "CrowdStrike Holdings, Inc.",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 769397,
+   "company": "Autodesk, Inc.",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1730168,
+   "company": "Broadcom Inc.",
+   "target": "TSM",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1045810,
+   "company": "NVIDIA CORP",
+   "target": "AVGO",
+   "kind": "supplier",
+   "right": false,
+   "reason": "voce di un elenco di concorrenti: i fornitori di un mercato"
+  },
+  {
+   "group": "large",
+   "cik": 1375365,
+   "company": "Super Micro Computer, Inc.",
+   "target": "AMD",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1327811,
+   "company": "Workday, Inc.",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 829224,
+   "company": "STARBUCKS CORP",
+   "target": "NSRGY",
+   "kind": "supplier",
+   "right": false,
+   "reason": "diritti incassati dalla società nominata: è lei che paga"
+  },
+  {
+   "group": "large",
+   "cik": 1177394,
+   "company": "SYNNEX CORP",
+   "target": "HPQ",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1045810,
+   "company": "NVIDIA CORP",
+   "target": "AMD",
+   "kind": "supplier",
+   "right": false,
+   "reason": "voce di un elenco di concorrenti: i fornitori di un mercato"
+  },
+  {
+   "group": "large",
+   "cik": 4515,
+   "company": "AMERICAN AIRLINES, INC.",
+   "target": "EADSY",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 92380,
+   "company": "SOUTHWEST AIRLINES CO",
+   "target": "BA",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 891103,
+   "company": "Match Group, Inc.",
+   "target": "AAPL",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 8858,
+   "company": "AVNET INC",
+   "target": "TXN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1283699,
+   "company": "T-Mobile US, Inc.",
+   "target": "SFTBY",
+   "kind": "supplier",
+   "right": false,
+   "reason": "si affida a lei per delle informazioni, non per una fornitura"
+  },
+  {
+   "group": "large",
+   "cik": 75362,
+   "company": "PACCAR INC",
+   "target": "CMI",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 789019,
+   "company": "MICROSOFT CORP",
+   "target": "SONY",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1141391,
+   "company": "Mastercard Inc",
+   "target": "AXP",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1050446,
+   "company": "MICROSTRATEGY Inc",
+   "target": "SAP",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1652044,
+   "company": "Alphabet Inc.",
+   "target": "AAPL",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 808362,
+   "company": "Baker Hughes Holdings LLC",
+   "target": "HON",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1050446,
+   "company": "MICROSTRATEGY Inc",
+   "target": "MSFT",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 804328,
+   "company": "QUALCOMM INC/DE",
+   "target": "SSNLF",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1652044,
+   "company": "Alphabet Inc.",
+   "target": "NFLX",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 51143,
+   "company": "INTERNATIONAL BUSINESS MACHINES CORP",
+   "target": "AVGO",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1652044,
+   "company": "Alphabet Inc.",
+   "target": "AMZN",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1283699,
+   "company": "T-Mobile US, Inc.",
+   "target": "VZ",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1666700,
+   "company": "DuPont de Nemours, Inc.",
+   "target": "MMM",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 106040,
+   "company": "WESTERN DIGITAL CORP",
+   "target": "MU",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 106040,
+   "company": "WESTERN DIGITAL CORP",
+   "target": "SSNLF",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1121788,
+   "company": "GARMIN LTD",
+   "target": "AAPL",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 712515,
+   "company": "ELECTRONIC ARTS INC.",
+   "target": "NTDOY",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 51143,
+   "company": "INTERNATIONAL BUSINESS MACHINES CORP",
+   "target": "INFY",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 804328,
+   "company": "QUALCOMM INC/DE",
+   "target": "TXN",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1283699,
+   "company": "T-Mobile US, Inc.",
+   "target": "CHTR",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 51143,
+   "company": "INTERNATIONAL BUSINESS MACHINES CORP",
+   "target": "CSCO",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 313927,
+   "company": "CHURCH & DWIGHT CO INC /DE/",
+   "target": "CL",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1133421,
+   "company": "NORTHROP GRUMMAN CORP /DE/",
+   "target": "LMT",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 789019,
+   "company": "MICROSOFT CORP",
+   "target": "HPQ",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1097864,
+   "company": "ON SEMICONDUCTOR CORP",
+   "target": "IFNNY",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 707549,
+   "company": "LAM RESEARCH CORP",
+   "target": "AMAT",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 789019,
+   "company": "MICROSOFT CORP",
+   "target": "NTDOY",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1091667,
+   "company": "CHARTER COMMUNICATIONS, INC. /MO/",
+   "target": "VZ",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1418135,
+   "company": "Keurig Dr Pepper Inc.",
+   "target": "KHC",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1065280,
+   "company": "NETFLIX INC",
+   "target": "AMZN",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1561550,
+   "company": "Datadog, Inc.",
+   "target": "CSCO",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 106040,
+   "company": "WESTERN DIGITAL CORP",
+   "target": "STX",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1133421,
+   "company": "NORTHROP GRUMMAN CORP /DE/",
+   "target": "RTX",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 315189,
+   "company": "DEERE & CO",
+   "target": "CAT",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 769397,
+   "company": "Autodesk, Inc.",
+   "target": "ADBE",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1428439,
+   "company": "ROKU, INC",
+   "target": "AAPL",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 808362,
+   "company": "Baker Hughes Holdings LLC",
+   "target": "SBGSY",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 313927,
+   "company": "CHURCH & DWIGHT CO INC /DE/",
+   "target": "CLX",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 1177394,
+   "company": "SYNNEX CORP",
+   "target": "ARW",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 789019,
+   "company": "MICROSOFT CORP",
+   "target": "AMZN",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "large",
+   "cik": 712515,
+   "company": "ELECTRONIC ARTS INC.",
+   "target": "SONY",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1029831,
+   "company": "HILLMAN COMPANIES INC",
+   "target": "TSCO",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 63276,
+   "company": "MATTEL INC /DE/",
+   "target": "WMT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1357615,
+   "company": "KBR, INC.",
+   "target": "INTC",
+   "kind": "customer",
+   "right": false,
+   "reason": "omonimo: abbreviazione di intelligence"
+  },
+  {
+   "group": "other",
+   "cik": 50725,
+   "company": "GRIFFON CORP",
+   "target": "HD",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1708527,
+   "company": "AZIYO BIOLOGICS, INC.",
+   "target": "MDT",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 34285,
+   "company": "RELIABILITY INC",
+   "target": "JNJ",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1674335,
+   "company": "JELD-WEN Holding, Inc.",
+   "target": "HD",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1408075,
+   "company": "GRAPHIC PACKAGING HOLDING CO",
+   "target": "KHC",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1702744,
+   "company": "Simply Good Foods Co",
+   "target": "AMZN",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 849869,
+   "company": "SILGAN HOLDINGS INC",
+   "target": "LRLCY",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1029831,
+   "company": "HILLMAN COMPANIES INC",
+   "target": "HD",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 54381,
+   "company": "KAMAN Corp",
+   "target": "EADSY",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1438423,
+   "company": "EVERSPIN TECHNOLOGIES INC",
+   "target": "GFS",
+   "kind": "customer",
+   "right": false,
+   "reason": "fonderia che pagherebbe dei diritti solo a una condizione"
+  },
+  {
+   "group": "other",
+   "cik": 1130713,
+   "company": "OVERSTOCK.COM, INC",
+   "target": "PYPL",
+   "kind": "customer",
+   "right": false,
+   "reason": "servizio di pagamento offerto ai clienti: un fornitore"
+  },
+  {
+   "group": "other",
+   "cik": 1160958,
+   "company": "INPHI Corp",
+   "target": "CSCO",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 894081,
+   "company": "Air Transport Services Group, Inc.",
+   "target": "AMZN",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1398659,
+   "company": "Genpact LTD",
+   "target": "GE",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1408075,
+   "company": "GRAPHIC PACKAGING HOLDING CO",
+   "target": "K",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1337553,
+   "company": "AERIE PHARMACEUTICALS INC",
+   "target": "COR",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 62996,
+   "company": "MASCO CORP /DE/",
+   "target": "LOW",
+   "kind": "customer",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1070154,
+   "company": "STERLING BANCORP",
+   "target": "MCO",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1327318,
+   "company": "TrueCar, Inc.",
+   "target": "GOOGL",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1666138,
+   "company": "Atkore International Group Inc.",
+   "target": "NUE",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1818383,
+   "company": "MediaAlpha, Inc.",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1441683,
+   "company": "APPIAN CORP",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 882104,
+   "company": "PDL BIOPHARMA, INC.",
+   "target": "NVS",
+   "kind": "supplier",
+   "right": false,
+   "reason": "acquisto dei diritti su un prodotto: un'operazione, non una fornitura"
+  },
+  {
+   "group": "other",
+   "cik": 1631574,
+   "company": "Wave Life Sciences Ltd.",
+   "target": "TAK",
+   "kind": "supplier",
+   "right": false,
+   "reason": "dipendenza solo se il partner esercita un'opzione"
+  },
+  {
+   "group": "other",
+   "cik": 921738,
+   "company": "PENN NATIONAL GAMING INC",
+   "target": "GOOGL",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1698113,
+   "company": "PARTS iD, Inc.",
+   "target": "GOOGL",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1425205,
+   "company": "IOVANCE BIOTHERAPEUTICS, INC.",
+   "target": "NVS",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1675634,
+   "company": "ShiftPixy, Inc.",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 750004,
+   "company": "SCIENTIFIC GAMES CORP",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1160958,
+   "company": "INPHI Corp",
+   "target": "SSNLF",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1822250,
+   "company": "ContextLogic Inc.",
+   "target": "AAPL",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1679082,
+   "company": "Myovant Sciences Ltd.",
+   "target": "TAK",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1402057,
+   "company": "CDW Corp",
+   "target": "SNX",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1351636,
+   "company": "SHOTSPOTTER, INC",
+   "target": "T",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1822250,
+   "company": "ContextLogic Inc.",
+   "target": "AMZN",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 906709,
+   "company": "NEKTAR THERAPEUTICS",
+   "target": "LLY",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1355839,
+   "company": "PALTALK, INC.",
+   "target": "GOOGL",
+   "kind": "supplier",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1419612,
+   "company": "SOLAREDGE TECHNOLOGIES, INC.",
+   "target": "SBGSY",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1392380,
+   "company": "Gevo, Inc.",
+   "target": "VLO",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1298946,
+   "company": "DiamondRock Hospitality Co",
+   "target": "META",
+   "kind": "competitor",
+   "right": false,
+   "reason": "concorrenti di un'altra società, non di chi scrive"
+  },
+  {
+   "group": "other",
+   "cik": 1392380,
+   "company": "Gevo, Inc.",
+   "target": "XOM",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1402436,
+   "company": "SS&C Technologies Holdings Inc",
+   "target": "STT",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1673358,
+   "company": "Yum China Holdings, Inc.",
+   "target": "MCD",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 910406,
+   "company": "HAIN CELESTIAL GROUP INC",
+   "target": "UL",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1289419,
+   "company": "Morningstar, Inc.",
+   "target": "MCO",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1637866,
+   "company": "Deep Green Waste & Recycling, Inc.",
+   "target": "WM",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1289419,
+   "company": "Morningstar, Inc.",
+   "target": "SPGI",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1399352,
+   "company": "COOL TECHNOLOGIES, INC.",
+   "target": "CMI",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 946644,
+   "company": "AIM ImmunoTech Inc.",
+   "target": "PFE",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1043604,
+   "company": "JUNIPER NETWORKS INC",
+   "target": "NOK",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1094038,
+   "company": "Marker Therapeutics, Inc.",
+   "target": "AMGN",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1624794,
+   "company": "CSW INDUSTRIALS, INC.",
+   "target": "GLW",
+   "kind": "competitor",
+   "right": false,
+   "reason": "omonimo: fa parte del nome di un'altra società"
+  },
+  {
+   "group": "other",
+   "cik": 1393584,
+   "company": "American Well Corp",
+   "target": "AMZN",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1069899,
+   "company": "PHIBRO ANIMAL HEALTH CORP",
+   "target": "ZTS",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1512762,
+   "company": "Coherus BioSciences, Inc.",
+   "target": "PFE",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1419612,
+   "company": "SOLAREDGE TECHNOLOGIES, INC.",
+   "target": "ETN",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  },
+  {
+   "group": "other",
+   "cik": 1606745,
+   "company": "Liberty TripAdvisor Holdings, Inc.",
+   "target": "ABNB",
+   "kind": "competitor",
+   "right": true,
+   "reason": ""
+  }
+ ]
+}
