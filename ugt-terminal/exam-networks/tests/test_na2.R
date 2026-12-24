@@ -48,6 +48,49 @@ check("molte più di quante ne danno reti casuali con gli stessi gradi", rr$null
 rf <- na2_reciprocity(R, setdiff(unique(c(R$source, R$target)), "q1"), "competitor", runs = 0L)
 check("tolta una società, le sue due dichiarazioni spariscono dal conto", rf$links == 28L && rf$mutual == 8L)
 
+# scambi che conservano la classe di chi è nominato
+set.seed(7)
+e <- cbind(c(1L, 1L, 2L, 3L, 4L, 5L, 6L, 6L), c(2L, 3L, 3L, 4L, 5L, 6L, 1L, 4L))
+cls <- c(`1` = "a", `2` = "a", `3` = "a", `4` = "b", `5` = "b", `6` = "b")[as.character(e[, 2])]
+w <- na2_swap_within(e, unname(cls), 400L)
+check("gli scambi non cambiano quante società nomina ognuna né quante volte è nominata",
+      identical(tabulate(w[, 1], 6L), tabulate(e[, 1], 6L)) && identical(tabulate(w[, 2], 6L), tabulate(e[, 2], 6L)))
+check("ognuna nomina lo stesso numero di società di ciascuna classe",
+      identical(table(w[, 1], c("a", "a", "a", "b", "b", "b")[w[, 2]]), table(e[, 1], c("a", "a", "a", "b", "b", "b")[e[, 2]])))
+check("nessun arco su sé stessi e nessun doppione", all(w[, 1] != w[, 2]) && !anyDuplicated(paste(w[, 1], w[, 2])))
+check("gli archi sono cambiati", !setequal(paste(w[, 1], w[, 2]), paste(e[, 1], e[, 2])))
+check("senza un secondo arco della stessa classe non si scambia niente",
+      identical(unname(na2_swap_within(cbind(1:3, c(2L, 3L, 1L)), c("a", "b", "c"), 50L)), unname(cbind(1:3, c(2L, 3L, 1L)))))
+# quattro settori di dieci società: ognuna nomina tre società del suo settore, a caso. La concorrenza è ricambiata molto
+# più di quanto diano i gradi da soli, ma non più di quanto dia il nominare società dello stesso settore.
+set.seed(11)
+S <- rbindlist(lapply(c("w", "x", "y", "z"), function(sx) rbindlist(lapply(1:10, function(i) {
+  data.table(source = sprintf("%s%02d", sx, i), target = sprintf("%s%02d", sx, sample(setdiff(1:10, i), 3L)), kind = "competitor")
+}))))
+S <- na2_links(S)
+sec <- setNames(substr(unique(c(S$source, S$target)), 1, 1), unique(c(S$source, S$target)))
+rs <- na2_reciprocity(S, names(sec), "competitor", runs = 100L, seed = 3L, sector = sec)
+check("con il settore: il confronto che lo conserva è fatto", rs$sector_runs == 100L && is.finite(rs$sector_mean))
+check("tutte le dichiarazioni sono tra società dello stesso settore", rs$same_sector == rs$links && is.na(rr$same_sector))
+mixed <- na2_reciprocity(S, names(sec), "competitor", runs = 0L, sector = c(sec[1:20], setNames(rep("", 20L), names(sec)[21:40])))
+check("una società senza settore non è dello stesso settore di nessuno", mixed$same_sector == sum(S$source %in% names(sec)[1:20]))
+check("reti casuali con gli stessi gradi danno meno reciprocità di quelle che conservano il settore", rs$null_mean < rs$sector_mean)
+check("scelte a caso dentro il settore: la reciprocità non supera quella delle reti che conservano il settore", abs(rs$sector_z) < 3)
+check("contro i soli gradi la stessa rete sembra invece speciale", rs$z > 3)
+check("senza settori il secondo confronto non c'è", rr$sector_runs == 0L && is.na(rr$sector_mean))
+# coppie che si nominano a vicenda dentro il settore (tre settori di trenta, due nomi a caso per società, più un anello
+# percorso nei due sensi): restano sopra anche al secondo confronto
+set.seed(12)
+big <- c("u", "v", "t")
+Q <- rbindlist(lapply(big, function(sx) rbindlist(lapply(1:30, function(i) {
+  data.table(source = sprintf("%s%02d", sx, i), target = sprintf("%s%02d", sx, sample(setdiff(1:30, i), 2L)), kind = "competitor")
+}))))
+P <- na2_links(rbind(Q, data.table(source = sprintf("%s%02d", rep(big, each = 30L), 1:30), target = sprintf("%s%02d", rep(big, each = 30L), c(2:30, 1)), kind = "competitor"),
+                     data.table(source = sprintf("%s%02d", rep(big, each = 30L), c(2:30, 1)), target = sprintf("%s%02d", rep(big, each = 30L), 1:30), kind = "competitor")))
+secp <- setNames(substr(unique(c(P$source, P$target)), 1, 1), unique(c(P$source, P$target)))
+rp <- na2_reciprocity(P, names(secp), "competitor", runs = 100L, seed = 3L, sector = secp)
+check("coppie vere dentro il settore: sopra anche alle reti che conservano il settore", rp$sector_z > 3 && rp$share > rp$sector_mean)
+
 # ----------------------------------------------------------------------------------------------------------------------
 # conferme tra due bilanci
 # ----------------------------------------------------------------------------------------------------------------------

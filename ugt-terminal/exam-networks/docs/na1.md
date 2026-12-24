@@ -70,9 +70,11 @@ exception written in `DUAL_LISTED`: two LEIs, one issuer.
    says when the direct position alone would not show it.
 6. A news item reaches the companies it names, by the tickers of UGT or, for the companies UGT
    does not recognise, by the name in the title (`xn/names.py`); a news item on an index (S&P
-   500, Nasdaq-100) reaches the whole fund that follows it. The share of the portfolio reached
-   counts every euro once. The order of the News page of UGT is not changed: the tab shows what
-   it would add.
+   500, Nasdaq-100) reaches the whole fund that follows it. A bank, a rating agency or a large
+   manager that the title names only as the author of a judgement on something else is not a
+   company of that news (`xn/subjects.py`, the same reading as NA 2; rule and measure in
+   `docs/na2.md`). The share of the portfolio reached counts every euro once. The order of the
+   News page of UGT is not changed: the tab shows what it would add.
 7. A candidate fund is compared with the portfolio: common part (sum of the smaller weights),
    weight of the fund in companies not yet held, concentration before and after a contribution.
 
@@ -112,7 +114,10 @@ exception written in `DUAL_LISTED`: two LEIs, one issuer.
   230): 176,349 recognitions, 2,601 companies found. Of 300 drawn at random in the run before
   the last corrections, 5 were wrong (1.7%); three of them were then corrected (an affiliate
   that no fund holds, "US Energy Department", "Gold Resource Estimate"), two are of a kind that
-  remains (see Limits). Each rule has its case in `tests/test_names.py`.
+  remains (see Limits). Each rule has its case in `tests/test_names.py`. The final rules were
+  read once more on a sample never seen, for NA 2 and with its list of 379 large companies:
+  of 300 recognitions none names something else, 2 are doubtful (`docs/na2.md`). With the long
+  list of the names of a fund they were not read again.
 
 ## The network of funds (`xn/na1_study.py`, `r/na1_lib.R`, `r/na1_funds.R`)
 
@@ -136,8 +141,9 @@ read.
   networks drawn from the model, where no link is true, says how often it errs.
 * **Families.** Louvain communities of the confirmed links weighted with the overlap, compared
   with the markets written by hand in the list (how many funds sit in a family whose most
-  frequent market is theirs) and, between consecutive dates, with the normalised mutual
-  information.
+  frequent market is theirs, next to the same count with the markets dealt at random among the
+  same funds, 2,000 times: in a small family the most frequent market is somebody's by
+  construction) and, between consecutive dates, with the normalised mutual information.
 * **Crowding.** For each company: how many funds hold it, which share of the money of all the
   funds it gathers, which share of its float the funds of the network hold.
 * **Forced sales** (Greenwood, Landier, Thesmar 2015; Fricke and Fricke 2021). A fund that must
@@ -202,7 +208,12 @@ a half minutes the first night, a little more than one minute afterwards, 270 MB
   Hellenic, Procter & Gamble Hygiene and Health Care), a small company whose whole name is
   inside the name of another that no fund holds (Range Resources and Silver Range Resources),
   a person with the surname of a company. To be named is not to be the subject: about six
-  recognitions in a hundred are a bank or an agency quoted for its judgement on someone else.
+  recognitions in a hundred were a bank or an agency quoted for its judgement on someone else;
+  the rule of `xn/authors.py` takes away about six of ten of those and leaves the rest, and for
+  every other company the distinction is not made (one named in passing counts as the subject).
+* The samples of recognitions were read once, by the AI assistant that wrote the rules, and
+  the rules were corrected on what the first readings showed: the rates above are of readings
+  made while writing, except the last one. A second reading by another person was not made.
 * The list of funds of the network is written by hand: the random model, the confirmed links
   and the families depend on who is in the list. Inside one network the portfolios can be up
   to three months apart.

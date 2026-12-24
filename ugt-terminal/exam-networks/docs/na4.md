@@ -82,7 +82,9 @@ if order were random (1/m in a group of m timed copies).
 files: 50 groups (10 per class), then 40 articles with their look-alikes under a looser rule.
 Read on 24 December 2026: 149 of 152 articles are the same text as the first of their group
 (49 groups of 50 without errors); all 53 pairs judged the same text were found, one synonym
-rewrite was missed, 3 pairs could not be judged from headline and opening.
+rewrite was missed, 3 pairs could not be judged from headline and opening. The reading was made
+once, by the AI assistant that wrote the rule; a second reading by another person was not made
+(the command above draws the same sample).
 
 ## Output
 
@@ -108,6 +110,14 @@ Only headline and opening are available, not the full text: a synonym rewrite is
 recognised. GDELT reads a page some time after it is published and declares the page's own
 time for fewer than half of the copies, so direction is certain only for agency texts. The
 share of copies depends on which sites GDELT reads.
+
+The hand check is on the rule used for GDELT. The wider rule used for UGT news (headlines with
+8 words in 10 in common) was not read by hand: the tab Copie shows how the count changes with
+7 and 9 words in 10 and with equal headlines only. In the table of who comes first among the
+sources of UGT, a source is first by chance once in m in a story of m sources: the column
+"Per caso" gives that count next to the observed one. The ranking "counting voices" is the
+score of the News page computed again with another count; whether that order is better was
+not measured.
 
 ## To reproduce
 

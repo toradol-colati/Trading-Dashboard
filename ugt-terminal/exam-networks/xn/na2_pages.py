@@ -197,8 +197,15 @@ def news_blocks(rows: list[dict], week: list[dict], stats: dict) -> list[dict]:
 # ------------------------------------------------------------------------------------------
 # Verifica
 # ------------------------------------------------------------------------------------------
-def titles_text(found: dict | None, judged: dict | None) -> dict | None:
-    """The two measures on the titles (tools/na2_authors.py): the names found, and the banks named as authors."""
+# who read: said wherever a reading by hand is reported
+READER = ("Le letture a mano di questa scheda (i legami, i nomi nei titoli, autore o protagonista) sono state fatte una volta sola, dall'assistente AI "
+          "che ha scritto le regole e con il loro esito sotto gli occhi: una seconda lettura fatta da un'altra persona manca, e gli stessi campioni "
+          "si possono estrarre di nuovo per farla.")
+
+
+def titles_text(found: dict | None, judged: dict | None, reader: bool = False) -> dict | None:
+    """The two measures on the titles (tools/na2_authors.py): the names found, and the banks named as authors.
+    reader: say here who read, when the block of the hand check of the links, which says it, is not shown."""
     text = []
     if found:
         wrong, doubtful = found["wrong"], found["doubtful"]
@@ -214,6 +221,8 @@ def titles_text(found: dict | None, judged: dict | None) -> dict | None:
                     f"{fmt_num(r['author']['right'])} volte su {fmt_num(r['author']['judged'])}, quando dice «protagonista» {fmt_num(r['subject']['right'])} su {fmt_num(r['subject']['judged'])}. "
                     f"Toglie così {il_pct(e['taken_away'])} delle citazioni da autore; tra i nomi che restano {il_pct(e['left_among_kept'])} lo è ancora, "
                     f"e va perso {il_pct(e['subjects_lost'], 1)} dei protagonisti veri.")
+    if text and reader:
+        text.append(READER)
     return B.text("I nomi nei titoli", text) if text else None
 
 
@@ -242,6 +251,7 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
             f"Nella metà di prova le regole hanno letto {fmt_num(t['large reports'])} bilanci di società dell'elenco e {fmt_num(t['other reports'])} di altre società, "
             f"più piccole, trovando {fmt_num(sum(v for k, v in t.items() if not k.endswith('reports')))} legami. "
             "Un legame conta come giusto solo se la frase dice proprio quello, della società giusta; un legame dubbio conta come sbagliato.",
+            READER,
         ]))
         prows = []
         for group in ("large", "other"):
@@ -262,7 +272,7 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
             sortable=False, note="Le regole non sono state corrette dopo la prova, perché il numero qui sopra valga per le regole in uso: questi sono i loro limiti."))
     else:
         out.append(B.notice("Il risultato della prova a mano non è nel servizio (results/na2/check.json).", "warn"))
-    titles = titles_text(measures.get("names"), measures.get("authors"))
+    titles = titles_text(measures.get("names"), measures.get("authors"), reader=not check)
     if titles:
         out.append(titles)
 
@@ -288,7 +298,8 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
                  "Un caso = uno di quei giorni e una società collegata a quella che si è mossa. Una riga passa se il movimento medio delle collegate è più lontano da quello di "
                  f"{fmt_num(q['runs'])} estrazioni di società a caso di quanto lo sia una quota {fmt_num(100 * q['alpha'])}% diviso {fmt_num(q['rows'])} delle estrazioni; "
                  f"con meno di {fmt_num(q['min_pairs'])} casi non è giudicata. I legami sono quelli dei bilanci letti oggi, applicati a tutto il periodo: "
-                 "un legame nato o finito nel frattempo conta lo stesso. Lo stesso giorno dice che due società si muovono insieme, non chi si è mossa per prima."))
+                 "un legame nato o finito nel frattempo conta lo stesso. Le società sono quelle dell'elenco di oggi con i prezzi di tutto il periodo: "
+                 "chi è uscito dal listino nel frattempo non c'è. Lo stesso giorno dice che due società si muovono insieme, non chi si è mossa per prima."))
     else:
         out.append(B.notice("La prova sui prezzi (quando una società si muove molto, le collegate la seguono?) non è ancora stata eseguita: "
                             "la fa il passo «Legami e prezzi» dopo la lettura dei bilanci.", "info"))
@@ -324,7 +335,8 @@ def network_blocks(net: dict | None, names: dict[str, str], sector_label: dict[s
         B.kpi("Società in rete", fmt_num(f["nodes"]), f"{fmt_num(f['filers'])} con un bilancio letto, le altre solo nominate"),
         B.kpi("Legami", fmt_num(f["links"]), f"tra {fmt_num(f['ties'])} coppie di società"),
         B.kpi("Concorrenza ricambiata", fmt_pct(comp.get("share"), 0) if comp.get("share") is not None else "n.d.",
-              (f"in reti casuali {fmt_pct(comp['null_mean'], 0)}" if comp.get("null_mean") is not None else "tra società che scrivono tutte e due")),
+              (f"in reti casuali con gli stessi settori {fmt_pct(comp['sector_mean'], 0)}" if comp.get("sector_mean") is not None
+               else f"in reti casuali {fmt_pct(comp['null_mean'], 0)}" if comp.get("null_mean") is not None else "tra società che scrivono tutte e due")),
         B.kpi("Gruppi", fmt_num(f["groups"]), (f"accordo con i settori {fmt_num(sm['nmi'], 2)} (a caso {fmt_num(sm['null_mean'], 2)})"
                                               if sm.get("nmi") is not None and sm.get("null_mean") is not None else "trovati sui soli legami")),
     ])]
@@ -358,6 +370,12 @@ def network_blocks(net: dict | None, names: dict[str, str], sector_label: dict[s
         if comp.get("null_mean") is not None:
             s += (f"; in reti casuali in cui ognuna nomina ed è nominata lo stesso numero di volte sarebbero {il_pct(comp['null_mean'])}"
                   + (f" ({fmt_num(comp['z'], 1)} deviazioni standard di distanza)" if comp.get("z") is not None else ""))
+        if comp.get("sector_mean") is not None:
+            same = comp.get("same_sector")
+            s += ((f". {fmt_num(same)} di quelle dichiarazioni sono tra società dello stesso settore, dove ricambiarsi è più facile: " if same is not None
+                   else ". Il confronto più severo tiene conto del settore: ")
+                  + f"in reti casuali in cui ognuna nomina anche lo stesso numero di società di ciascun settore sarebbero {il_pct(comp['sector_mean'])}"
+                  + (f" ({fmt_num(comp['sector_z'], 1)} deviazioni standard di distanza)" if comp.get("sector_z") is not None else ""))
         text.append(s + ".")
     c = net.get("confirmed") or {}
     cu, su = c.get("customer") or {}, c.get("supplier") or {}

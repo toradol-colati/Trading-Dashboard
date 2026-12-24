@@ -157,9 +157,11 @@ def simulate(day: str, snapshot: dict, group_of: dict[str, int]) -> tuple[list[d
 
 
 def leads(snapshots: dict[str, dict], by_id: dict[str, dict]) -> tuple[list[dict], dict[tuple[str, str], int], int]:
-    """Among the stories covered by at least two sources: who publishes first."""
+    """Among the stories covered by at least two sources: who publishes first, and how often each source would
+    be first if the order were random (once in m in a story of m sources)."""
     first_count: Counter = Counter()
     shared: Counter = Counter()
+    by_chance: dict[str, float] = defaultdict(float)
     before: dict[tuple[str, str], int] = defaultdict(int)
     seen_stories: set[frozenset] = set()
     n = 0
@@ -182,13 +184,14 @@ def leads(snapshots: dict[str, dict], by_id: dict[str, dict]) -> tuple[list[dict
             order = sorted(t_first.items(), key=lambda kv: kv[1])
             for src, _ in order:
                 shared[src] += 1
+                by_chance[src] += 1 / len(order)
             if (order[1][1] - order[0][1]).total_seconds() / 60 >= LEAD_MINUTES:
                 first_count[order[0][0]] += 1
             for i, (a, ta) in enumerate(order):
                 for b, tb in order[i + 1:]:
                     if (tb - ta).total_seconds() / 60 >= LEAD_MINUTES:
                         before[(a, b)] += 1
-    rows = [{"source": news.label(s), "shared": shared[s], "first": first_count.get(s, 0),
+    rows = [{"source": news.label(s), "shared": shared[s], "first": first_count.get(s, 0), "chance": round(by_chance[s], 1),
              "share": 100 * first_count.get(s, 0) / shared[s] if shared[s] else None,
              "ahead": sum(v for (a, _), v in before.items() if a == s), "behind": sum(v for (_, b), v in before.items() if b == s)}
             for s in sorted(shared, key=lambda s: -shared[s])]
@@ -317,11 +320,13 @@ def main() -> None:
             blocks.append(B.table(
                 "Stessa storia su più fonti: chi esce prima",
                 [B.col("source", "Fonte"), B.col("shared", "Storie condivise", "int"), B.col("first", "Prima di tutte", "int"),
+                 B.col("chance", "Per caso", "num", digits=1, help="quante volte sarebbe la prima se l'ordine fosse casuale: una su m in una storia con m fonti"),
                  B.col("share", "Quota", "bar", digits=0, max=100), B.col("ahead", "Davanti a un'altra", "int", hide_mobile=True),
                  B.col("behind", "Dietro a un'altra", "int", hide_mobile=True)],
                 lrows, sort="shared",
                 note=f"{n_shared} storie coperte da almeno due fonti negli ultimi {len(snapshots)} giorni. L'ora è la più antica tra quella "
-                     "dichiarata dalla fonte e quella di raccolta. Con poche storie le quote sono indicative."))
+                     "dichiarata dalla fonte e quella di raccolta. «Prima di tutte» va letta accanto a «Per caso»: in una storia con due fonti "
+                     f"una delle due è prima comunque. Sotto i {LEAD_MINUTES} minuti di distacco nessuna è prima. Con poche storie le quote sono indicative."))
             nb = lead_network(before)
             if nb:
                 blocks.append(nb)

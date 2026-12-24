@@ -16,9 +16,10 @@ from __future__ import annotations
 from datetime import timedelta
 
 from .. import blocks as B
-from .. import config, figi, funds, inputs, na1, news, positions, prices
+from .. import config, figi, funds, inputs, na1, na2, news, positions, prices
 from .. import na1_pages as pages
 from ..names import Matcher
+from ..subjects import Reader
 from ..util import StepError, day as day_of, finish, il_pct, iso, log, now, read_json, run_step, write_json
 
 STEP = "na1_daily"
@@ -138,6 +139,20 @@ def refresh(comps: dict[str, na1.Composition]) -> tuple[dict[str, na1.Compositio
 # ------------------------------------------------------------------------------------------
 # news
 # ------------------------------------------------------------------------------------------
+def judge_issuers(reader: Reader, universe: dict[str, tuple[str, ...]], registry: na1.Issuers) -> dict[str, str]:
+    """Bank, agency or manager of the list of xn.subjects -> its issuer in the portfolio, found by the name of
+    the issuer or by a name UGT knows it by."""
+    ugt = funds.ugt_companies()
+    out: dict[str, str] = {}
+    for ticker in sorted(reader.judges):
+        for name in [na1.clean_name(universe[ticker][0])] + list(ugt.get(ticker, ())):
+            key = registry.find_name(name)
+            if key:
+                out[ticker] = key
+                break
+    return out
+
+
 def news_rows(look: dict, vals: list[dict], comps: dict[str, na1.Composition]) -> tuple[list[dict], list[dict], dict]:
     try:
         articles = news.load(days=NEWS_DAYS)
@@ -162,17 +177,25 @@ def news_rows(look: dict, vals: list[dict], comps: dict[str, na1.Composition]) -
                 whole_by_tag.setdefault(tag, []).append(n)
     equity = sum(share.values())
     recognisable = sum(s for k, s in share.items() if k in tagged or matcher.recognisable(k)) / equity if equity else 0.0
+    # a bank, an agency or a manager that the title names only as the author of a judgement on something else is
+    # not a company of that news: the same reading as NA 2, with the list on which the rule was measured
+    universe = na2.universe()
+    reader = Reader(universe)
+    judge = judge_issuers(reader, universe, registry)
     cutoff = now() - timedelta(hours=24)
     rows, count = [], {}
-    read = 0
+    read = authors_only = 0
     for a in articles:
         tags = [t.upper() for t in a.get("tickers") or []]
         by_tag = {ugt[t] for t in tags if t in ugt}
         by_name = set(matcher.find(a["title"])) - by_tag
+        left_out = {judge[t] for t in reader.companies(a)[1] if t in judge} & (by_tag | by_name)
+        by_tag, by_name = by_tag - left_out, by_name - left_out
         whole = [n for t in tags for n in whole_by_tag.get(t, [])]
         r = na1.touched(look, by_tag | by_name, tags, whole)
         recent = a["first_seen"] >= cutoff
         read += recent
+        authors_only += bool(recent and any(share.get(k) for k in left_out))
         for k in by_tag | by_name:
             c = count.setdefault(k, [0, 0])
             c[1] += 1
@@ -189,7 +212,7 @@ def news_rows(look: dict, vals: list[dict], comps: dict[str, na1.Composition]) -
     names.sort(key=lambda r: (-r["week"], -r["share"]))
     return rows, names, {"read": read, "touching": len(rows), "top": rows[0]["share"] if rows else 0.0,
                          "top_title": rows[0]["title"][:60] if rows else "", "recognisable": recognisable,
-                         "short_floor": SHORT_NAME_FLOOR}
+                         "short_floor": SHORT_NAME_FLOOR, "authors_only": authors_only}
 
 
 # ------------------------------------------------------------------------------------------

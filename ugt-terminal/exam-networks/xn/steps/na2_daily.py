@@ -17,11 +17,11 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from .. import authors, blocks as B
+from .. import blocks as B
 from .. import config, funds, inputs, links, na2, na2_net, news
 from .. import na2_pages as pages
 from ..na1 import HOMONYMS, clean_name
-from ..names import Matcher
+from ..subjects import Reader
 from ..util import StepError, day as day_of, finish, fmt_num, iso, log, now, read_json, read_kept, run_step
 
 STEP = "na2_daily"
@@ -29,9 +29,6 @@ NEWS_DAYS = 7
 MAX_WEEK = 40                 # rows of the table of the week
 MAX_PARTNERS = 12             # linked companies kept for a row
 MAX_STATEMENTS = 2            # statements shown for each linked company
-# Found only through the tag of UGT: the name is a common word of the titles ("Strategy": the four recognitions
-# read by hand were all something else), and the recogniser of UGT wants Saylor or MicroStrategy beside it.
-TAG_ONLY = frozenset({"MSTR"})
 # The companies of the list whose name another company has too (xn.na1.HOMONYMS): the country that tells them apart
 # in the reports of the funds.
 HOMONYM_COUNTRY = {"MRK": "US", "SIEGY": "DE"}
@@ -70,31 +67,6 @@ def portfolio(universe: dict[str, tuple[str, ...]]) -> tuple[dict[str, float], b
         if found:
             out[ticker] = sum(float(issuers[n]["share"]) for n in found)
     return out, True
-
-
-# ------------------------------------------------------------------------------------------
-# the companies of a news item
-# ------------------------------------------------------------------------------------------
-class Reader:
-    """Finds the companies of the list in the news of UGT."""
-
-    def __init__(self, universe: dict[str, tuple[str, ...]]):
-        self.matcher = Matcher({t: list(n) for t, n in universe.items()})
-        self.tagged = set(funds.ugt_companies()) & set(universe)
-        self.judges = authors.judges({t: list(n) for t, n in universe.items()})
-
-    def companies(self, article: dict) -> tuple[set[str], set[str]]:
-        """(companies the news is about, judges left out).
-
-        UGT tags a company named in the title or in the summary. For a judge only the title counts: a bank
-        named in a summary is the source of a view more often than not, and the rule that tells the two
-        apart was measured on titles. In the title, a judge named only as an author is left out."""
-        title = str(article.get("title") or "")
-        spans = [s for s in self.matcher.locate(title) if s[0] not in TAG_ONLY]
-        in_title = {k for k, _, _ in spans}
-        by_tag = {str(t).upper() for t in article.get("tickers") or []} & self.tagged
-        left_out = authors.author_only(title, spans, self.judges) | ((by_tag & self.judges) - in_title)
-        return (by_tag | in_title) - left_out, left_out
 
 
 # ------------------------------------------------------------------------------------------

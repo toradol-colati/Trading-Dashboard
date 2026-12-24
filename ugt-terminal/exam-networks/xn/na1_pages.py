@@ -143,8 +143,12 @@ def news_blocks(rows: list[dict], names: list[dict], stats: dict) -> list[dict]:
            if stats.get("short_floor") else ""),
         "Una notizia sull'S&P 500 o sul Nasdaq tocca per intero i fondi che seguono quell'indice; una sull'oro o su una "
         "criptovaluta tocca le posizioni corrispondenti.",
-        "Limiti. Essere nominata non vuol dire essere l'argomento: una banca citata come autrice di un giudizio conta come "
-        "nominata. L'ordine della pagina News di UGT non cambia: questa scheda affianca alla notizia quanto portafoglio riguarda.",
+        "Essere nominata non vuol dire essere l'argomento. Una banca, un'agenzia di rating o un grande gestore che il titolo nomina "
+        "solo come autore di un giudizio su altro non conta tra le società della notizia: la regola e quanto sbaglia sono nella scheda "
+        "Verifica di NA 2. Per le altre società la distinzione non è fatta: una società nominata di passaggio conta come l'argomento."
+        + (f" Nelle ultime 24 ore la regola ha tolto una società del portafoglio da {_times(stats['authors_only'], 'notizia', 'notizie')}."
+           if stats.get("authors_only") else ""),
+        "L'ordine della pagina News di UGT non cambia: questa scheda affianca alla notizia quanto portafoglio riguarda.",
     ]))
     return out
 
@@ -306,6 +310,7 @@ def network_blocks(study: dict) -> list[dict]:
         B.kpi("Legami confermati", fmt_num(f["kept"]), f"su {fmt_num(f['pairs'])} coppie di fondi"
               + (f"; {fmt_num(f['placebo_mean'], 1)} in una rete casuale" if f.get("placebo_runs") else "")),
         B.kpi("Famiglie", fmt_num(f["families"]), (f"{fmt_num(purity['agree'])} fondi su {fmt_num(purity['counted'])} nella famiglia del loro mercato"
+                                                  + (f" (a caso {fmt_num(purity['chance'], 1)})" if purity.get("chance") is not None else "")
                                                   if purity.get("counted") else "fondi con gli stessi titoli")),
         B.kpi(f"Se tutti rendono {out_pct}", ("−" + fmt_num(all_sell, 2) + "%") if all_sell is not None else "n.d.",
               (f"perdita media dei fondi; stima severa −{fmt_num(severe * all_sell, 1)}%" if all_sell is not None
@@ -460,7 +465,10 @@ def network_blocks(study: dict) -> list[dict]:
             B.col("top", "Società più pesanti", hide_mobile=True, help="nel portafoglio che i fondi della famiglia formano insieme"),
         ], rows, sortable=False,
             note=(f"Comunità di Louvain sui legami confermati, pesati con la parte di portafoglio in comune (modularità {fmt_num(f.get('modularity'), 2)}). "
-                  + (f"{fmt_num(purity['agree'])} fondi su {fmt_num(purity['counted'])} stanno in una famiglia in cui il mercato più frequente è il loro." if purity.get("counted") else ""))))
+                  + (f"{fmt_num(purity['agree'])} fondi su {fmt_num(purity['counted'])} stanno in una famiglia in cui il mercato più frequente è il loro"
+                     + (f"; con i mercati assegnati a caso agli stessi fondi sarebbero in media {fmt_num(purity['chance'], 1)}, perché in una famiglia piccola "
+                        "il mercato più frequente è per forza quello di qualcuno." if purity.get("chance") is not None else ".")
+                     if purity.get("counted") else ""))))
 
     # ---- pairs
     rows = [{"a": k["a"], "b": k["b"], "overlap": round(100 * k["overlap"], 2), "shared": k["shared"], "expected": k["expected"],

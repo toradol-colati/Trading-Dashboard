@@ -17,6 +17,7 @@ more than all its shares, so its size is wrong and it must leave the count of th
 SML1 and EMK close their quarters one month before the others. The last report of BIG2 was filed twice: the
 amended one is the right one.
 """
+import itertools
 import json
 import shutil
 import unittest
@@ -332,6 +333,20 @@ class Dates(unittest.TestCase):
         family = {"A": 1, "B": 1, "C": 1, "D": 2, "E": 2, "F": 0, "G": 2}
         market = {"A": "usa", "B": "usa", "C": "mondo", "D": "europa", "E": "europa", "F": "usa", "G": ""}
         self.assertEqual(S.purity(family, market), (4, 5))                        # F has no family, G no market
+        # by chance: the five markets (usa, usa, mondo, europa, europa) dealt over a family of three and one of two.
+        # By hand, on the ten pairs of markets the family of two can get: the two usa or the two europa (1 way each:
+        # 2 funds agree there and 2 in the other family, 4); one usa and one europa (4 ways: 1 + 1 = 2); mondo with
+        # a usa or with a europa (4 ways: 1 + 2 = 3). Mean (4 + 4 + 4 x 2 + 4 x 3) / 10 = 2.8
+        funds = ["A", "B", "C", "D", "E"]
+        ways = set(itertools.permutations([market[f] for f in funds]))
+        self.assertEqual(len(ways), 30)
+        exact = sum(S.purity(family, dict(zip(funds, w)))[0] for w in ways) / len(ways)
+        self.assertAlmostEqual(exact, 2.8)
+        self.assertAlmostEqual(S.purity_by_chance(family, market, runs=20000), exact, delta=0.03)
+        self.assertEqual(S.purity_by_chance(family, market), S.purity_by_chance(family, market))          # the same seed, the same answer
+        self.assertEqual(S.purity_by_chance({"A": 1, "B": 1}, {"A": "usa", "B": "usa"}), 2.0)              # one market only: always all
+        self.assertIsNone(S.purity_by_chance({"F": 0}, {"F": "usa"}))
+        self.assertEqual(S.purity_by_chance({"A": 1, "B": 2}, {"A": "usa", "B": "mondo"}), 2.0)            # families of one fund agree by construction
 
     def test_value_of_the_market_at_a_date(self):
         table = {"date": "2026-11-30", "index": "x", "cap": 100.0, "source": ""}

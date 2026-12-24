@@ -499,7 +499,10 @@ def check_blocks(s: dict) -> list[dict]:
         note=f"Chi compra alla chiusura del minuto dell'annuncio, e chi compra un minuto più tardi. Il massimo arriva nel primo minuto nella metà dei casi "
              f"ed entro due minuti in {pct(b['peak_within_2'])}: salita mediana {pct(b['peak'], 1)} sul prezzo di prima dell'annuncio. Nell'ora prima "
              f"dell'annuncio il prezzo era già salito di almeno il {pct(pumps.RUNUP_MIN)} in {pct(b['runup_over'])} dei pump, contro "
-             f"{pct(b['moved_runup_over'])} dei momenti qualsiasi: una parte compra prima."))
+             f"{pct(b['moved_runup_over'])} dei momenti qualsiasi: una parte compra prima."
+             + (f" Se un pump si vede nei prezzi lo si sa cinque minuti dopo l'acquisto: su tutti i {fmt_num(b['all_30']['pumps'])} pump "
+                f"controllati, compresi quelli che non si vedono, il rendimento mediano dopo 30 minuti è {signed(b['all_30']['median'])} e "
+                f"{pct(b['all_30']['losing'])} è in perdita." if b.get("all_30") else "")))
     ch = sc["chosen"]
     cells = {(r["jump"], r["volume"]): r for r in sc["grid_before"]}
     later = {(r["jump"], r["volume"]): r for r in sc["grid_after"]}

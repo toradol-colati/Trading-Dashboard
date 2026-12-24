@@ -147,7 +147,8 @@ whenever a file of links is uploaded.
   ("Oil to reach 100 dollars, Goldman Sachs says"). One of them counts as a company of the news
   only if the title names it, and not only in a place where it is the author: followed by a
   verb of opinion on something else, or closing the title after a colon or a comma, with no
-  word about its own affairs (`xn/authors.py`).
+  word about its own affairs (`xn/authors.py`). The reading of a news item is in
+  `xn/subjects.py`, used by NA 1 too: the same title gives the same companies in both.
 * **Linked companies.** For each company of the news: its customers, suppliers and
   competitors, with who states each tie, in which report and with which sentence (one
   sentence, clipped, with the link to the report on the site of the SEC).
@@ -223,7 +224,11 @@ number of statements between two companies.
 * **Is competition mutual?** Among companies whose report was read: of the statements "A names
   B as a competitor", how many B returns. Compared with 100 random networks in which every
   company names and is named the same number of times (degree-preserving swaps of arcs: Maslov
-  and Sneppen, "Specificity and Stability in Topology of Protein Networks", Science 296, 2002).
+  and Sneppen, "Specificity and Stability in Topology of Protein Networks", Science 296, 2002),
+  and with 100 in which every company also names the same number of companies of each sector
+  (two arcs exchange their targets only when the targets are of the same sector): among the few
+  companies of one sector a statement is returned by chance more often, and the first
+  comparison alone would count that as mutual competition.
 * **Do two reports confirm each other?** A writes that B is its customer: does B, if its
   report was read, name A among its suppliers? Read from the supplier's side the pairs are the
   same, so a pair counts once; what differs is how many statements could be confirmed.
@@ -244,8 +249,9 @@ R is run again only when the links, the sectors or the scripts change.
 from the corpus as the weekly step keeps them; development and test half together): 266
 companies of the list have a report, with 406 links (67 customers, 74 suppliers, 265
 competitors) among 213 companies and 370 pairs; 184 companies are in one connected part.
-Competition is returned 26 times in 202 (13%), against 1% in the random networks (12 standard
-deviations). Two pairs confirm each other (one writes that the other is a customer, the other
+Competition is returned 26 times in 202 (13%), against 1% in the random networks with the
+same degrees (12 standard deviations) and 5% in those that also keep the sectors (5.5 standard
+deviations); 114 of the 202 statements are between companies of one sector. Two pairs confirm each other (one writes that the other is a customer, the other
 names it among its suppliers), out of 53 customers and 52 suppliers named that file a report:
 a pair is the same seen from the two sides, so it is counted once. The 20 groups and the
 sectors of 175 companies agree 0.61 on a scale from 0 to 1, against 0.34 in the random
@@ -295,7 +301,14 @@ Sentences in the tests are written for the tests, not copied from reports.
 * The linked share adds the weights of all linked companies held, whatever the kind of tie and
   however weak. A company with many competitors has a large linked share by construction.
 * The test on prices uses today's links on the two years before, takes a large move as a
-  stand-in for a news item, and cannot say who moved first on the same day.
+  stand-in for a news item, and cannot say who moved first on the same day. Its panel is made
+  of the companies of today's list that have prices for the whole period: a company that left
+  the market in the two years, or was bought, is not in it.
+* The readings by hand (links, names in the titles, author or subject) were made once, by the
+  AI assistant that wrote the rules, with the verdict of the rules in view; a doubt counted as
+  wrong. A second reading by another person was not made: `tools/na2_check.py sample` and
+  `tools/na2_authors.py` draw the same samples again, and `results/na2/check.json` keeps the
+  verdict given to every link.
 * The numbers describe a portfolio and a network; they are not a recommendation to buy or to
   sell.
 

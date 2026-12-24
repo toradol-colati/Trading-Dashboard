@@ -575,6 +575,11 @@ def build(rows: list[dict], groups: list[dict], grid) -> tuple[list[dict], dict]
                             "worst_quarter": float(np.percentile(v, 25)), "best_quarter": float(np.percentile(v, 75))})
         return out
 
+    def after_30_all() -> dict:
+        v = [e["m"]["after"].get("30") for e in checked]
+        v = [x for x in v if x is not None]
+        return {"pumps": len(v), "median": median(v), "losing": share([x < 0 for x in v])}
+
     crowd = []
     for label, lo, hi in (("un gruppo", 1, 1), ("due o tre", 2, 3), ("quattro o più", 4, 999)):
         v = [e for e in checked if lo <= len(e["groups"]) <= hi]
@@ -641,7 +646,9 @@ def build(rows: list[dict], groups: list[dict], grid) -> tuple[list[dict], dict]
                   "moved_runup": median(moved_runups), "moved_runup_over": share([x >= pumps.RUNUP_MIN for x in moved_runups]),
                   "peak": median([e["m"]["peak"] for e in shown]), "peak_minutes": median([e["m"]["peak_minutes"] for e in shown]),
                   "peak_within_2": share([e["m"]["peak_minutes"] <= 2 for e in shown if e["m"]["peak_minutes"] is not None]),
-                  "at_close": rets("after"), "one_minute_late": rets("late")},
+                  "at_close": rets("after"), "one_minute_late": rets("late"),
+                  # whether a pump shows is known five minutes after the purchase: the same number on every checked pump
+                  "all_30": after_30_all()},
         "crowd": {"table": crowd, "spearman": _spearman([len(e["groups"]) for e in checked], [e["m"]["jump"] for e in checked])},
         "scan": cal,
         "groups": sorted(info.values(), key=lambda g: (-g["pumps"], g["group"])),

@@ -36,6 +36,7 @@ which nobody has checked on an episode. One round only: no further sales caused 
 """
 from __future__ import annotations
 
+import random
 import csv
 from datetime import date, timedelta
 from pathlib import Path
@@ -116,6 +117,23 @@ def purity(family: dict[str, int], group: dict[str, str]) -> tuple[int, int]:
         total += len(members)
         agree += max(members.count(g) for g in set(members))
     return agree, total
+
+
+def purity_by_chance(family: dict[str, int], group: dict[str, str], runs: int = 2000, seed: int = 1) -> float | None:
+    """The count of purity when families and markets have nothing to do with each other: the markets are
+    dealt again at random among the funds counted (the families keep their sizes, each market its number of
+    funds); mean over the runs. A family of two funds already gives one fund of two by construction, so the
+    count alone says little. None when no fund is counted."""
+    counted = sorted(f for f, k in family.items() if k and group.get(f))
+    if not counted:
+        return None
+    markets = [group[f] for f in counted]
+    rnd = random.Random(seed)
+    total = 0
+    for _ in range(runs):
+        rnd.shuffle(markets)
+        total += purity(family, dict(zip(counted, markets)))[0]
+    return total / runs
 
 
 def cap_at(day: str, table: dict | None, closes) -> tuple[float | None, str]:

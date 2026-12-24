@@ -84,6 +84,8 @@ or more in 37% of the pumps, against 8% of the moved times. The top comes in the
 in half of the cases and within two minutes in 79%: +20.8% in the median. Who buys at the close
 of the announcement minute has, in the median, -2.9% after 5 minutes (72% lose), -7.1% after 30
 (87%), -8.3% after 60 (91%), -13.1% after a day (92%); one minute later, -6.0% after 30 (89%).
+Whether a pump shows is known five minutes after the purchase: on all the 476 checked pumps,
+those that do not show included, the median after 30 minutes is -5.5% and 85% lose.
 
 **The crowd.** One group: 246 pumps, 78% show, median jump 10%. Two or three: 169, 91%, 20%.
 Four or more: 61, all show, 43%. Rank correlation between groups and jump 0.41.

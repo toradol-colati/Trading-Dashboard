@@ -121,11 +121,14 @@ weight, data and limits).
 
 ## Limits
 
-Delisted symbols have no free prices: the study covers the survivors. Share prices carry no
-dividends. The labels are 86% bullish and the tokens of the sample fell against bitcoin for most
+Delisted symbols have no free prices: the study covers the survivors. The same holds for the
+tokens, which are the ones UGT follows today: a token that disappeared in the meantime is outside.
+Share prices carry no dividends. The labels are 86% bullish and the tokens of the sample fell against bitcoin for most
 of the period, so the average forecast is wrong more often than right. The authors of the
 register are not those of StockTwits and their horizons are longer: the weight is the starting
-point available, not a property of who will be registered. The collection ends in 2022.
+point available, not a property of who will be registered. The collection ends in 2022. The
+score of the register covers the forecasts registered: when only some of an author's forecasts are
+entered, it measures those and not the author.
 
 ## To reproduce
 

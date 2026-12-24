@@ -255,6 +255,36 @@ class Steps(DataCase):
         self.assertAlmostEqual(exposure["SAP"]["value"], 300)
         self.assertAlmostEqual(exposure["Apple"]["value"], 800 + 195)        # held directly and inside the fund of the file
 
+    def test_a_bank_that_only_signs_a_judgement_is_not_a_company_of_the_news(self):
+        """The same reading as NA 2 (xn.subjects): a bank named as the author of a view, or tagged by UGT from
+        the summary alone, is not touched; the same bank as the subject is."""
+        config.SEC_USER_AGENT = ""                                           # only the fund of the file is opened
+        held = "Bezeichnung;ISIN;Gewichtung\nGoldman Sachs Group Inc;US38141G1040;50,0 %\nDeutsche Bank AG;DE0005140008;30,0 %\nApple Inc;US0378331005;19,0 %\nCash;;1,0 %\n"
+        (config.INPUT / "files" / "f1.csv").write_bytes(held.encode("utf-8"))
+        t = now()
+        news = [("Oil to reach 100 dollars, Goldman Sachs says", ["GS"], 1),          # author: UGT tags it, the title says who speaks
+                ("Goldman Sachs to cut 3,000 jobs", ["GS"], 2),                       # subject
+                ("Deutsche Bank upgrades Apple to buy", ["AAPL"], 3),                 # author found by name, Apple is the subject
+                ("Tesla deliveries beat forecasts", ["TSLA", "GS"], 4),               # the bank is only in the summary
+                ("Deutsche Bank shares fall after profit warning", [], 5)]            # subject, found by name
+        write_jsonl(config.work("feed") / "news.jsonl", [
+            {"id": f"id{n}", "source": "REUTERS", "url": f"https://example.org/{n}", "title": title, "body": "",
+             "first_seen": iso(t - timedelta(hours=h)), "tickers": tags} for n, (title, tags, h) in enumerate(news)])
+        na1_funds.main()
+        na1_daily.main()
+        tab = self.tab("na1", "notizie")
+        assert_blocks(self, tab["blocks"])
+        rows = {r["title"]["label"]: r for r in self.table(tab, "Notizie delle ultime 24 ore")["rows"]}
+        self.assertEqual(set(rows), {"Goldman Sachs to cut 3,000 jobs", "Deutsche Bank upgrades Apple to buy", "Deutsche Bank shares fall after profit warning"})
+        self.assertAlmostEqual(rows["Goldman Sachs to cut 3,000 jobs"]["share"], round(100 * 250 / 18000, 2))
+        self.assertAlmostEqual(rows["Deutsche Bank shares fall after profit warning"]["share"], round(100 * 150 / 18000, 2))
+        self.assertAlmostEqual(rows["Deutsche Bank upgrades Apple to buy"]["share"], round(100 * (800 + 95) / 18000, 2))      # Apple alone
+        self.assertEqual(rows["Deutsche Bank upgrades Apple to buy"]["names"], ["Apple"])
+        named = {r["name"]: r for r in self.table(tab, "Società del portafoglio più nominate")["rows"]}
+        self.assertEqual({n: r["week"] for n, r in named.items()}, {"Goldman Sachs": 1, "Deutsche Bank": 1, "Apple": 1})
+        text = " ".join(p for b in self.blocks(tab, "text") for p in b["paragraphs"])
+        self.assertIn("ha tolto una società del portafoglio da 3 notizie", text)
+
 
 if __name__ == "__main__":
     import unittest

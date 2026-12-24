@@ -20,7 +20,7 @@ would the map have told, before two crises of the past, who was going to be hit?
 * **DefiLlama, stablecoins** (`stablecoins.llama.fi/stablecoins`, `/stablecoinprices`): symbol,
   peg, mechanism, dollars in circulation and price of 491 coins, and their daily prices. Read by
   the daily step `na3_daily`.
-* **Links written by hand** (`xn/data/na3_links.csv`, 72 rows): what the source does not say.
+* **Links written by hand** (`xn/data/na3_links.csv`, 74 rows): what the source does not say.
   Each row has a kind, the dates between which it holds, a note and the document it comes from.
 * **Positions of UGT** (API `/api/exam/feed/portfolio`, and the positions entered by hand in
   the section): only to show which of them are tokens of the map.
@@ -285,9 +285,20 @@ no loss (the page marks it). Caps on creation at par are not modelled: a token t
 created at par follows the other one in full. A protocol with several products is one balance
 sheet: a loss on one of them also reaches the tokens backed by the others (the case of Lido in
 May 2022, above). Market prices can fall more, or less, than the value of the collateral says:
-in March 2023 the plain guess "all fall like USDC" had a smaller error than the map. Dates and
-terms of several hand-written links were not checked again against the documents after the
-first writing: each row carries its source.
+in March 2023 the plain guess "all fall like USDC" had a smaller error than the map.
+
+The dated rows of the hand-written links were read again against documents on 24 December 2026.
+Corrected: the module of USDD (open from 3 August 2022 with USDT, USDC added in the same month,
+TUSD on 6 September 2022; the table said 12 October and had no row for TUSD, nor for the module
+with USDC that USDD has had on Ethereum since September 2025) and the modules of Maker with USDP
+(voted on 16-19 August 2021, in use from September) and GUSD (executed on 29 November 2021). No
+correction crosses the day of one of the two maps of the past: the check above gives the same
+numbers, and the map of March 2023 has one link more (USDD from TUSD), which moves nothing.
+Confirmed to the month only: the module of Maker with USDC (December 2020), those of GHO (voted
+at the end of January 2024; in May 2024 each took at most 500,000 dollars, a cap the model
+ignores) and the closing of the modules with USDP and GUSD (between November 2023 and January
+2024). Not read again: the dates of FRAX, FEI, renBTC, USDS and BOLD, and the rows without dates,
+which say how a token is made. Each row carries its source.
 
 ## To reproduce
 

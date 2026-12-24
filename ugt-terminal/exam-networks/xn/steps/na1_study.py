@@ -260,7 +260,7 @@ def main() -> None:
                    "outflow": S.OUTFLOW, "m": S.MULTIPLIER, "m_severe": S.MULTIPLIER_SEVERE, "base": S.BASE, "sticks": list(S.STICKS)},
         "r": res, "issuers": {k: v for k, v in name.items() if k in used}, "funds": funds,
         "level": {"caps": caps, "why": no_level, "table": S.market()},
-        "flows": flow_stats(rows), "purity": {"agree": agree, "counted": counted},
+        "flows": flow_stats(rows), "purity": {"agree": agree, "counted": counted, "chance": S.purity_by_chance(family, group)},
         "portfolio": portfolio, "diagnostics": {"homonyms": len(registry.homonyms), "many": many[:5]},
     }
     write_json(work / "study.json", study, digits=10)

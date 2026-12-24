@@ -73,6 +73,7 @@ class Copies(DataCase):
         self.assertEqual((up["old"], up["new"]), (2, 1))
         lead = {r["source"]: r for r in self.table(tab, "Stessa storia su più fonti")["rows"]}
         self.assertEqual(lead["CoinDesk"]["first"], 1)
+        self.assertEqual({r["chance"] for r in lead.values()}, {0.3})         # one story, three sources: one in three each
         self.assertEqual(lead["The Block"]["behind"], 2)
         self.assertEqual(self.result("na4_copies")["data_through"], self.day)
 

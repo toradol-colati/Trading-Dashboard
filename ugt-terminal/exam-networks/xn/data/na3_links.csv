@@ -33,8 +33,8 @@ SDAI,par,DAI,,,DAI nel tasso di risparmio di Maker,https://docs.spark.fi
 USDS,par,DAI,2024-09-18,,DAI e USDS si convertono alla pari nei due sensi,https://developers.sky.money
 DAI,par,USDS,2024-09-18,,DAI e USDS si convertono alla pari nei due sensi,https://developers.sky.money
 DAI,par,USDC,2020-12-18,,modulo di stabilità (PSM): DAI si crea consegnando USDC alla pari,https://mips.makerdao.com/mips/details/MIP29
-DAI,par,USDP,2021-08-01,2023-12-31,"modulo di stabilità (PSM) con USDP, poi chiuso",https://mips.makerdao.com/mips/details/MIP29
-DAI,par,GUSD,2021-11-01,2023-12-31,"modulo di stabilità (PSM) con GUSD, poi chiuso",https://mips.makerdao.com/mips/details/MIP29
+DAI,par,USDP,2021-09-01,2023-12-31,"modulo di stabilità (PSM) con USDP: votato dal 16 al 19 agosto 2021, in uso da settembre; poi chiuso",https://vote.makerdao.com/polling/QmdBrVKD
+DAI,par,GUSD,2021-11-29,2023-12-31,"modulo di stabilità (PSM) con GUSD: approvato il 26 novembre 2021, eseguito il 29; poi chiuso",https://hackmd.io/@GovComms/r1NsZOMtt
 SYRUPUSDC,par,USDC,,,USDC depositato in Maple; dietro ci sono prestiti che la mappa non vede,https://docs.maple.finance
 SYRUPUSDT,par,USDT,,,USDT depositato in Maple; dietro ci sono prestiti che la mappa non vede,https://docs.maple.finance
 SPUSDC,par,USDC,,,USDC depositato in Spark,https://docs.spark.fi
@@ -46,8 +46,10 @@ GHO,par,USDC,2024-02-01,,"modulo di stabilità di GHO (GSM): GHO si crea consegn
 GHO,par,USDT,2024-02-01,,"modulo di stabilità di GHO (GSM): GHO si crea consegnando USDT, entro un tetto",https://docs.gho.xyz
 FRAX,par,USDC,2020-12-21,2023-12-31,FRAX si creava consegnando USDC (più una piccola parte in FXS),https://docs.frax.finance
 FEI,par,DAI,2021-10-01,,FEI si creava e si rimborsava alla pari con DAI,
-USDD,par,USDT,2022-10-12,,modulo di stabilità di USDD (PSM) con USDT,https://docs.usdd.io
-USDD,par,USDC,2022-10-12,2025-01-25,modulo di stabilità della prima USDD (PSM) con USDC,https://docs.usdd.io
+USDD,par,USDT,2022-08-03,,"modulo di stabilità di USDD (PSM) con USDT, aperto il 3 agosto 2022",https://tronspark.com/trondao-psm/
+USDD,par,USDC,2022-08-31,2025-01-25,"modulo di stabilità della prima USDD (PSM) con USDC, aggiunto nell'agosto 2022",https://tronspark.com/tusd-psm/
+USDD,par,TUSD,2022-09-06,2025-01-25,"modulo di stabilità della prima USDD (PSM) con TUSD, aggiunto il 6 settembre 2022",https://tronspark.com/tusd-psm/
+USDD,par,USDC,2025-09-08,,"modulo di stabilità di USDD su Ethereum (PSM) con USDC, dal settembre 2025",https://www.theblock.co/news/markets/2025-09-08-usdd-the-justin-sun-backed-stablecoin-launches-natively-on-ethereum-369855
 AUST,par,UST,,,UST depositato in Anchor,https://docs.anchorprotocol.com
 BLUNA,par,LUNA,,,LUNA vincolata usata come garanzia in Anchor,https://docs.anchorprotocol.com
 STLUNA,par,LUNA,,,LUNA in staking con Lido su Terra,

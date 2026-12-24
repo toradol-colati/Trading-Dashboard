@@ -618,14 +618,16 @@ def tab_regola(h: dict | None) -> list[dict]:
         f"etichetta e un solo simbolo, {fmt_num(c['forecasts'])} previsioni di {fmt_num(c['authors'])} autori. Lo studio usa i "
         f"{fmt_num(c['symbols_universe'])} simboli più citati; hanno un prezzo {fmt_num(c['symbols_with_prices'])} simboli, che coprono il "
         f"{fmt_pct(cov)} delle previsioni.",
-        ("Per ora hanno un prezzo solo i token: i numeri di questa scheda valgono per loro. Le azioni e i fondi, che sono la gran parte della "
-         "collezione, entrano quando i loro prezzi sono scaricati. " if "azioni e fondi" not in covered else
+        ("Per ora hanno un prezzo solo i token, e sono quelli che UGT segue oggi: i token scomparsi nel frattempo restano fuori, quindi i "
+         "numeri di questa scheda valgono per i sopravvissuti. Le azioni e i fondi, che sono la gran parte della collezione, entrano "
+         "quando i loro prezzi sono scaricati. " if "azioni e fondi" not in covered else
          "I titoli usciti dal listino non hanno più prezzi nelle fonti gratuite e restano fuori: tra questi ci sono molti dei titoli più "
          "speculativi, quindi il risultato vale per i titoli sopravvissuti. I prezzi delle azioni non includono i dividendi. ")
         + "La collezione è chiusa: serve a fissare la regola, non dà segnali di oggi. Il registro di UGT applica la stessa regola alle "
           "previsioni inserite a mano.",
         "Gli autori del registro non sono quelli di StockTwits e i loro orizzonti sono più lunghi: il peso misurato qui è il punto di partenza "
-        "disponibile, non una proprietà di chi verrà registrato.",
+        "disponibile, non una proprietà di chi verrà registrato. Il punteggio del registro vale per le previsioni registrate: se di un "
+        "autore se ne registrano solo alcune, misura quelle e non l'autore.",
     ]))
     return out
 

@@ -14,8 +14,9 @@ the study asks whether that clock should start earlier for some kinds of news.
   author is read.
 * **Titles.** Article lists of GDELT (`gdeltv3/gal`), 1,005 days read through `xn/gdelt.py`.
   Only the financial press: 156 candidate sites classified by hand in
-  `xn/data/smwa2_outlets.csv`; classes finance and crypto are kept (110 sites), press releases,
-  chains that republish agency copy and stories written by a program are left out.
+  `xn/data/smwa2_outlets.csv` (by the AI assistant that built the project, once, with no second
+  reader); classes finance and crypto are kept (110 sites), press releases, chains that
+  republish agency copy and stories written by a program are left out.
 * **Assets.** Titles are tagged with the recogniser of UGT itself (`worker-nlp`), plus oil, silver
   and natural gas read from the words of the commodities section: 123 assets (6 macro, 11
   crypto, 4 commodities, 102 companies). Messages: the StockTwits symbols listed in `xn/smwa2.py`.
@@ -118,7 +119,8 @@ in the first run three topics were named after an outlet). No pretrained languag
 downloaded where this runs: the embedding is TF-IDF reduced to 100 dimensions, a configuration
 the library documents; UMAP, HDBSCAN (smallest topic 40 titles) and c-TF-IDF as in the library,
 seed 1. 124 topics, 14% of the titles outside every topic. An episode takes the topic of most
-of its titles when at least half have one. 25 topics have 30 episodes off the calendar; 8 pass,
+of its titles when at least half have one. 25 topics have 30 episodes off the calendar; 8 pass
+(a topic with no lead at all passes once in 17, so one or two of 25 are expected by chance),
 among them "musk, twitter, sells" (54% against 19%), "crypto, crash, sec" (51% against 26%),
 "000, got, employees" (50% against 26%), "opec, output, meeting" (50% against 32%). The topic
 of quarterly results has 19 of its 42 episodes on the calendar and too few off it to be judged.

@@ -1,5 +1,11 @@
 # Tables of this folder and where they come from
 
+The tables called "written by hand" here and in `docs/` (`na1_universe.csv`, `na1_twins.csv`,
+`na2_universe.csv`, `sic_groups.csv`, `na3_links.csv`, `smwa2_outlets.csv`) were written by the AI
+assistant that built these projects. No second person compared them row by row with a source: the
+first run on the server says which tickers the SEC does not know, the dated rows of `na3_links.csv`
+carry the document they come from, and the rest is to be read before it is relied on.
+
 `na3_links.csv` is written by hand (docs/na3.md). The two tables of SMWA 3 are derived from
 published archives by `tools/smwa3_build.py` (docs/smwa3.md); no text of any message and no name
 of any person is in them. `smwa2_outlets.csv` is a classification written by hand (docs/smwa2.md).

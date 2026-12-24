@@ -383,7 +383,10 @@ def topics_blocks(t: dict, s: dict | None) -> list[dict]:
         B.col("lead", "Anticipo mediano (ore)", "int", hide_mobile=True), B.col("test", "Prova")], rows, sort="episodes", page=20, search=True,
         note="Aprendo una riga si leggono tutte le parole del tema. Le parole sono quelle dei titoli, in inglese."))
     if judged:
-        lines = [f"Su {fmt_num(len(judged))} temi giudicabili, {fmt_num(len(passing))} superano la prova."]
+        copies = int(((s or {}).get("design") or {}).get("shifts") or 16)
+        lines = [f"Su {fmt_num(len(judged))} temi giudicabili, {fmt_num(len(passing))} superano la prova. Un tema senza alcun anticipo la supera "
+                 f"una volta su {copies + 1} (il valore osservato è il più alto tra {copies + 1}): su {fmt_num(len(judged))} temi se ne attendono per "
+                 f"caso {fmt_num(len(judged) / (copies + 1), 1)}."]
         if passing:
             lines[0] += (" Quelli con la distanza maggiore dalle copie spostate: "
                          + "; ".join(f"«{topic_label(x, 3)}» ({il_pct(x['social'])} {il_pct(x['moved'], prep='contro')})" for x in passing[:6]) + ".")

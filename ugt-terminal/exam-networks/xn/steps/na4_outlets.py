@@ -26,6 +26,9 @@ from ..copies import group_by_keys, h64, keys_of, wire_of
 from ..util import StepError, UTC, finish, iso, fmt_num, fmt_pct, log, now, read_json, run_step, write_json
 
 STEP = "na4_outlets"
+# who read: said where the hand check is reported
+READER = ("La lettura è stata fatta una volta sola, dall'assistente AI che ha scritto la regola: una seconda lettura fatta da un'altra persona manca, "
+          "e lo stesso campione si può estrarre di nuovo per farla.")
 LANGS = ("en", "it")
 LOOKAHEAD_HOURS = 12
 FIRST_RUN_DAYS = 7
@@ -556,7 +559,7 @@ def tab_verifica(r: dict, hand: dict | None) -> list[dict]:
              B.col("same", "Stesso testo", "int"), B.col("share", "Quota", "pct", digits=0)],
             [{"label": c["label"], "groups": c["groups"], "checked": c["checked"], "same": c["same"],
               "share": 100 * c["same"] / c["checked"] if c["checked"] else None} for c in hand["precision"]["classes"]],
-            sortable=False, note=hand.get("note") or None))
+            sortable=False, note=" ".join(x for x in (hand.get("note"), READER) if x)))
     if hand and hand.get("cases"):
         out.append(B.table(
             "Controllo a mano: i casi che contano",

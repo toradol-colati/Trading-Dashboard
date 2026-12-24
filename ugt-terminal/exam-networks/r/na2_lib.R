@@ -31,30 +31,82 @@ na2_named <- function(L, top = 10L) {
   N[, head(.SD, top), by = kind]
 }
 
+# Scambi di archi che conservano, oltre ai gradi, la classe di chi è nominato: due archi a->b e c->d si scambiano i
+# bersagli solo se b e d sono della stessa classe. Ogni società nomina così lo stesso numero di società di ciascuna
+# classe ed è nominata lo stesso numero di volte. Uno scambio che darebbe un arco su sé stessi o un doppione è
+# scartato. e: matrice m x 2 di indici interi; cls: per ogni arco, la classe del suo bersaglio.
+na2_swap_within <- function(e, cls, niter) {
+  m <- nrow(e)
+  s <- e[, 1]
+  t <- e[, 2]
+  if (m < 2L || niter < 1L) return(cbind(s, t))
+  n <- max(e)
+  A <- matrix(FALSE, n, n)
+  A[e] <- TRUE
+  by <- unname(split(seq_len(m), cls))
+  of <- integer(m)
+  for (k in seq_along(by)) of[by[[k]]] <- k
+  first <- sample.int(m, niter, replace = TRUE)
+  u <- runif(niter)
+  for (x in seq_len(niter)) {
+    i <- first[x]
+    g <- by[[of[i]]]
+    if (length(g) < 2L) next
+    j <- g[ceiling(u[x] * length(g))]
+    si <- s[i]; sj <- s[j]; ti <- t[i]; tj <- t[j]
+    if (si == sj || ti == tj || si == tj || sj == ti || A[si, tj] || A[sj, ti]) next
+    A[si, ti] <- FALSE
+    A[sj, tj] <- FALSE
+    A[si, tj] <- TRUE
+    A[sj, ti] <- TRUE
+    t[i] <- tj
+    t[j] <- ti
+  }
+  cbind(s, t)
+}
+
 # Reciprocità di un tipo di legame tra le società di cui si è letto il bilancio: delle dichiarazioni "A nomina B", quante
-# sono ricambiate da B. Solo tra società che scrivono tutte e due, perché le altre non possono ricambiare. Il confronto
-# è con reti casuali in cui ogni società nomina lo stesso numero di società ed è nominata dallo stesso numero di società
-# (scambi di archi che conservano i gradi): dice se la reciprocità osservata è più di quella che danno i gradi da soli.
-na2_reciprocity <- function(L, filers, kind = "competitor", runs = 200L, seed = 1L) {
+# sono ricambiate da B. Solo tra società che scrivono tutte e due, perché le altre non possono ricambiare. Due confronti:
+#  * reti casuali in cui ogni società nomina lo stesso numero di società ed è nominata dallo stesso numero di società
+#    (scambi di archi che conservano i gradi): la reciprocità osservata è più di quella che danno i gradi da soli?
+#  * con sector (settore di ogni società), reti casuali in cui in più ogni società nomina lo stesso numero di società
+#    di ciascun settore: è più di quella che dà il nominare società dello stesso mestiere? Una società senza settore fa
+#    classe a sé: i suoi archi restano dove sono.
+na2_reciprocity <- function(L, filers, kind = "competitor", runs = 200L, seed = 1L, sector = NULL) {
   k <- kind
   E <- unique(L[kind == k & source %in% filers & target %in% filers, .(source, target)])
   m <- nrow(E)
-  out <- list(kind = kind, links = m, mutual = 0L, share = NA_real_, null_mean = NA_real_, null_sd = NA_real_, z = NA_real_, runs = 0L)
+  out <- list(kind = kind, links = m, mutual = 0L, share = NA_real_, null_mean = NA_real_, null_sd = NA_real_, z = NA_real_, runs = 0L,
+              same_sector = NA_integer_, sector_mean = NA_real_, sector_sd = NA_real_, sector_z = NA_real_, sector_runs = 0L)
+  if (!is.null(sector)) {
+    a <- sector[E$source]
+    b <- sector[E$target]
+    out$same_sector <- sum(!is.na(a) & !is.na(b) & nzchar(a) & a == b)
+  }
   if (m < 2L) return(out)
   g <- graph_from_data_frame(E, directed = TRUE)
-  mutual <- function(h) {
-    e <- as_edgelist(h, names = FALSE)
-    sum(paste(e[, 2], e[, 1]) %in% paste(e[, 1], e[, 2]))
-  }
-  out$mutual <- mutual(g)
+  mutual <- function(e) sum(paste(e[, 2], e[, 1]) %in% paste(e[, 1], e[, 2]))
+  e0 <- as_edgelist(g, names = FALSE)
+  out$mutual <- mutual(e0)
   out$share <- out$mutual / m
   if (m < 10L || runs < 2L) return(out)
   set.seed(seed)
-  null <- vapply(seq_len(runs), function(i) mutual(rewire(g, with = keeping_degseq(loops = FALSE, niter = 20L * m))) / m, numeric(1))
+  null <- vapply(seq_len(runs), function(i) mutual(as_edgelist(rewire(g, with = keeping_degseq(loops = FALSE, niter = 20L * m)), names = FALSE)) / m, numeric(1))
   out$runs <- as.integer(runs)
   out$null_mean <- mean(null)
   out$null_sd <- sd(null)
   out$z <- if (out$null_sd > 0) (out$share - out$null_mean) / out$null_sd else NA_real_
+  if (is.null(sector)) return(out)
+  who <- V(g)$name
+  sec <- sector[who]
+  sec[is.na(sec) | !nzchar(sec)] <- paste0("?", who[is.na(sec) | !nzchar(sec)])
+  cls <- unname(sec[e0[, 2]])
+  set.seed(seed + 1L)
+  kept <- vapply(seq_len(runs), function(i) mutual(na2_swap_within(e0, cls, 20L * m)) / m, numeric(1))
+  out$sector_runs <- as.integer(runs)
+  out$sector_mean <- mean(kept)
+  out$sector_sd <- sd(kept)
+  out$sector_z <- if (out$sector_sd > 0) (out$share - out$sector_mean) / out$sector_sd else NA_real_
   out
 }
 
