@@ -198,9 +198,12 @@ class Twins(unittest.TestCase):
 class Companies(unittest.TestCase):
     def test_table_follows_ugt(self):
         """Every company recognised by UGT has its names in the table, and the table has no other."""
-        from tools import na1_companies
+        try:
+            from tools import na1_companies
+        except ModuleNotFoundError:                    # the image of the service carries no tools
+            self.skipTest("strumenti non presenti (immagine del servizio)")
         if not na1_companies.WORKER.exists():
-            self.skipTest("sorgente del riconoscitore della UGT non presente (immagine del servizio)")
+            self.skipTest("sorgente del riconoscitore della UGT non presente")
         self.assertEqual(dict(na1_companies.rows()), {k: ";".join(v) for k, v in funds.ugt_companies().items()},
                          "tabella non aggiornata: python3 tools/na1_companies.py")
 
