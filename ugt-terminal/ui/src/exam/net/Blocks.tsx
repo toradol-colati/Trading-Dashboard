@@ -1,60 +1,69 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { clsx } from 'clsx';
-import { ChevronDown, ChevronRight, ChevronUp, Search } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { BarChart3, Check, ChevronDown, ChevronRight, ChevronUp, Clock, FileText, LineChart as LineIcon, Search, Share2, Table2, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Button, cx } from '../../components/ui';
+import { useIsMobile } from '../../hooks/useIsMobile';
+import { MINUS, ND, num as itNum } from '../../lib/format';
 import { day, when } from '../data';
-import { Panel, Notice, Kpi, Legend, chartTooltip, axis } from '../ui';
+import { C, Kpi, Legend, Notice, Panel, Quiet, T, axis, chartTooltip, TableBox } from '../ui';
 import type {
   Block, BarsBlock, Column, NetNode, NetworkBlock, Row, SeriesBlock, TableBlock, Tone,
 } from './types';
 
-// Disegno dei blocchi di una scheda (numeri, tabelle, testi, barre, serie, reti) nello stile delle
-// card di UGT. I dati arrivano già calcolati dal servizio: qui non si calcola nulla, si ordina e
-// si filtra soltanto ciò che è nel file.
+// Disegno dei blocchi di una scheda (numeri, tabelle, testi, barre, serie, reti). I dati arrivano
+// già calcolati dal servizio: qui non si calcola nulla, si ordina e si filtra soltanto ciò che è
+// nel file.
 
-const SP = '\u202f';
+const NBSP = '\u00a0';
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
-// I numeri si scrivono come nelle frasi calcolate dal servizio: punto decimale, segno meno
-// tipografico, nessun segno davanti a uno zero.
-const MINUS = '\u2212';
+// I numeri si scrivono come nel resto di UGT e come nelle frasi calcolate dal servizio: virgola dei
+// decimali, punto delle migliaia, segno meno tipografico, nessun segno davanti a uno zero.
 export const fixed = (x: number, d = 0) => {
-  const t = Math.abs(x).toFixed(d);
-  return `${x < 0 && Number(t) !== 0 ? MINUS : ''}${t}`;
+  const t = itNum(Math.abs(x), d);
+  return `${x < 0 && Number(Math.abs(x).toFixed(d)) !== 0 ? MINUS : ''}${t}`;
 };
-export const grouped = (x: number, d = 0) => {
-  const t = fixed(x, d);
-  const [i, f] = t.replace(MINUS, '').split('.');
-  return `${t.startsWith(MINUS) ? MINUS : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, SP)}${f ? `.${f}` : ''}`;
-};
+export const grouped = fixed;
 export const compact = (x: number) => {
   const a = Math.abs(x);
   if (a >= 1e9) return `${fixed(x / 1e9, 2)} mld`;
   if (a >= 1e6) return `${fixed(x / 1e6, 1)} mln`;
   if (a >= 1e4) return `${fixed(x / 1e3, 0)} mila`;
-  return grouped(x, a < 10 ? 2 : 0);
+  return fixed(x, a < 10 ? 2 : 0);
 };
 
-const TONE_TEXT: Record<Tone, string> = {
-  good: 'text-neoGreen', warn: 'text-[#ffb800]', bad: 'text-[#ff3e3e]', info: 'text-cyberBlue', muted: 'text-[#8a8a8a]',
+// Il tono di una riga, di un valore o di un'etichetta lo decide il servizio. Qui diventa un colore
+// solo dove il colore ha un significato in UGT: ambra per un avviso, rosso per un errore. Il resto
+// si distingue per il peso del testo.
+const TONE_TEXT: Record<Tone, string> = { good: 'text-t1', info: 'text-t1', muted: 'text-t3', warn: 'text-warn', bad: 'text-loss' };
+const TONE_BADGE: Record<Tone, string> = {
+  good: 'border-line2 text-t1', info: 'border-line text-t2', muted: 'border-line text-t3', warn: 'border-warn text-warn', bad: 'border-line2 text-t1',
 };
-const TONE_BORDER: Record<Tone, string> = {
-  good: 'text-neoGreen border-neoGreen/40', warn: 'text-[#ffb800] border-[#ffb800]/50', bad: 'text-[#ff3e3e] border-[#ff3e3e]/50',
-  info: 'text-cyberBlue border-cyberBlue/40', muted: 'text-[#888] border-white/10',
-};
-const TONE_HEX: Record<Tone, string> = { good: '#00ff41', warn: '#ffb800', bad: '#ff3e3e', info: '#00d4ff', muted: '#8a8a8a' };
-export const GROUP_COLORS = ['#00d4ff', '#00ff41', '#ffb800', '#ff7ad9', '#9b6bff', '#ff3e3e', '#7fd1b9', '#c9b458', '#8ab4f8', '#ff9f43'];
-const groupColor = (g: number | undefined) => (finite(g) && g >= 0 ? GROUP_COLORS[g % GROUP_COLORS.length] : '#666');
+const TONE_KPI: Record<Tone, 'warn' | 'loss' | 'muted' | undefined> = { good: undefined, info: undefined, muted: 'muted', warn: 'warn', bad: 'loss' };
+const TONE_FILL: Record<Tone, string> = { good: 'var(--series-4)', info: 'var(--series-1)', muted: 'var(--series-muted)', warn: 'var(--warn)', bad: 'var(--loss)' };
+
+// Colori di gruppi e serie, nell'ordine in cui vengono assegnati (design/tokens.css)
+export const GROUP_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-6)', 'var(--series-7)', 'var(--series-8)'];
+const groupColor = (g: number | undefined) => (finite(g) && g >= 0 ? GROUP_COLORS[g % GROUP_COLORS.length] : 'var(--series-muted)');
 
 const safeHref = (href: unknown) => (typeof href === 'string' && /^https?:\/\//i.test(href) ? href : null);
 const ExtLink = ({ href, children }: { href: unknown; children: ReactNode }) => {
   const h = safeHref(href);
   if (!h) return <>{children}</>;
-  return <a href={h} target="_blank" rel="noopener noreferrer" className="text-cyberBlue hover:text-white underline decoration-white/20 underline-offset-2">{children}</a>;
+  return <a href={h} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-t1">{children}</a>;
 };
 
-const Badge = ({ label, tone }: { label: ReactNode; tone?: Tone | null }) => (
-  <span className={clsx('inline-block text-[9px] font-bold px-1.5 py-0.5 border leading-none whitespace-nowrap', TONE_BORDER[tone || 'muted'])}>{label}</span>
-);
+// L'esito di una previsione ha la sua icona, così non lo dice solo la parola
+const BADGE_ICON: Record<string, LucideIcon> = { giusta: Check, sbagliata: X, aperta: Clock };
+
+const Badge = ({ label, tone }: { label: string; tone?: Tone | null }) => {
+  const Icon = tone === 'warn' ? TriangleAlert : BADGE_ICON[label];
+  return (
+    <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 py-px text-12 font-medium', TONE_BADGE[tone || 'muted'])}>
+      {Icon ? <Icon size={12} aria-hidden /> : null}
+      {label}
+    </span>
+  );
+};
 
 // --------------------------------------------------------------------------------------------
 // tabella
@@ -73,16 +82,16 @@ const sortValue = (v: unknown): number | string | null => {
 const NUMERIC = new Set(['int', 'num', 'pct', 'eur', 'usd', 'bar']);
 
 const Cell = ({ c, v, max }: { c: Column; v: unknown; max: number }) => {
-  if (v === null || v === undefined || v === '') return <span className="text-[#444]">—</span>;
+  if (v === null || v === undefined || v === '') return <span className="text-t3">{ND}</span>;
   switch (c.kind) {
     case 'int': return <>{finite(v) ? grouped(v, 0) : plain(v)}</>;
     case 'num': return <>{finite(v) ? fixed(v, c.digits ?? 2) : plain(v)}</>;
     case 'pct': return <>{finite(v) ? `${fixed(v, c.digits ?? 1)}%` : plain(v)}</>;
-    case 'eur': return <>{finite(v) ? `${grouped(v, c.digits ?? 0)}${SP}€` : plain(v)}</>;
-    case 'usd': return <>{finite(v) ? `${compact(v)}${SP}$` : plain(v)}</>;
+    case 'eur': return <>{finite(v) ? `${grouped(v, c.digits ?? 0)}${NBSP}€` : plain(v)}</>;
+    case 'usd': return <>{finite(v) ? `${compact(v)}${NBSP}$` : plain(v)}</>;
     case 'date': return <>{day(plain(v))}</>;
     case 'when': return <>{when(plain(v))}</>;
-    case 'mono': return <span className="tabular-nums">{plain(v)}</span>;
+    case 'mono': return <span className="num">{plain(v)}</span>;
     case 'link': {
       const o = v as { href?: unknown; label?: unknown };
       return <ExtLink href={o.href}>{plain(o.label ?? o.href)}</ExtLink>;
@@ -106,9 +115,9 @@ const Cell = ({ c, v, max }: { c: Column; v: unknown; max: number }) => {
       if (!finite(v)) return <>{plain(v)}</>;
       const share = max > 0 ? Math.max(0, Math.min(1, Math.abs(v) / max)) : 0;
       return (
-        <span className="flex items-center gap-2 min-w-[7rem]">
-          <span className="w-14 text-right font-bold text-cyberBlue tabular-nums shrink-0">{fixed(v, c.digits ?? 1)}%</span>
-          <span className="flex-1 h-1.5 bg-white/5"><span className="block h-full bg-cyberBlue/60" style={{ width: `${share * 100}%` }} /></span>
+        <span className="flex min-w-[7rem] items-center gap-2">
+          <span className="num w-16 shrink-0 text-right font-medium text-t1">{fixed(v, c.digits ?? 1)}%</span>
+          <span className="h-2 flex-1 rounded-sm bg-s3"><span className="block h-full rounded-sm" style={{ width: `${share * 100}%`, background: 'var(--series-1)' }} /></span>
         </span>
       );
     }
@@ -156,49 +165,137 @@ const TableView = ({ b }: { b: TableBlock }) => {
   const visible = shown > 0 ? rows.slice(0, shown) : rows;
   const hasDetail = all.some((r) => Array.isArray(r._detail) && r._detail.length > 0);
   const f = b.filter;
+
+  // Sul telefono una tabella che non entra nello schermo nemmeno a carattere piccolo diventa un
+  // elenco: ogni riga è un riquadro con la prima colonna come titolo e le altre come coppie
+  // nome e valore. La scelta si rifà se cambia la larghezza (telefono girato).
+  const phone = useIsMobile();
+  const [tooWide, setTooWide] = useState(false);
+  useEffect(() => {
+    let width = window.innerWidth;
+    const again = () => { if (window.innerWidth !== width) { width = window.innerWidth; setTooWide(false); } };
+    window.addEventListener('resize', again);
+    return () => window.removeEventListener('resize', again);
+  }, []);
+  const asList = phone && tooWide;
+  const canSort = b.sortable !== false;
+  const numeric = (key: string | null) => NUMERIC.has(columns.find((c) => c.key === key)?.kind ?? '');
+  const rightOf = (c: Column) => (c.align ?? (NUMERIC.has(c.kind) && c.kind !== 'bar' ? 'right' : 'left')) === 'right';
+  const side = columns.length > 2 ? [...columns].reverse().find((c, j) => c.kind === 'badge' && !c.hide_mobile && j < columns.length - 1) : undefined;
+  const mainCols = columns.filter((c, j) => j > 0 && c !== side && !c.hide_mobile);
+  const moreCols = columns.filter((c, j) => j > 0 && c !== side && c.hide_mobile);
   const tools = (b.search || f) ? (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
+    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
       {b.search && (
-        <label className="flex items-center gap-2 border border-white/10 bg-black/40 px-2 py-1 min-w-0 w-64 max-md:w-full focus-within:border-neoGreen/50">
-          <Search size={12} className="text-[#606060] shrink-0" />
-          <input value={query} onChange={(e) => { setQuery(e.target.value); setOpen(null); }} placeholder="Cerca"
-            className="bg-transparent outline-none text-[11px] text-white placeholder:text-[#555] w-full min-w-0" />
+        <label className="flex h-8 w-64 min-w-0 items-center gap-2 rounded border border-line bg-bg px-2 focus-within:border-accent max-md:w-full">
+          <Search size={14} className="shrink-0 text-t3" aria-hidden />
+          <input value={query} onChange={(e) => { setQuery(e.target.value); setOpen(null); }} placeholder="Cerca" aria-label={`Cerca in ${b.title}`}
+            className="focus-inset w-full min-w-0 bg-transparent text-14 text-t1 placeholder:text-t3" />
         </label>
       )}
       {f && (
-        <label className="flex items-center gap-2 text-[10px] text-[#8a8a8a] uppercase tracking-widest">
+        <label className="flex items-center gap-2 text-12 text-t2">
           {f.label}
           <input type="range" min={f.min} max={f.max} step={f.step} value={min} onChange={(e) => { setMin(Number(e.target.value)); setOpen(null); }}
-            className="accent-[#00ff41] w-32" />
-          <span className="text-white tabular-nums normal-case">{min}{f.unit ?? ''}</span>
+            className="w-32 accent-accent" />
+          <span className="num text-t1">{fixed(min, Number.isInteger(f.step) ? 0 : 1)}{f.unit ?? ''}</span>
         </label>
       )}
-      <span className="text-[10px] text-[#606060]">{rows.length === all.length ? `${all.length} righe` : `${rows.length} righe su ${all.length}`}</span>
+      <span className="text-12 text-t3">{rows.length === all.length ? `${grouped(all.length)} righe` : `${grouped(rows.length)} righe su ${grouped(all.length)}`}</span>
+    </div>
+  ) : null;
+  // nell'elenco non ci sono intestazioni da toccare: l'ordine si sceglie qui
+  const order = asList && canSort && rows.length > 1 ? (
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-12 text-t2">
+      <label className="flex min-w-0 items-center gap-2">
+        Ordina per
+        <select value={sort.key ?? ''} onChange={(e) => { setSort({ key: e.target.value || null, desc: numeric(e.target.value) }); setOpen(null); }}
+          className="h-11 min-w-0 rounded border border-line bg-bg px-2 text-14 text-t1">
+          <option value="">ordine iniziale</option>
+          {columns.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+        </select>
+      </label>
+      {sort.key ? (
+        <Button large icon={sort.desc ? ChevronDown : ChevronUp} onClick={() => { setSort({ key: sort.key, desc: !sort.desc }); setOpen(null); }}>
+          {sort.desc ? 'Decrescente' : 'Crescente'}
+        </Button>
+      ) : null}
     </div>
   ) : null;
 
   return (
-    <Panel title={b.title} note={b.note || undefined}>
+    <Panel title={b.title} icon={Table2} note={b.note || undefined}>
       {tools}
+      {order}
       {rows.length === 0 ? (
-        <div className="text-[11px] text-[#8a8a8a] py-2">{all.length === 0 ? (b.empty || 'Nessuna riga.') : 'Nessuna riga con questi filtri.'}</div>
+        <Quiet>{all.length === 0 ? (b.empty || 'Nessuna riga.') : 'Nessuna riga con questi filtri.'}</Quiet>
+      ) : asList ? (
+        <ul className="flex flex-col">
+          {visible.map(({ row, i }) => {
+            const detail = Array.isArray(row._detail) ? row._detail : [];
+            const isOpen = open === i;
+            const first = columns[0];
+            const pair = (c: Column) => (
+              <div key={c.key} className={cx('min-w-0', (c.kind === 'link' || c.kind === 'chips') && 'col-span-2')}>
+                <dt className="text-12 text-t3">{c.label}</dt>
+                <dd className={cx('break-words text-14 text-t1', (NUMERIC.has(c.kind) || c.kind === 'date' || c.kind === 'when' || c.kind === 'mono') && 'num')}>
+                  <Cell c={c} v={row[c.key]} max={maxOf[c.key] ?? 0} />
+                </dd>
+              </div>
+            );
+            return (
+              <li key={i} className="border-b border-line py-3 last:border-b-0">
+                <div className="flex items-start justify-between gap-3">
+                  <span className={cx('min-w-0 break-words text-14 font-semibold', row._tone ? TONE_TEXT[row._tone] : 'text-t1',
+                    first && (first.kind === 'date' || first.kind === 'when' || first.kind === 'mono' || NUMERIC.has(first.kind)) && 'num')}>
+                    {first ? <Cell c={first} v={row[first.key]} max={maxOf[first.key] ?? 0} /> : null}
+                  </span>
+                  {side ? <span className="shrink-0"><Cell c={side} v={row[side.key]} max={0} /></span> : null}
+                </div>
+                {mainCols.length > 0 && <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1.5">{mainCols.map(pair)}</dl>}
+                {(moreCols.length > 0 || detail.length > 0) && (
+                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : i)}
+                    className="mt-1 inline-flex min-h-[44px] items-center gap-1 rounded text-14 text-accent">
+                    {isOpen ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
+                    {isOpen ? 'Chiudi il dettaglio' : 'Dettaglio'}
+                  </button>
+                )}
+                {isOpen && (
+                  <div className="flex flex-col gap-2 rounded-sm bg-s2 p-2.5">
+                    {moreCols.length > 0 && <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">{moreCols.map(pair)}</dl>}
+                    {detail.length > 0 && (
+                      <ul className="space-y-1.5 text-14 text-t2">
+                        {detail.map((d, k) => (
+                          <li key={k}>
+                            {d.label && <span className="mr-2 text-12 font-medium text-t3">{d.label}</span>}
+                            <ExtLink href={d.href}>{d.text}</ExtLink>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-[11px]">
+        <TableBox onFit={phone ? (over) => { if (over) setTooWide(true); } : undefined}>
+          <table className={T.table}>
             <thead>
-              <tr className="text-[9px] text-[#606060] uppercase tracking-widest text-left border-b border-white/5">
-                {hasDetail && <th className="w-4" />}
+              <tr className={T.head}>
+                {hasDetail && <th className="w-6" />}
                 {columns.map((c) => {
-                  const right = (c.align ?? (NUMERIC.has(c.kind) && c.kind !== 'bar' ? 'right' : 'left')) === 'right';
+                  const right = rightOf(c);
                   const active = sort.key === c.key;
-                  const canSort = b.sortable !== false;
                   return (
                     // su uno schermo stretto un'intestazione lunga va a capo: la tabella resta nella pagina
-                    <th key={c.key} title={c.help} className={clsx('py-2 pr-3 font-bold md:whitespace-nowrap align-bottom', right && 'text-right', c.hide_mobile && 'max-md:hidden')}>
+                    <th key={c.key} title={c.help} aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : undefined}
+                      className={cx('py-2 pr-4 align-bottom font-medium md:whitespace-nowrap', right && 'text-right', c.hide_mobile && 'max-md:hidden')}>
                       {canSort ? (
                         <button type="button" onClick={() => { setSort({ key: c.key, desc: active ? !sort.desc : NUMERIC.has(c.kind) }); setOpen(null); }}
-                          className={clsx('uppercase tracking-widest inline-flex items-center gap-1 hover:text-white', right ? 'text-right' : 'text-left', active && 'text-neoGreen')}>
-                          {c.label}{active && (sort.desc ? <ChevronDown size={10} /> : <ChevronUp size={10} />)}
+                          className={cx('inline-flex items-center gap-1 rounded-sm hover:text-t1', right ? 'text-right' : 'text-left', active && 'text-accent')}>
+                          {c.label}{active && (sort.desc ? <ChevronDown size={12} aria-hidden /> : <ChevronUp size={12} aria-hidden />)}
                         </button>
                       ) : c.label}
                     </th>
@@ -212,26 +309,37 @@ const TableView = ({ b }: { b: TableBlock }) => {
                 const isOpen = open === i;
                 return [
                   <tr key={i} onClick={detail.length ? () => setOpen(isOpen ? null : i) : undefined}
-                    className={clsx('border-b border-white/[0.04] align-top', detail.length && 'cursor-pointer hover:bg-white/[0.03]', isOpen && 'bg-white/[0.03]')}>
-                    {hasDetail && <td className="py-1.5 pr-1 text-[#555]">{detail.length ? (isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />) : null}</td>}
+                    className={cx(T.row, 'align-top', detail.length && 'cursor-pointer hover:bg-s2', (isOpen || row._tone === 'good') && 'bg-s2')}>
+                    {hasDetail && (
+                      <td className="py-1.5 pr-1">
+                        {detail.length ? (
+                          // il tasto serve a chi usa la tastiera; con il mouse si apre toccando la riga
+                          <button type="button" aria-expanded={isOpen} aria-label={isOpen ? 'Chiudi il dettaglio della riga' : 'Apri il dettaglio della riga'}
+                            onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : i); }}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded text-t3 hover:text-t1">
+                            {isOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+                          </button>
+                        ) : null}
+                      </td>
+                    )}
                     {columns.map((c, j) => {
-                      const right = (c.align ?? (NUMERIC.has(c.kind) && c.kind !== 'bar' ? 'right' : 'left')) === 'right';
+                      const right = rightOf(c);
                       return (
-                        <td key={c.key} className={clsx('py-1.5 pr-3', right && 'text-right tabular-nums whitespace-nowrap', c.hide_mobile && 'max-md:hidden',
-                          j === 0 ? clsx('font-bold', row._tone ? TONE_TEXT[row._tone] : 'text-white') : 'text-[#c9c9c9]',
-                          (c.kind === 'date' || c.kind === 'when' || c.kind === 'mono') && 'whitespace-nowrap')}>
+                        <td key={c.key} className={cx('py-2 pr-4', right && 'num whitespace-nowrap text-right', c.hide_mobile && 'max-md:hidden',
+                          j === 0 ? cx('font-semibold', row._tone ? TONE_TEXT[row._tone] : 'text-t1') : right ? 'text-t1' : 'text-t2',
+                          (c.kind === 'date' || c.kind === 'when' || c.kind === 'mono') && 'num whitespace-nowrap')}>
                           <Cell c={c} v={row[c.key]} max={maxOf[c.key] ?? 0} />
                         </td>
                       );
                     })}
                   </tr>,
                   isOpen && (
-                    <tr key={`${i}-d`} className="border-b border-white/[0.04] bg-white/[0.02]">
+                    <tr key={`${i}-d`} className={cx(T.row, 'bg-s2')}>
                       <td colSpan={columns.length + 1} className="px-3 py-2">
-                        <ul className="space-y-1.5 text-[11px] leading-relaxed text-[#a8a8a8] max-w-5xl">
+                        <ul className="max-w-[110ch] space-y-1.5 text-14 text-t2">
                           {detail.map((d, k) => (
                             <li key={k}>
-                              {d.label && <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#707070] mr-2">{d.label}</span>}
+                              {d.label && <span className="mr-2 text-12 font-medium text-t3">{d.label}</span>}
                               <ExtLink href={d.href}>{d.text}</ExtLink>
                             </li>
                           ))}
@@ -243,18 +351,12 @@ const TableView = ({ b }: { b: TableBlock }) => {
               })}
             </tbody>
           </table>
-        </div>
+        </TableBox>
       )}
       {shown > 0 && rows.length > shown && (
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => setShown(shown + (b.page || 20))}
-            className="border border-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#bdbdbd] hover:border-neoGreen hover:text-neoGreen">
-            Altre {Math.min(b.page || 20, rows.length - shown)}
-          </button>
-          <button type="button" onClick={() => setShown(0)}
-            className="border border-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#8a8a8a] hover:border-white/40 hover:text-white">
-            Tutte ({rows.length})
-          </button>
+          <Button onClick={() => setShown(shown + (b.page || 20))}>Altre {Math.min(b.page || 20, rows.length - shown)}</Button>
+          <Button onClick={() => setShown(0)}>Tutte ({grouped(rows.length)})</Button>
         </div>
       )}
     </Panel>
@@ -268,17 +370,17 @@ const BarsView = ({ b }: { b: BarsBlock }) => {
   const rows = Array.isArray(b.rows) ? b.rows : [];
   const max = b.max ?? Math.max(1e-12, ...rows.map((r) => (finite(r.value) ? Math.abs(r.value) : 0)));
   return (
-    <Panel title={b.title} note={b.note || undefined}>
-      {rows.length === 0 ? <div className="text-[11px] text-[#8a8a8a]">Nessun dato.</div> : (
-        <div className="space-y-1.5">
+    <Panel title={b.title} icon={BarChart3} note={b.note || undefined}>
+      {rows.length === 0 ? <Quiet>Nessun dato.</Quiet> : (
+        <div className="space-y-2">
           {rows.map((r, i) => (
-            <div key={i} className="grid grid-cols-[minmax(6rem,14rem)_1fr_auto] items-center gap-3 text-[11px]">
-              <span className="truncate text-[#c9c9c9]" title={r.label}>{r.label}{r.sub && <span className="text-[#606060]"> · {r.sub}</span>}</span>
-              <span className="h-2 bg-white/5">
-                <span className="block h-full" style={{ width: `${finite(r.value) ? Math.min(100, (Math.abs(r.value) / max) * 100) : 0}%`, backgroundColor: TONE_HEX[r.tone || 'info'], opacity: 0.7 }} />
+            <div key={i} className="grid grid-cols-[minmax(6rem,14rem)_1fr_auto] items-center gap-3 text-14">
+              <span className="truncate text-t2" title={r.label}>{r.label}{r.sub && <span className="text-t3"> · {r.sub}</span>}</span>
+              <span className="h-2 rounded-sm bg-s3">
+                <span className="block h-full rounded-sm" style={{ width: `${finite(r.value) ? Math.min(100, (Math.abs(r.value) / max) * 100) : 0}%`, background: TONE_FILL[r.tone || 'info'] }} />
               </span>
-              <span className={clsx('tabular-nums font-bold text-right w-20', TONE_TEXT[r.tone || 'info'])}>
-                {finite(r.value) ? `${fixed(r.value, b.digits ?? 1)}${b.unit ?? ''}` : '—'}
+              <span className={cx('num w-20 text-right font-medium', r.tone === 'warn' || r.tone === 'bad' || r.tone === 'muted' ? TONE_TEXT[r.tone] : 'text-t1')}>
+                {finite(r.value) ? `${fixed(r.value, b.digits ?? 1)}${b.unit ?? ''}` : ND}
               </span>
             </div>
           ))}
@@ -295,27 +397,31 @@ const SeriesView = ({ b }: { b: SeriesBlock }) => {
     lines.forEach((ln, k) => { const v = ln.values?.[i]; row[`s${k}`] = finite(v) ? v : null; });
     return row;
   });
-  const color = (k: number) => (lines[k].tone ? TONE_HEX[lines[k].tone as Tone] : GROUP_COLORS[k % GROUP_COLORS.length]);
+  // una serie di confronto (tono "muted") è grigia e tratteggiata; le altre prendono i colori in ordine
+  const strong = lines.map((ln, k) => (ln.tone === 'muted' ? -1 : k)).filter((k) => k >= 0);
+  const mark = (k: number) => (lines[k].tone === 'muted'
+    ? { color: 'var(--series-muted)', dash: '4 3' }
+    : { color: lines[k].tone === 'warn' ? C.warn : lines[k].tone === 'bad' ? C.loss : GROUP_COLORS[strong.indexOf(k) % GROUP_COLORS.length] });
   const d = b.digits ?? 2;
   return (
-    <Panel title={b.title} note={b.note || undefined}>
-      {data.length === 0 ? <div className="text-[11px] text-[#8a8a8a]">Nessun dato.</div> : (
+    <Panel title={b.title} icon={LineIcon} note={b.note || undefined}>
+      {data.length === 0 ? <Quiet>Nessun dato.</Quiet> : (
         <>
-          <div style={{ height: 220 }} className="w-full">
+          <div className="num h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
                 <XAxis dataKey="x" {...axis} minTickGap={40} />
-                <YAxis {...axis} width={46} tickFormatter={(v: number) => `${fixed(Number(v), Math.min(d, 2))}${b.unit ?? ''}`} domain={['auto', 'auto']} />
-                {b.zero_line && <ReferenceLine y={0} stroke="#444" strokeDasharray="3 3" />}
+                <YAxis {...axis} width={52} tickFormatter={(v: number) => `${fixed(Number(v), Math.min(d, 2))}${b.unit ?? ''}`} domain={['auto', 'auto']} />
+                {b.zero_line && <ReferenceLine y={0} stroke={C.line2} strokeDasharray="3 3" />}
                 <Tooltip {...chartTooltip} formatter={(v: number, name: string) => [`${fixed(Number(v), d)}${b.unit ?? ''}`, name]} />
                 {lines.map((ln, k) => (
-                  <Line key={k} type="linear" dataKey={`s${k}`} name={ln.name} stroke={color(k)} strokeWidth={1.5} dot={data.length <= 40 ? { r: 2 } : false}
-                    isAnimationActive={false} connectNulls={false} />
+                  <Line key={k} type="linear" dataKey={`s${k}`} name={ln.name} stroke={mark(k).color} strokeDasharray={mark(k).dash} strokeWidth={1.5}
+                    dot={data.length <= 40 ? { r: 2, fill: mark(k).color, stroke: 'none' } : false} isAnimationActive={false} connectNulls={false} />
                 ))}
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <Legend items={lines.map((ln, k) => ({ label: ln.name, color: color(k) }))} />
+          <Legend items={lines.map((ln, k) => ({ label: ln.name, ...mark(k) }))} />
         </>
       )}
     </Panel>
@@ -404,17 +510,16 @@ const NetworkView = ({ b }: { b: NetworkBlock }) => {
     return placeLabels(wanted, pos, sel);
   }, [nodes, near, pos, sel]);
 
-  if (nodes.length === 0) return <Panel title={b.title} note={b.note || undefined}><div className="text-[11px] text-[#8a8a8a]">Nessun nodo da disegnare.</div></Panel>;
+  if (nodes.length === 0) return <Panel title={b.title} icon={Share2} note={b.note || undefined}><Quiet>Nessun nodo da disegnare.</Quiet></Panel>;
   return (
-    <Panel title={b.title} note={b.note || undefined}
-      right={<span className="text-[9px] text-[#606060] uppercase tracking-widest">{nodes.length} nodi · {edges.length} archi</span>}>
+    <Panel title={b.title} icon={Share2} note={b.note || undefined} meta={`${grouped(nodes.length)} nodi · ${grouped(edges.length)} archi`}>
       {/* su uno schermo stretto il disegno resta largo quanto basta a leggere i nomi, e scorre di lato */}
       <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[720px] h-auto select-none" role="img" aria-label={b.title} onClick={() => setSel(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[720px] select-none" role="img" aria-label={b.title} onClick={() => setSel(null)}>
         {b.directed && (
           <defs>
             <marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-              <path d="M0 0L10 5L0 10z" fill="#666" />
+              <path d="M0 0L10 5L0 10z" fill={C.line2} />
             </marker>
           </defs>
         )}
@@ -429,8 +534,8 @@ const NetworkView = ({ b }: { b: NetworkBlock }) => {
               const len = Math.hypot(z.x - a.x, z.y - a.y) || 1;
               x2 = z.x - ((z.x - a.x) / len) * (z.r + 2); y2 = z.y - ((z.y - a.y) / len) * (z.r + 2);
             }
-            return <line key={i} x1={a.x} y1={a.y} x2={x2} y2={y2} stroke={on && near ? '#9a9a9a' : '#4a4a4a'} strokeWidth={0.6 + 2.2 * w}
-              opacity={near ? (on ? 0.9 : 0.05) : 0.14 + 0.5 * w} markerEnd={b.directed && (on || !near) ? `url(#${marker})` : undefined} />;
+            return <line key={i} x1={a.x} y1={a.y} x2={x2} y2={y2} stroke={on && near ? C.text2 : C.line2} strokeWidth={0.6 + 2.2 * w}
+              opacity={near ? (on ? 0.9 : 0.06) : 0.2 + 0.5 * w} markerEnd={b.directed && (on || !near) ? `url(#${marker})` : undefined} />;
           })}
         </g>
         <g>
@@ -438,37 +543,37 @@ const NetworkView = ({ b }: { b: NetworkBlock }) => {
             const p = pos.get(n.id)!;
             const on = !near || near.has(n.id);
             return (
-              <circle key={n.id} cx={p.x} cy={p.y} r={p.r} fill={groupColor(n.group)} fillOpacity={0.85} opacity={on ? 1 : 0.15} className="cursor-pointer"
-                stroke={sel === n.id ? '#fff' : '#0d0d0d'} strokeWidth={sel === n.id ? 2 : 1}
+              <circle key={n.id} cx={p.x} cy={p.y} r={p.r} fill={groupColor(n.group)} opacity={on ? 1 : 0.15} className="cursor-pointer"
+                stroke={sel === n.id ? C.text : C.surface} strokeWidth={sel === n.id ? 2 : 1}
                 onClick={(ev) => { ev.stopPropagation(); setSel(sel === n.id ? null : n.id); }}>
                 <title>{n.title || n.label}</title>
               </circle>
             );
           })}
         </g>
-        <g pointerEvents="none" fontFamily="JetBrains Mono, monospace">
+        <g pointerEvents="none" className="num">
           {captions.map((c, i) => (
             <text key={`c${i}`} x={PAD + c.x * (W - 2 * PAD)} y={PAD + (1 - c.y) * (H - 2 * PAD)} fontSize={11} textAnchor="middle"
-              fill={finite(c.group) ? groupColor(c.group) : '#9a9a9a'} stroke="#0d0d0d" strokeWidth={3} paintOrder="stroke" opacity={near ? 0.35 : 1}>{c.text}</text>
+              fill={finite(c.group) ? groupColor(c.group) : C.text2} stroke={C.surface} strokeWidth={3} paintOrder="stroke" opacity={near ? 0.35 : 1}>{c.text}</text>
           ))}
           {labels.map((l) => (
             <text key={l.id} x={l.x} y={l.y} fontSize={LABEL_PX} textAnchor={l.anchor}
-              fill={l.id === sel ? '#fff' : '#d0d0d0'} stroke="#0d0d0d" strokeWidth={3.5} paintOrder="stroke">{l.text}</text>
+              fill={C.text} fontWeight={l.id === sel ? 700 : 400} stroke={C.surface} strokeWidth={3.5} paintOrder="stroke">{l.text}</text>
           ))}
         </g>
       </svg>
       </div>
-      <div className="mt-1 min-h-[1.25rem] text-[11px] text-[#a8a8a8]">
+      <div className="mt-1 min-h-[20px] text-14 text-t2" aria-live="polite">
         {selected ? (selected.title && selected.title.startsWith(selected.label)
-          ? <><b className="text-white">{selected.label}</b>{selected.title.slice(selected.label.length)}</>
-          : <><b className="text-white">{selected.label}</b>{selected.title ? ` · ${selected.title}` : ''}</>)
-          : <span className="text-[#606060]">Un nodo mostra i suoi collegamenti.<span className="md:hidden"> Il disegno scorre di lato.</span></span>}
+          ? <><b className="font-semibold text-t1">{selected.label}</b>{selected.title.slice(selected.label.length)}</>
+          : <><b className="font-semibold text-t1">{selected.label}</b>{selected.title ? ` · ${selected.title}` : ''}</>)
+          : <span className="text-t3">Un nodo mostra i suoi collegamenti.<span className="md:hidden"> Il disegno scorre di lato.</span></span>}
       </div>
       {Array.isArray(b.legend) && b.legend.length > 0 && (
-        <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           {b.legend.map((k) => (
-            <span key={`${k.group}-${k.label}`} className="text-[9px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 text-[#9a9a9a]">
-              <span className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: groupColor(k.group) }} />{k.label}
+            <span key={`${k.group}-${k.label}`} className="inline-flex items-center gap-1.5 text-12 text-t2">
+              <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: groupColor(k.group) }} />{k.label}
             </span>
           ))}
         </div>
@@ -482,24 +587,23 @@ export const Blocks = ({ blocks }: { blocks: Block[] | undefined }) => {
   const list = Array.isArray(blocks) ? blocks : [];
   if (list.length === 0) return <Notice tone="info" text="La scheda non contiene ancora risultati." />;
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {list.map((b, i) => {
         switch (b?.type) {
           case 'kpis': return (
-            <div key={i} className="grid grid-cols-4 max-lg:grid-cols-2 gap-2">
+            <div key={i} className="grid grid-cols-4 gap-2 max-lg:grid-cols-2">
               {(b.items || []).map((k, j) => (
-                <Kpi key={j} label={k.label} value={finite(k.value) ? grouped(k.value, Number.isInteger(k.value) ? 0 : 2)
-                  // un valore lungo scritto a parole va a capo nei riquadri stretti invece di essere troncato
-                  : typeof k.value === 'string' && k.value.length > 14 ? <span className="block max-lg:whitespace-normal max-lg:text-[13px] max-lg:leading-snug">{k.value}</span>
-                  : (k.value ?? '—')}
-                  sub={k.sub || undefined} tone={k.tone ? TONE_TEXT[k.tone] : undefined} />
+                // un valore scritto a parole è più piccolo di un numero e va a capo invece di essere troncato
+                <Kpi key={j} label={k.label} text={typeof k.value === 'string' && k.value.length > 14}
+                  value={finite(k.value) ? grouped(k.value, Number.isInteger(k.value) ? 0 : 2) : (k.value ?? ND)}
+                  sub={k.sub || undefined} tone={k.tone ? TONE_KPI[k.tone] : undefined} />
               ))}
             </div>
           );
           case 'table': return <TableView key={`${i}-${b.id || b.title}`} b={b} />;
           case 'text': return (
-            <Panel key={i} title={b.title || 'Nota'}>
-              <div className="space-y-2 text-[12px] leading-relaxed text-[#a8a8a8] max-w-5xl">
+            <Panel key={i} title={b.title || 'Nota'} icon={FileText}>
+              <div className="max-w-[110ch] space-y-2 text-14 text-t2">
                 {(b.paragraphs || []).map((p, j) => <p key={j}>{p}</p>)}
               </div>
             </Panel>

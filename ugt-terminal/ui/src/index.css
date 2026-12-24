@@ -54,6 +54,26 @@
     color: var(--text);
   }
 
+  /* Tabelle dei progetti d'esame (exam/ui.tsx, TableBox): quella che a grandezza normale non entra
+     nel suo riquadro passa al carattere piccolo e a colonne più strette; scorre di lato solo se non basta */
+  [data-dense='true'] :is(td, th) {
+    font-size: 12px;
+  }
+  [data-dense='true'] :is(td, th).pr-4 {
+    padding-right: 10px;
+  }
+  /* un'intestazione lunga va a capo invece di allargare la colonna */
+  [data-dense='true'] th {
+    white-space: normal;
+  }
+
+  /* pedici delle formule: mai sotto la misura più piccola dell'interfaccia */
+  sub,
+  sup {
+    font-size: 11px;
+    line-height: 0;
+  }
+
   /* barre di scorrimento sottili, negli stessi colori */
   * {
     scrollbar-width: thin;

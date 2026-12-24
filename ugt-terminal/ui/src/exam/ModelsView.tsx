@@ -1,7 +1,13 @@
-import { useState } from 'react';
-import { clsx } from 'clsx';
-import { num, pct, signed, LOG10, DAY_IT, MODEL_INFO, modelColor, type Summary, type AssetSummary, type ModelRow } from './data';
-import { Panel, Chips, Legend, G, heat } from './ui';
+import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, Check, LineChart as LineIcon, List, PieChart, ShieldCheck, SlidersHorizontal, Table2 } from 'lucide-react';
+import { cx } from '../components/ui';
+import { useIsMobile } from '../hooks/useIsMobile';
+import {
+  useJson, day, num, pct, signed, LOG10, DAY_IT, MINUS, MODEL_INFO, modelColor, modelDash,
+  type Summary, type AssetSummary, type AssetSeries, type ModelRow,
+} from './data';
+import { ScoreChart, greyedWords, scoreLines, type Row } from './charts';
+import { Chips, HeatScale, Legend, Loading, Notice, Panel, Swatch, T, heat, heatBound, rowLink, TableBox } from './ui';
 
 // Confronto dei modelli sui nove asset (Parti 2 e 4): log score fuori campione rispetto a HAR,
 // violazioni del VaR con l'esito del test, pesi finali della media dei modelli, parametri stimati.
@@ -12,22 +18,61 @@ const lsVsHar = (a: AssetSummary, m: ModelRow) => {
   return h ? (m.logscore - h.logscore) * m.days : NaN;
 };
 
-const STATUS_BG: Record<string, string> = {
-  coverage_ok: 'rgba(0,255,65,0.14)', too_many_breaches: 'rgba(255,62,62,0.22)', too_few_breaches: 'rgba(255,184,0,0.18)',
-};
+const assetHref = (asset: string) => `#/esami/bayesian/asset/${encodeURIComponent(asset)}`;
 
 const LEVELS = [{ id: '1', label: 'VaR 1%' }, { id: '5', label: 'VaR 5%' }] as const;
 
-const th = 'py-2 px-2 font-bold text-right whitespace-nowrap';
-const td = 'py-1.5 px-2 text-right whitespace-nowrap tabular-nums';
-// prima colonna (nome del modello) fissa durante lo scorrimento orizzontale
-const thFirst = 'py-2 pl-0 pr-3 font-bold text-left whitespace-nowrap sticky left-0 z-10 bg-[#0d0d0d]';
-const tdFirst = 'py-1.5 pl-0 pr-3 text-left whitespace-nowrap font-bold sticky left-0 z-10 bg-[#0d0d0d]';
+// Esito del test di copertura accanto alla quota di violazioni: un segno, non un colore di fondo.
+// L'ambra solo quando il VaR sbaglia; nessun segno quando l'evidenza non basta ancora.
+const STATUS_MARK: Record<string, { icon: typeof Check; cls: string; label: string }> = {
+  coverage_ok: { icon: Check, cls: 'text-t2', label: 'copertura confermata' },
+  too_many_breaches: { icon: ArrowUp, cls: 'text-warn', label: 'troppe violazioni' },
+  too_few_breaches: { icon: ArrowDown, cls: 'text-warn', label: 'troppo poche' },
+};
 
-export const ModelsView = ({ summary, open }: { summary: Summary; open: (asset: string) => void }) => {
+// prima colonna (nome del modello) fissa durante lo scorrimento orizzontale
+const firstCol = 'sticky left-0 z-10 bg-s1';
+const assetTh = cx(T.th, 'text-right');
+
+const ModelName = ({ m, i }: { m: string; i: number }) => (
+  <span className="inline-flex items-center gap-2 whitespace-nowrap">
+    <Swatch color={modelColor(m, i)} dash={modelDash(m)} />
+    <span className="font-semibold text-t1">{m}</span>
+  </span>
+);
+
+/** Log score cumulato di un asset su tutta la finestra: l'ultimo valore di ogni linea è la sua cella nella tabella. */
+const AssetScore = ({ summary, models, asset, phone }: { summary: Summary; models: string[]; asset: string; phone: boolean }) => {
+  const load = useJson<AssetSeries>(`/api/exam/bayesian/asset/${asset}?v=${encodeURIComponent(summary.generated)}`, { cached: true });
+  const series = load.state === 'ok' ? load.data.series : null;
+  const rows = useMemo<Row[]>(() => {
+    if (!series) return [];
+    const D = series.date as string[];
+    return D.map((d, i) => {
+      const row: Row = { date: d };
+      models.forEach((m) => { const c = series[`cumls_${m}`]?.[i]; if (typeof c === 'number' && Number.isFinite(c)) row[`c_${m}`] = c; });
+      return row;
+    });
+  }, [series, models.join()]);
+  if (load.state === 'loading') return <Loading text={`Serie di ${asset}`} />;
+  if (load.state === 'missing') return <Notice text={`Le serie di ${asset} non sono ancora state prodotte dal servizio.`} />;
+  if (load.state === 'error') return <Notice tone="error" text={load.message} />;
+  const { greyed } = scoreLines(rows, models, ['BMA', 'HAR']);
+  return (
+    <>
+      <ScoreChart rows={rows} models={models} pinned={['BMA', 'HAR']} long phone={phone} />
+      {greyed.length > 0 && <p className="mt-2 text-12 text-t3">{greyedWords(greyed.length)}: i più bassi a fine periodo.</p>}
+    </>
+  );
+};
+
+export const ModelsView = ({ summary }: { summary: Summary }) => {
   const A = summary.assets;
+  const phone = useIsMobile();
   const models = [...new Set(A.flatMap((a) => a.models.map((m) => m.model)))];
   const [level, setLevel] = useState<'1' | '5'>('1');
+  const [picked, setPicked] = useState(A[0]?.asset || '');
+  const shown = A.some((a) => a.asset === picked) ? picked : A[0]?.asset || '';
   const get = (a: AssetSummary, m: string) => a.models.find((x) => x.model === m);
 
   // modello con il log score più alto su ogni asset
@@ -36,38 +81,53 @@ export const ModelsView = ({ summary, open }: { summary: Summary; open: (asset: 
     return [a.asset, s.length ? s.reduce((x, y) => (y[1] > x[1] ? y : x))[0] : ''];
   }));
   const wins = (m: string) => A.filter((a) => best.get(a.asset) === m).length;
+  const bound = heatBound(A.flatMap((a) => a.models.map((m) => lsVsHar(a, m))));
+  const from = A.map((a) => a.window_from).filter((d): d is string => !!d).sort()[0];
+
   const head = (
-    <tr className="text-[9px] text-[#606060] uppercase tracking-widest border-b border-white/5">
-      <th className={thFirst}>Modello</th>
+    <tr className={T.head}>
+      <th className={cx(T.th, firstCol)}>Modello</th>
       {A.map((a) => (
-        <th key={a.asset} className={th}>
-          <button type="button" onClick={() => open(a.asset)} className="uppercase tracking-widest hover:text-neoGreen">{a.asset}</button>
+        <th key={a.asset} className={assetTh}>
+          <a href={assetHref(a.asset)} className="num rounded-sm hover:text-t1 hover:underline">{a.asset}</a>
         </th>
       ))}
     </tr>
   );
 
   return (
-    <div className="space-y-4">
-      <Panel title="Previsione fuori campione: log score rispetto a HAR"
+    <div className="flex flex-col gap-4">
+      <Panel title="Log score rispetto a HAR" icon={Table2} meta={from ? `previsione fuori campione, dal ${day(from)}` : 'previsione fuori campione'}
         note={<>Somma, sui giorni della finestra di valutazione, del log score del modello meno quello di HAR: è il log Bayes factor predittivo del
-          modello contro HAR. Positivo (verde) prevede meglio di HAR, negativo (rosso) peggio; oltre ±2.3 l'evidenza è forte. Il valore più alto di
-          ogni asset è bordato. Il nome di un asset apre il suo dettaglio.</>}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-[11px]">
-            <thead>{head}</thead>
+          modello contro HAR. Positivo prevede meglio di HAR, negativo peggio; oltre ±2,3 l'evidenza è forte. Il nome di un asset apre il suo dettaglio.</>}>
+        <TableBox>
+          <table className="w-full border-separate border-spacing-0.5 text-14">
+            <thead>
+              <tr className="text-left text-12 text-t3">
+                <th className={cx('whitespace-nowrap py-1.5 pr-4 font-medium', firstCol)}>Modello</th>
+                {A.map((a) => (
+                  <th key={a.asset} className="whitespace-nowrap px-2.5 py-1.5 text-right font-medium">
+                    <a href={assetHref(a.asset)} className="num rounded-sm hover:text-t1 hover:underline">{a.asset}</a>
+                  </th>
+                ))}
+              </tr>
+            </thead>
             <tbody>
               {models.map((m, i) => (
-                <tr key={m} className="border-b border-white/[0.04]" title={MODEL_INFO[m]?.text}>
-                  <td className={tdFirst} style={{ color: modelColor(m, i) }}>
-                    {m} {wins(m) > 0 && <span className="text-[9px] text-[#8a8a8a] font-normal">· migliore su {wins(m)}</span>}
+                <tr key={m} title={MODEL_INFO[m]?.text}>
+                  <td className={cx('py-1.5 pr-4', firstCol)}>
+                    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                      <ModelName m={m} i={i} />
+                      {wins(m) > 0 && <span className="text-12 text-t3 max-md:hidden">· migliore su {wins(m)}</span>}
+                    </span>
                   </td>
                   {A.map((a) => {
                     const r = get(a, m); const v = r ? lsVsHar(a, r) : NaN; const top = best.get(a.asset) === m;
                     return (
-                      <td key={a.asset} className={clsx(td, top ? 'text-white font-bold outline outline-1 -outline-offset-1 outline-neoGreen/70' : 'text-[#c9c9c9]')}
-                        style={{ background: m === 'HAR' ? 'transparent' : heat(v) }}>
-                        {!r ? '—' : m === 'HAR' ? '0' : signed(v, 1)}
+                      <td key={a.asset}
+                        className={cx('num whitespace-nowrap rounded-sm px-2.5 py-1.5 text-right text-t1', top && 'font-semibold ring-2 ring-inset ring-t1')}
+                        style={{ background: m === 'HAR' || !r ? undefined : heat(v, bound) }}>
+                        {!r ? MINUS : m === 'HAR' ? num(0, 1) : signed(v, 1)}
                       </td>
                     );
                   })}
@@ -75,29 +135,46 @@ export const ModelsView = ({ summary, open }: { summary: Summary; open: (asset: 
               ))}
             </tbody>
           </table>
+        </TableBox>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-12 text-t2">
+          <HeatScale bound={bound} lo={signed(-bound, 0)} hi={signed(bound, 0)} />
+          <span>Blu prevede peggio di HAR, arancio meglio. Il bordo chiaro segna il migliore di ogni asset.</span>
         </div>
       </Panel>
 
-      <Panel title="Violazioni del VaR" right={<Chips items={LEVELS} active={level} onChange={setLevel} />}
-        note={<>Quota dei giorni con il rendimento sotto il VaR previsto il giorno prima; un VaR corretto è violato nell'{level}% dei giorni. Colore: esito del
-          Bayes factor con prior non locale (verde copertura confermata, rosso troppe violazioni, ambra troppo poche, nessun colore evidenza
-          insufficiente). Il valore di log BF è nel suggerimento della cella.</>}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-[11px]">
+      <Panel title={<>Log score cumulato, <span className="num">{shown}</span></>} icon={LineIcon}
+        note="Le stesse somme della tabella, giorno per giorno dall'inizio della finestra: l'ultimo valore di ogni linea è la cella dell'asset scelto. Una linea che sale indica un modello che prevede meglio di HAR.">
+        <div className="mb-3">
+          <Chips label="Asset del grafico" items={A.map((a) => ({ id: a.asset, label: <span className="num">{a.asset}</span> }))} active={shown} onChange={setPicked} />
+        </div>
+        {shown ? <AssetScore key={shown} summary={summary} models={models} asset={shown} phone={phone} /> : null}
+      </Panel>
+
+      <Panel title="Violazioni del VaR" icon={ShieldCheck} right={<Chips label="Livello del VaR" items={LEVELS} active={level} onChange={setLevel} />}
+        note={<>Quota dei giorni con il rendimento sotto il VaR previsto il giorno prima; un VaR corretto è violato nell'{level}% dei giorni. Il segno accanto
+          alla quota è l'esito del Bayes factor con prior non locale; senza segno l'evidenza non basta ancora. Il valore di log BF è nel suggerimento della cella.</>}>
+        <TableBox>
+          <table className={T.table}>
             <thead>{head}</thead>
             <tbody>
               {models.map((m, i) => (
-                <tr key={m} className="border-b border-white/[0.04]">
-                  <td className={tdFirst} style={{ color: modelColor(m, i) }}>{m}</td>
+                <tr key={m} className={T.row}>
+                  <td className={cx('py-2 pr-4', firstCol)}><ModelName m={m} i={i} /></td>
                   {A.map((a) => {
                     const r = get(a, m);
-                    if (!r) return <td key={a.asset} className={td}>—</td>;
+                    if (!r) return <td key={a.asset} className={T.n}>{MINUS}</td>;
                     const hit = level === '1' ? r.hit1 : r.hit5, st = level === '1' ? r.status1 : r.status5;
                     const lbf = level === '1' ? [r.lbf1_local, r.lbf1_nonlocal] : [r.lbf5_local, r.lbf5_nonlocal];
+                    const mark = STATUS_MARK[st];
                     return (
-                      <td key={a.asset} className={clsx(td, 'text-[#d9d9d9]')} style={{ background: STATUS_BG[st] || 'transparent' }}
-                        title={`log BF non locale ${num(lbf[1], 1)}, locale ${num(lbf[0], 1)} (${r.days} giorni)`}>
-                        {pct(hit * 100, level === '1' ? 2 : 1)}
+                      <td key={a.asset} className={T.n}
+                        title={`${mark ? `${mark.label}: ` : 'evidenza insufficiente: '}log BF non locale ${num(lbf[1], 1)}, locale ${num(lbf[0], 1)} (${r.days} giorni)`}>
+                        <span className="inline-flex items-center justify-end gap-1">
+                          {pct(hit * 100, level === '1' ? 2 : 1)}
+                          <span className="inline-flex w-3.5 justify-center">
+                            {mark ? <mark.icon size={14} className={mark.cls} aria-label={mark.label} /> : null}
+                          </span>
+                        </span>
                       </td>
                     );
                   })}
@@ -105,51 +182,56 @@ export const ModelsView = ({ summary, open }: { summary: Summary; open: (asset: 
               ))}
             </tbody>
           </table>
+        </TableBox>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-12 text-t2">
+          {Object.values(STATUS_MARK).map((s) => (
+            <span key={s.label} className="inline-flex items-center gap-1"><s.icon size={14} className={s.cls} aria-hidden /> {s.label}</span>
+          ))}
+          <span>nessun segno: evidenza insufficiente</span>
         </div>
-        <Legend items={[{ label: 'copertura confermata', color: '#00ff41' }, { label: 'troppe violazioni', color: '#ff3e3e' },
-          { label: 'troppo poche', color: '#ffb800' }, { label: 'evidenza insufficiente', color: '#6a6a6a' }]} />
       </Panel>
 
-      <div className="grid gap-4 grid-cols-2 max-xl:grid-cols-1 items-start">
-        <Panel title="Pesi della media dei modelli all'ultimo giorno"
+      <div className="grid grid-cols-2 items-start gap-4 max-2xl:grid-cols-1">
+        <Panel title="Pesi della media dei modelli all'ultimo giorno" icon={PieChart}
           note="Probabilità a posteriori di ogni modello dati tutti i giorni della finestra (prior uniforme sui modelli). Il VaR mostrato nella panoramica è quello di questa media.">
-          <div className="space-y-2.5">
+          <div className="flex flex-col">
             {A.map((a) => {
               const w = a.models.filter((m) => typeof m.weight === 'number' && m.weight > 0);
               const top = w.reduce<ModelRow | null>((x, y) => (!x || (y.weight || 0) > (x.weight || 0) ? y : x), null);
               return (
-                <button key={a.asset} type="button" onClick={() => open(a.asset)} className="w-full grid grid-cols-[4rem_1fr_7.5rem] max-sm:grid-cols-[3.5rem_1fr_6rem] gap-2 items-center text-[10px] group">
-                  <span className="text-left font-bold text-[#c9c9c9] group-hover:text-neoGreen">{a.asset}</span>
-                  <span className="flex h-4 w-full bg-white/5 overflow-hidden">
+                <a key={a.asset} href={assetHref(a.asset)}
+                  className="group grid grid-cols-[5rem_1fr_9rem] items-center gap-3 rounded-sm py-1.5 text-14 hover:bg-s2 max-sm:grid-cols-[4.5rem_1fr_7.5rem] max-sm:gap-2">
+                  <span className="num font-semibold text-t1 group-hover:underline">{a.asset}</span>
+                  <span className="flex h-3 w-full overflow-hidden rounded-sm bg-s3">
                     {w.map((m) => (
                       <span key={m.model} className="h-full" title={`${m.model}: ${num(m.weight, 3)}`}
                         style={{ width: `${(m.weight || 0) * 100}%`, background: modelColor(m.model, models.indexOf(m.model)) }} />
                     ))}
                   </span>
-                  <span className="text-left truncate" style={{ color: top ? modelColor(top.model, models.indexOf(top.model)) : undefined }}>
-                    {top ? `${top.model} ${num(top.weight, 2)}` : '—'}
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-12 text-t2">
+                    {top ? <><Swatch square color={modelColor(top.model, models.indexOf(top.model))} /><span className="truncate">{top.model} <span className="num text-t1">{num(top.weight, 2)}</span></span></> : MINUS}
                   </span>
-                </button>
+                </a>
               );
             })}
           </div>
-          <Legend items={models.filter((m) => m !== 'BMA').map((m, i) => ({ label: m, color: modelColor(m, i) }))} />
+          <Legend items={models.filter((m) => m !== 'BMA').map((m) => ({ label: m, color: modelColor(m, models.indexOf(m)), square: true }))} />
         </Panel>
 
-        <Panel title="Parametri stimati all'ultimo giorno"
+        <Panel title="Parametri stimati all'ultimo giorno" icon={SlidersHorizontal}
           note={<>Persistenza: somma dei coefficienti HAR, con intervallo al 95%. Giorno della settimana: log Bayes factor del modello con le dummy
-            contro quello senza (positivo a favore delle dummy; vicino a zero il verdetto può dipendere dalla scala della prior) e giorno con
+            contro quello senza (positivo a favore delle dummy, in grassetto oltre ±2,3; vicino a zero il verdetto può dipendere dalla scala della prior) e giorno con
             l'effetto più forte, come rapporto della varianza realizzata rispetto al lunedì. δ e ν: modello SV-t.</>}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-[11px]">
+          <TableBox>
+            <table className={T.table}>
               <thead>
-                <tr className="text-[9px] text-[#606060] uppercase tracking-widest border-b border-white/5">
-                  <th className={clsx(th, '!text-left pl-0')}>Asset</th>
-                  <th className={th}>Persistenza</th>
-                  <th className={th}>log BF giorno</th>
-                  <th className={th}>Effetto più forte</th>
-                  <th className={th}><G>δ</G> SV-t</th>
-                  <th className={th}><G>ν</G> SV-t</th>
+                <tr className={T.head}>
+                  <th className={T.th}>Asset</th>
+                  <th className={cx(T.th, T.right)}>Persistenza</th>
+                  <th className={cx(T.th, T.right)}>log BF giorno</th>
+                  <th className={cx(T.th, T.right)}>Effetto più forte</th>
+                  <th className={cx(T.th, T.right)}>δ SV-t</th>
+                  <th className={cx(T.th, T.right)}>ν SV-t</th>
                 </tr>
               </thead>
               <tbody>
@@ -158,28 +240,31 @@ export const ModelsView = ({ summary, open }: { summary: Summary; open: (asset: 
                   const eff = a.day_effects ? Object.entries(a.day_effects).reduce<[string, number] | null>((x, y) => (!x || Math.abs(y[1]) > Math.abs(x[1]) ? y : x), null) : null;
                   const lbf = a.dummies_lbf;
                   return (
-                    <tr key={a.asset} onClick={() => open(a.asset)} className="border-b border-white/[0.04] cursor-pointer hover:bg-white/[0.03] group">
-                      <td className={clsx(td, '!text-left pl-0 font-bold text-white group-hover:text-neoGreen')}>{a.asset}</td>
-                      <td className={td}>{num(p.persistence.mean, 3)} <span className="text-[#606060]">[{num(p.persistence.lo, 2)}, {num(p.persistence.hi, 2)}]</span></td>
-                      <td className={clsx(td, typeof lbf !== 'number' ? 'text-[#606060]' : lbf > LOG10 ? 'text-neoGreen' : lbf < -LOG10 ? 'text-[#ff6b6b]' : 'text-[#9a9a9a]')}>{signed(lbf, 1)}</td>
-                      <td className={td}>{eff ? <>{DAY_IT[eff[0]] || eff[0]} ×{num(Math.exp(eff[1]), 2)}</> : '—'}</td>
-                      <td className={td}>{num(p.sv_delta.mean, 3)}</td>
-                      <td className={td}>{num(p.sv_nu.mean, 1)}</td>
+                    <tr key={a.asset} {...rowLink(assetHref(a.asset))} className={cx(T.row, 'cursor-pointer hover:bg-s2')}>
+                      <td className={T.first}><a href={assetHref(a.asset)} className="num rounded-sm hover:underline">{a.asset}</a></td>
+                      <td className={T.n}>{num(p.persistence.mean, 3)} <span className="text-t3">[{num(p.persistence.lo, 2)}; {num(p.persistence.hi, 2)}]</span></td>
+                      <td className={cx(T.n, typeof lbf !== 'number' ? 'text-t3' : Math.abs(lbf) > LOG10 ? 'font-semibold' : 'text-t2')}>{signed(lbf, 1)}</td>
+                      <td className={cx(T.td, 'whitespace-nowrap text-right')}>{eff ? <>{DAY_IT[eff[0]] || eff[0]} <span className="num text-t1">×{num(Math.exp(eff[1]), 2)}</span></> : MINUS}</td>
+                      <td className={T.n}>{num(p.sv_delta.mean, 3)}</td>
+                      <td className={T.n}>{num(p.sv_nu.mean, 1)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
+          </TableBox>
         </Panel>
       </div>
 
-      <Panel title="I modelli">
-        <div className="grid grid-cols-2 max-lg:grid-cols-1 gap-x-6 gap-y-1.5 text-[11px] leading-relaxed text-[#8a8a8a]">
+      <Panel title="I modelli" icon={List}>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-14 text-t2 max-lg:grid-cols-1">
           {models.map((m, i) => MODEL_INFO[m] && (
-            <div key={m}><b style={{ color: modelColor(m, i) }}>{m}</b>: {MODEL_INFO[m].text}.</div>
+            <div key={m} className="flex gap-2">
+              <dt className="shrink-0 pt-px"><ModelName m={m} i={i} /></dt>
+              <dd>{MODEL_INFO[m].text}.</dd>
+            </div>
           ))}
-        </div>
+        </dl>
       </Panel>
     </div>
   );

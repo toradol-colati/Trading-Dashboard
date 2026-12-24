@@ -13,6 +13,10 @@ export type ApiErrorKind = 'unreachable' | 'http' | 'mock' | 'invalid';
 export class ApiError extends Error {
   kind: ApiErrorKind;
   status: number | null;
+  /** il codice dell'errore scritto dall'API nel campo `error` (per esempio not_available), se c'è */
+  code: string | null = null;
+  /** il messaggio dell'API così com'è, senza il numero dell'errore */
+  detail: string | null = null;
   constructor(kind: ApiErrorKind, message: string, status: number | null = null) {
     super(message);
     this.name = 'ApiError';
@@ -78,7 +82,13 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (!type.includes('json') && (res.status === 404 || res.status === 405)) {
       throw new ApiError('unreachable', "A questo indirizzo c'è l'interfaccia ma non l'API di UGT.", res.status);
     }
-    throw new ApiError('http', describe(res.status, body), res.status);
+    const failure = new ApiError('http', describe(res.status, body), res.status);
+    if (body && typeof body === 'object') {
+      const b = body as Record<string, unknown>;
+      if (typeof b.error === 'string') failure.code = b.error;
+      if (typeof b.message === 'string') failure.detail = b.message;
+    }
+    throw failure;
   }
   if (!type.includes('json')) throw new ApiError('invalid', "La risposta dell'API non è nel formato atteso.", res.status);
   return body as T;

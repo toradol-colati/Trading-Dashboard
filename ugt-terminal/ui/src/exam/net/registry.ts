@@ -1,9 +1,30 @@
-// Corsi, progetti e schede dei progetti di Network Analysis e di Social Media and Web Analytics.
-// Indirizzi: #/esami/<corso>/<numero del progetto>/<scheda>[/<elemento>], per esempio #/esami/na/2/legami/NVDA.
+// I progetti d'esame, corso per corso: è l'elenco da cui nascono la barra laterale, la pagina
+// d'ingresso e le schede di ogni progetto.
+//
+// Bayesian Econometrics e Predictive Business and Finance hanno un progetto ciascuno, con pagine
+// proprie: #/esami/bayesian/<scheda>[/<asset>] e #/esami/pbf. Network Analysis e Social Media and
+// Web Analytics hanno più progetti, le cui schede sono scritte dal servizio exam-networks:
+// #/esami/<corso>/<numero del progetto>/<scheda>[/<elemento>], per esempio #/esami/na/2/legami/NVDA.
 
 export type TabDef = { id: string; label: string };
 export type ProjectDef = { id: string; n: number; title: string; question: string; tabs: readonly TabDef[] };
 export type CourseDef = { id: 'na' | 'smwa'; name: string; projects: readonly ProjectDef[] };
+
+// Titolo e descrizione di questi due progetti sono provvisori: si cambiano qui.
+export type SingleDef = { id: 'bayesian' | 'pbf'; course: string; title: string; question: string; tabs: readonly TabDef[] };
+export const SINGLES: readonly SingleDef[] = [
+  {
+    id: 'bayesian', course: 'Bayesian Econometrics', title: 'Volatilità e VaR del prossimo giorno',
+    question: "Più modelli prevedono volatilità e VaR di ogni asset per il giorno di borsa successivo; una regola settimanale dice se mantenere o ridurre l'acquisto del PAC.",
+    tabs: [{ id: 'panoramica', label: 'Panoramica' }, { id: 'asset', label: 'Asset' }, { id: 'modelli', label: 'Modelli' },
+      { id: 'pac', label: 'Decisione PAC' }, { id: 'jpr', label: 'Replica JPR' }],
+  },
+  {
+    id: 'pbf', course: 'Predictive Business and Finance', title: 'Volatilità realizzata con i modelli del corso',
+    question: 'La stessa previsione del progetto Bayesian con i modelli frequentisti del corso: stessi asset, stessa finestra, stesse misure.',
+    tabs: [],
+  },
+];
 
 export const COURSES: readonly CourseDef[] = [
   {
@@ -55,3 +76,21 @@ export const COURSES: readonly CourseDef[] = [
 ];
 
 export const courseOf = (id: string | undefined) => COURSES.find((c) => c.id === id);
+
+/** Il passo del servizio exam-networks il cui messaggio è "l'ultimo risultato" del progetto nella pagina d'ingresso. */
+export const DAILY_STEP: Record<string, string> = {
+  na1: 'na1_daily', na2: 'na2_daily', na3: 'na3_daily', na4: 'na4_copies',
+  smwa1: 'smwa1_daily', smwa2: 'smwa2_daily', smwa3: 'smwa3_daily',
+};
+
+/** Una voce dell'elenco dei progetti: dove porta, a che corso appartiene, come si chiama. */
+export type Entry = { id: string; path: string; course: string; title: string; question: string };
+
+/** Tutti i progetti in ordine, raggruppati per corso. */
+export const CATALOG: readonly { course: string; projects: readonly Entry[] }[] = [
+  ...SINGLES.map((s) => ({ course: s.course, projects: [{ id: s.id, path: s.id, course: s.course, title: s.title, question: s.question }] })),
+  ...COURSES.map((c) => ({
+    course: c.name,
+    projects: c.projects.map((p) => ({ id: p.id, path: `${c.id}/${p.n}`, course: c.name, title: p.title, question: p.question })),
+  })),
+];

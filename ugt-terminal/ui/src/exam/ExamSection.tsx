@@ -1,188 +1,287 @@
-import { clsx } from 'clsx';
-import { GraduationCap } from 'lucide-react';
-import { useJson, when, nextRun, day, type Load, type Summary, type PipelineStatus } from './data';
-import { Notice, Loading, Tabs } from './ui';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronRight, LayoutGrid, TriangleAlert } from 'lucide-react';
+import { Card, Empty, Failure, PageBar, cx } from '../components/ui';
+import { SectionBoundary } from '../components/SectionBoundary';
+import { dmHm, dmyHm } from '../lib/format';
+import { useSystem } from '../lib/system';
+import { useJson, nextRun, when, type Load, type PipelineStatus, type Summary } from './data';
+import { clockOrDay, nextUpdate, projectRows, type ProjectRow } from './landing';
+import { ProjectPage } from './Project';
+import { Loading, Notice } from './ui';
 import { Overview } from './Overview';
 import { AssetView } from './AssetView';
 import { ModelsView } from './ModelsView';
 import { DecisionView } from './DecisionView';
 import { JprView } from './JprView';
 import { PbfView } from './PbfView';
-import { SectionBoundary } from '../components/SectionBoundary';
-import { NetSection, summaryLine, serviceStopped, isFailed, isWaiting } from './net/NetSection';
-import { COURSES, courseOf } from './net/registry';
+import { NetProject } from './net/NetSection';
+import { SINGLES, courseOf } from './net/registry';
 import type { NetStatus } from './net/types';
 
-// Sezione Progetti d'esame: pagina separata dalla dashboard (#/esami/...). In testa i quattro corsi.
-// Bayesian e PBF sono di sola lettura: #/esami/<progetto>/<scheda>[/<asset>], per esempio
-// #/esami/bayesian/asset/BTC. Network Analysis e Social Media hanno più progetti per corso:
-// #/esami/<na|smwa>/<numero>/<scheda>[/<elemento>], con i soli inserimenti descritti in net/Panels.
+// Sezione Esami. A sinistra l'elenco di tutti i progetti, corso per corso; a destra la pagina
+// d'ingresso con l'ultimo risultato di ciascuno (#/esami) oppure la pagina di un progetto:
+//   #/esami/bayesian/<scheda>[/<asset>]   #/esami/pbf
+//   #/esami/<na|smwa>/<numero>/<scheda>[/<elemento>]
+// Sul telefono l'elenco è la prima schermata e il progetto si apre sopra, con il ritorno in alto.
+// Bayesian e PBF sono di sola lettura; nei progetti di rete i soli inserimenti sono quelli di
+// net/Panels.
 
-const REFRESH = 10 * 60 * 1000;          // i file cambiano una volta al giorno; la pagina può restare aperta
+const MINUTE = 60 * 1000;
+const REFRESH = 5 * MINUTE;              // i file cambiano una volta al giorno; la pagina può restare aperta
 
 type Props = { route: string[]; go: (path: string) => void; phone?: boolean };
 
-const PROJECTS = [
-  { id: 'bayesian', name: 'Bayesian Econometrics' },
-  { id: 'pbf', name: 'Predictive Business and Finance' },
-] as const;
+type Group = { course: string; rows: ProjectRow[] };
 
-const TABS = [
-  { id: 'panoramica', label: 'Panoramica' },
-  { id: 'asset', label: 'Asset' },
-  { id: 'modelli', label: 'Modelli' },
-  { id: 'pac', label: 'Decisione PAC' },
-  { id: 'jpr', label: 'Replica JPR' },
-] as const;
-type TabId = (typeof TABS)[number]['id'];
+// ── barra laterale ───────────────────────────────────────────────────────────
 
-const ServiceStatus = ({ load }: { load: Load<PipelineStatus> }) => {
-  if (load.state === 'loading') return null;
-  if (load.state !== 'ok') {
-    return <span className="text-[10px] text-[#ffb800]">{load.state === 'missing' ? 'nessuna esecuzione completata finora' : load.message}</span>;
-  }
-  const s = load.data;
-  const next = nextRun(s.last_end);
+const sideItem = 'flex min-h-[36px] items-center gap-2 rounded px-2.5 py-1.5 text-14 transition-colors';
+const sideState = (on: boolean) => (on ? 'bg-accent-bg font-medium text-accent' : 'text-t2 hover:bg-s2 hover:text-t1');
+
+function Sidebar({ groups, current }: { groups: Group[]; current: string | null }) {
   return (
-    <div className="text-[10px] leading-relaxed text-[#8a8a8a] md:text-right">
-      <span className="inline-flex items-center gap-1.5">
-        <span className={clsx('h-1.5 w-1.5 rounded-full', s.ok ? 'bg-neoGreen' : 'bg-[#ff3e3e]')} />
-        ultima esecuzione {when(s.last_end)} <b className={s.ok ? 'text-neoGreen' : 'text-[#ff3e3e]'}>{s.ok ? 'riuscita' : 'fallita'}</b>
-      </span>
-      {next && <div>prossima {when(next)}</div>}
+    <nav aria-label="Progetti d'esame" className="flex w-[286px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-bg p-2.5 max-lg:w-[232px]">
+      <a href="#/esami" aria-current={current === null ? 'page' : undefined} className={cx(sideItem, sideState(current === null))}>
+        <LayoutGrid size={16} className="shrink-0" aria-hidden />
+        Tutti i progetti
+      </a>
+      {groups.map((g) => (
+        <div key={g.course} className="flex flex-col gap-0.5">
+          <h2 className="px-2.5 pb-1 text-12 font-semibold text-t1">{g.course}</h2>
+          {g.rows.map((r) => (
+            <a key={r.id} href={`#/esami/${r.path}`} aria-current={current === r.id ? 'page' : undefined} className={cx(sideItem, sideState(current === r.id))}>
+              <span className="min-w-0 flex-1">{r.title}</span>
+              {r.state === 'failed' || r.state === 'error' ? (
+                <TriangleAlert size={16} className="shrink-0 text-warn" role="img" aria-label="Da controllare" />
+              ) : r.state === 'none' ? (
+                <span className="shrink-0 text-12 text-t3">in arrivo</span>
+              ) : null}
+            </a>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+// ── pagina d'ingresso ────────────────────────────────────────────────────────
+
+/** La riga "Ultimo risultato": in ambra con il triangolo se qualcosa è fallito, in grigio se non c'è ancora. */
+function Result({ row, className, quiet }: { row: ProjectRow; className?: string; /** sotto un titolo: in grigio */ quiet?: boolean }) {
+  const alert = row.state === 'failed' || row.state === 'error';
+  return (
+    <div className={cx('min-w-0', className)}>
+      <p className={cx('flex items-start gap-2', alert ? 'text-warn' : row.state === 'ok' && !quiet ? 'text-t1' : row.state === 'ok' || row.state === 'waiting' ? 'text-t2' : 'text-t3')}>
+        {alert ? <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden /> : null}
+        <span className="min-w-0 break-words">{row.result}</span>
+      </p>
+      {row.aside ? <p className="text-12 text-t3">{row.aside}</p> : null}
     </div>
   );
-};
+}
 
-// stato del servizio exam-networks, per i corsi con più progetti
-const NetServiceStatus = ({ load }: { load: Load<NetStatus> }) => {
-  if (load.state === 'loading') return null;
-  if (load.state !== 'ok') {
-    return <span className="text-[10px] text-[#ffb800]">{load.state === 'missing' ? 'nessuna esecuzione completata finora' : load.message}</span>;
-  }
-  const steps = Array.isArray(load.data.steps) ? load.data.steps : [];
-  const failed = steps.filter(isFailed).length;
-  const waiting = steps.filter(isWaiting).length;
-  const done = steps.filter((s) => s.ok === true).length;
-  const running = steps.filter((s) => s.running);
-  const stopped = serviceStopped(load);
-  const next = steps.map((s) => s.next).filter((x): x is string => !!x).sort()[0];
+const count = (groups: Group[]) => groups.reduce((n, g) => n + g.rows.length, 0);
+const COLS = 'grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)_64px_16px] items-center gap-x-5';
+
+function Landing({ groups, next }: { groups: Group[]; next: string | null }) {
   return (
-    <div className="text-[10px] leading-relaxed text-[#8a8a8a] md:text-right">
-      <span className="inline-flex items-center gap-1.5">
-        <span className={clsx('h-1.5 w-1.5 rounded-full', stopped || (waiting && !failed) ? 'bg-[#ffb800]' : failed ? 'bg-[#ff3e3e]' : 'bg-neoGreen')} />
-        {stopped ? <span>servizio fermo dal {when(load.data.updated)}</span>
-          : <span>passi riusciti <b className={failed ? 'text-[#ff3e3e]' : 'text-neoGreen'}>{done} su {steps.length}</b>{failed ? `, falliti ${failed}` : ''}{waiting ? `, in attesa ${waiting}` : ''}</span>}
-      </span>
-      <div>{running.length ? `in corso: ${running.map((s) => s.title).join(', ')}` : next ? `prossima esecuzione ${when(next)}` : ''}</div>
+    <div className="flex flex-col gap-3 px-5 pb-6 pt-4">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+        <div>
+          <h1 className="text-20 font-semibold text-t1">Progetti d'esame</h1>
+          <p className="text-14 text-t2">{count(groups)} progetti in {groups.length} corsi, con l'ultimo risultato di ciascuno</p>
+        </div>
+        {next ? <p className="text-12 text-t3">prossimo aggiornamento <span className="num text-t2">{dmHm(next)}</span></p> : null}
+      </header>
+      <Card>
+        {groups.map((g, i) => (
+          <section key={g.course} aria-label={g.course}>
+            <div className={cx(COLS, 'min-h-[36px] border-b border-line bg-s2 px-4 py-1.5', i > 0 && 'border-t-0')}>
+              <h2 className="text-14 font-semibold text-t1">{g.course}</h2>
+              {i === 0 ? <span className="text-12 text-t3">Ultimo risultato</span> : <span />}
+              {i === 0 ? <span className="text-right text-12 text-t3">Aggiornato</span> : <span />}
+              <span />
+            </div>
+            {g.rows.map((r) => (
+              <a key={r.id} href={`#/esami/${r.path}`} className={cx(COLS, 'focus-inset min-h-[65px] border-b border-line px-4 py-2.5 transition-colors last:border-b-0 hover:bg-s2')}>
+                <div className="min-w-0">
+                  <p className="text-14 font-semibold text-t1">{r.title}</p>
+                  {/* una riga sola: la domanda per intero è nella pagina del progetto */}
+                  <p className="truncate text-12 text-t2" title={r.question}>{r.question}</p>
+                </div>
+                <Result row={r} className="text-14" />
+                <span className="num text-right text-12 text-t2">{clockOrDay(r.updated) ?? <span aria-label="nessun risultato">–</span>}</span>
+                <ChevronRight size={16} className="text-t3" aria-hidden />
+              </a>
+            ))}
+          </section>
+        ))}
+      </Card>
     </div>
   );
-};
+}
 
-const projectLine = (load: Load<Summary>) => {
-  if (load.state === 'loading') return { dot: 'bg-[#444]', text: 'caricamento' };
-  if (load.state === 'missing') return { dot: 'bg-[#444]', text: 'nessun risultato ancora' };
-  if (load.state === 'error') return { dot: 'bg-[#ff3e3e]', text: 'errore nel caricamento' };
-  const a = load.data.assets;
-  const last = a.map((x) => x.data_through).sort().pop();
-  return { dot: 'bg-neoGreen', text: `${a.length} asset · dati al ${day(last)}` };
-};
+function PhoneList({ groups }: { groups: Group[] }) {
+  return (
+    <div className="flex flex-col">
+      <h1 className="sr-only">Progetti d'esame</h1>
+      {groups.map((g) => (
+        <section key={g.course} aria-label={g.course}>
+          <h2 className="border-b border-line bg-s2 px-4 py-2 text-12 font-semibold text-t2">{g.course}</h2>
+          {g.rows.map((r) => (
+            <a key={r.id} href={`#/esami/${r.path}`} className="focus-inset flex min-h-[64px] items-center gap-3 border-b border-line px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-16 font-semibold text-t1">{r.title}</p>
+                <Result row={r} className="text-14" quiet />
+              </div>
+              <ChevronRight size={20} className="shrink-0 text-t3" aria-hidden />
+            </a>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
 
-export default function ExamSection({ route, go }: Props) {
+// ── Bayesian e PBF ───────────────────────────────────────────────────────────
+
+/** Lo stato del servizio exam-projects in una riga, e ciò che la riga apre. */
+function pipelineLine(status: Load<PipelineStatus>): { line: string | null; warn: boolean } {
+  if (status.state === 'loading') return { line: null, warn: false };
+  if (status.state === 'missing') return { line: 'nessuna esecuzione completata finora', warn: false };
+  if (status.state === 'error') return { line: status.message, warn: true };
+  return status.data.ok ? { line: 'ultima esecuzione riuscita', warn: false } : { line: 'ultima esecuzione fallita', warn: true };
+}
+
+function PipelineDetails({ status, generated }: { status: Load<PipelineStatus>; generated: string | null }) {
+  if (status.state !== 'ok') return null;
+  const s = status.data;
+  const next = nextRun(new Date().toISOString());
+  const rows: [string, ReactNode][] = [
+    ['Ultima esecuzione', <>iniziata il {when(s.last_start)}, finita il {when(s.last_end)}: {s.ok ? 'riuscita' : 'fallita'}</>],
+    ['File dei risultati', generated ? <>scritto il {dmyHm(generated)}</> : 'non ancora scritto'],
+    ['Prossima esecuzione', next ? when(next) : 'non in programma'],
+    ['Registro sul server', <>volume exam-data, file <code className="num text-t1">{s.log}</code></>],
+  ];
+  return (
+    <Card className="px-3 py-2">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-14">
+        {rows.map(([k, v]) => [<dt key={`${k}k`} className="text-t3">{k}</dt>, <dd key={`${k}v`} className="text-t2">{v}</dd>])}
+      </dl>
+    </Card>
+  );
+}
+
+function BayesProject({ route, go, phone, bayes, status }: Props & { bayes: Load<Summary>; status: Load<PipelineStatus> }) {
+  const def = SINGLES[0];
+  const tab = def.tabs.find((t) => t.id === route[1])?.id || 'panoramica';
+  const sub = (path: string) => go(`bayesian/${path}`);
+  const asset = route[1] === 'asset' ? route[2] : undefined;
+  // la scheda Asset ricorda l'asset aperto: tornandoci dalle altre schede si ritrova quello
+  const [kept, setKept] = useState(asset);
+  useEffect(() => { if (asset) setKept(asset); }, [asset]);
+  const { line, warn } = pipelineLine(status);
+  const data = bayes.state === 'ok' ? bayes.data : null;
+  const hasAssets = !!data && Array.isArray(data.assets) && data.assets.length > 0;
+  return (
+    <ProjectPage course={def.course} title={def.title} question={def.question} phone={phone}
+      updated={data?.generated ?? null} line={line} warn={warn}
+      details={<PipelineDetails status={status} generated={data?.generated ?? null} />}
+      tabs={def.tabs.map((t) => ({ ...t, href: `#/esami/bayesian/${t.id === 'asset' && kept ? `asset/${encodeURIComponent(kept)}` : t.id}` }))} tab={tab}>
+      {status.state === 'ok' && !status.data.ok && (
+        <Notice text={<>L'ultima esecuzione del servizio exam-projects ({when(status.data.last_end)}) è fallita: i numeri sotto sono quelli
+          dell'ultima esecuzione riuscita. Registro sul server: volume exam-data, file <code className="num">{status.data.log}</code>.</>} />
+      )}
+      {bayes.state === 'loading' && <Loading />}
+      {bayes.state === 'missing' && (
+        <Notice text={<>Il servizio exam-projects non ha ancora prodotto i risultati del progetto. Alla prima esecuzione ricostruisce lo
+          storico e la valutazione fuori campione, che richiedono alcune ore; poi l'aggiornamento è giornaliero.</>} />
+      )}
+      {bayes.state === 'error' && <Notice tone="error" text={bayes.message} />}
+      {data && !hasAssets && (
+        <Notice tone="error" text="Il file dei risultati (bayesian/output/ugt/summary.json) non contiene asset: va controllato il registro del servizio exam-projects." />
+      )}
+      {data && hasAssets && (
+        // un errore in una scheda (per esempio un file scritto da una versione diversa del servizio)
+        // resta nella scheda: l'elenco dei progetti e le altre schede restano utilizzabili
+        <SectionBoundary name={`Scheda ${def.tabs.find((t) => t.id === tab)?.label}`} resetKey={route.join('/')}>
+          {tab === 'panoramica' && <Overview summary={data} />}
+          {tab === 'asset' && <AssetView summary={data} asset={asset} select={(a) => sub(`asset/${a}`)} />}
+          {tab === 'modelli' && <ModelsView summary={data} />}
+          {tab === 'pac' && <DecisionView summary={data} />}
+          {tab === 'jpr' && <JprView jpr={data.jpr} />}
+        </SectionBoundary>
+      )}
+    </ProjectPage>
+  );
+}
+
+function PbfProject({ phone, pbf }: { phone?: boolean; pbf: Load<Summary> }) {
+  const def = SINGLES[1];
+  return (
+    <ProjectPage course={def.course} title={def.title} question={def.question} phone={phone}
+      updated={pbf.state === 'ok' ? pbf.data.generated : null}>
+      <SectionBoundary name="Scheda PBF" resetKey="pbf"><PbfView load={pbf} /></SectionBoundary>
+    </ProjectPage>
+  );
+}
+
+// ── sezione ──────────────────────────────────────────────────────────────────
+
+export default function ExamSection({ route, go, phone }: Props) {
   const course = courseOf(route[0]);
-  const project = route[0] === 'pbf' ? 'pbf' : 'bayesian';
   const bayes = useJson<Summary>('/api/exam/bayesian/summary', { refreshMs: REFRESH });
   const pbf = useJson<Summary>('/api/exam/pbf/summary', { refreshMs: REFRESH });
-  const status = useJson<PipelineStatus>('/api/exam/status', { refreshMs: REFRESH });
-  const net = useJson<NetStatus>('/api/exam/net/status', { refreshMs: course ? 15 * 1000 : REFRESH });
-  const loads = { bayesian: bayes, pbf };
+  const status = useJson<PipelineStatus>('/api/exam/status', { refreshMs: MINUTE });
+  // dentro un progetto di rete lo stato dei passi si rilegge spesso: dopo un inserimento parte un ricalcolo
+  const net = useJson<NetStatus>('/api/exam/net/status', { refreshMs: course ? 15 * 1000 : MINUTE });
+  const { widget } = useSystem();
 
-  const tab: TabId = (TABS.find((t) => t.id === route[1])?.id) || 'panoramica';
-  const sub = (path: string) => go(`${project}/${path}`);
+  const groups = projectRows({ bayes, pbf, status, net });
+  const netProject = course ? (course.projects.find((p) => String(p.n) === route[1]) || course.projects[0]) : null;
+  const current = route.length === 0 ? null : netProject ? netProject.id : route[0] === 'pbf' ? 'pbf' : route[0] === 'bayesian' ? 'bayesian' : '';
 
+  // con il server che non risponde nessun numero letto prima resta in vista: al posto della pagina c'è l'errore
+  const down = widget.error?.kind === 'unreachable' || [bayes, pbf, status, net].some((l) => l.state === 'error' && l.unreachable);
+
+  let page: ReactNode;
+  if (down) {
+    page = <Failure error={widget.error} message="Il server non risponde: i risultati dei progetti non si possono leggere." onRetry={widget.reload} />;
+  } else if (route.length === 0) {
+    page = phone ? <PhoneList groups={groups} /> : <Landing groups={groups} next={nextUpdate(net)} />;
+  } else if (course && netProject) {
+    page = (
+      <SectionBoundary name={course.name} resetKey={route.join('/')}>
+        <NetProject course={course} project={netProject} route={route.slice(2)} phone={phone}
+          go={(path) => go(`${course.id}/${netProject.n}${path ? `/${path}` : ''}`)} status={net} />
+      </SectionBoundary>
+    );
+  } else if (route[0] === 'pbf') {
+    page = <PbfProject phone={phone} pbf={pbf} />;
+  } else if (route[0] === 'bayesian') {
+    page = <BayesProject route={route} go={go} phone={phone} bayes={bayes} status={status} />;
+  } else {
+    page = (
+      <Empty title="Progetto non trovato">
+        A questo indirizzo non c'è nessun progetto. <a href="#/esami" className="text-accent underline">Tutti i progetti</a>.
+      </Empty>
+    );
+  }
+
+  if (phone) {
+    // le pagine dei progetti hanno la loro barra con il ritorno; qui la si aggiunge a ciò che le sostituisce
+    const bare = route.length > 0 && (down || current === '');
+    return (
+      <div className="flex flex-col">
+        {bare ? <PageBar phone back="#/esami" backLabel="Esami" title="Esami" /> : null}
+        {page}
+      </div>
+    );
+  }
   return (
-    <div className="font-mono text-white p-2 max-md:p-1 pb-8 space-y-4">
-      <header className="flex items-start justify-between gap-4 max-md:flex-col max-md:gap-3 border-b border-white/5 pb-4">
-        <div className="flex items-center gap-4 max-md:gap-3 min-w-0">
-          <div className="p-3 max-md:p-2 bg-neoGreen/10 border border-neoGreen/30 shrink-0">
-            <GraduationCap className="text-neoGreen" size={24} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-xl max-md:text-base font-bold tracking-tight text-white uppercase">Progetti d'esame</h1>
-            <p className="text-[10px] text-[#606060] font-bold uppercase tracking-[0.2em] max-md:tracking-[0.1em]">
-              {course ? 'Nessun ordine · dati aggiornati ogni notte' : 'Sola lettura · nessun ordine · modelli aggiornati ogni giorno'}
-            </p>
-          </div>
-        </div>
-        {course ? <NetServiceStatus load={net} /> : <ServiceStatus load={status} />}
-      </header>
-
-      {!course && status.state === 'ok' && !status.data.ok && (
-        <Notice tone="error" text={<>L'ultima esecuzione del servizio exam-projects ({when(status.data.last_end)}) è fallita: i numeri sotto sono quelli
-          dell'ultima esecuzione riuscita. Registro sul server: volume exam-data, file <code>{status.data.log}</code>.</>} />
-      )}
-
-      <nav className="grid grid-cols-4 max-xl:grid-cols-2 max-md:grid-cols-1 gap-2" aria-label="Corsi">
-        {PROJECTS.map((p) => {
-          const line = projectLine(loads[p.id]);
-          const active = !course && project === p.id;
-          return (
-            <button key={p.id} type="button" onClick={() => go(p.id)} aria-current={active ? 'page' : undefined}
-              className={clsx('text-left px-4 py-3 border transition-colors',
-                active ? 'border-neoGreen/50 bg-neoGreen/[0.06]' : 'border-[#1a1a1a] bg-[#0d0d0d] hover:border-white/20')}>
-              <div className={clsx('text-[11px] font-bold uppercase tracking-[0.18em]', active ? 'text-neoGreen' : 'text-[#bdbdbd]')}>{p.name}</div>
-              <div className="mt-1 flex items-center gap-2 text-[10px] text-[#7a7a7a]">
-                <span className={clsx('h-1.5 w-1.5 rounded-full', line.dot)} />{line.text}
-              </div>
-            </button>
-          );
-        })}
-        {COURSES.map((c) => {
-          const line = summaryLine(net, c.projects.map((p) => p.id));
-          const active = course?.id === c.id;
-          return (
-            <button key={c.id} type="button" onClick={() => go(c.id)} aria-current={active ? 'page' : undefined}
-              className={clsx('text-left px-4 py-3 border transition-colors',
-                active ? 'border-neoGreen/50 bg-neoGreen/[0.06]' : 'border-[#1a1a1a] bg-[#0d0d0d] hover:border-white/20')}>
-              <div className={clsx('text-[11px] font-bold uppercase tracking-[0.18em]', active ? 'text-neoGreen' : 'text-[#bdbdbd]')}>{c.name}</div>
-              <div className="mt-1 flex items-center gap-2 text-[10px] text-[#7a7a7a]">
-                <span className={clsx('h-1.5 w-1.5 rounded-full', line.dot)} />{line.text}
-              </div>
-            </button>
-          );
-        })}
-      </nav>
-
-      {course ? (
-        <SectionBoundary name={course.name} resetKey={route.join('/')}>
-          <NetSection course={course} route={route.slice(1)} go={(path) => go(`${course.id}/${path}`)} status={net} />
-        </SectionBoundary>
-      ) : project === 'pbf' ? <SectionBoundary name="Scheda PBF" resetKey={route.join('/')}><PbfView load={pbf} /></SectionBoundary> : (
-        <>
-          <Tabs tabs={TABS.map((t) => ({ id: t.id, label: t.label }))} active={tab}
-            onChange={(t) => sub(t === 'asset' && route[2] ? `asset/${route[2]}` : t)} />
-          {bayes.state === 'loading' && <Loading />}
-          {bayes.state === 'missing' && (
-            <Notice text={<>Il servizio exam-projects non ha ancora prodotto i risultati del progetto. Alla prima esecuzione ricostruisce lo
-              storico e la valutazione fuori campione, che richiedono alcune ore; poi l'aggiornamento è giornaliero.</>} />
-          )}
-          {bayes.state === 'error' && <Notice tone="error" text={bayes.message} />}
-          {bayes.state === 'ok' && !(Array.isArray(bayes.data.assets) && bayes.data.assets.length > 0) && (
-            <Notice tone="error" text="Il file dei risultati (bayesian/output/ugt/summary.json) non contiene asset: va controllato il registro del servizio exam-projects." />
-          )}
-          {bayes.state === 'ok' && Array.isArray(bayes.data.assets) && bayes.data.assets.length > 0 && (
-            // un errore in una scheda (per esempio un file scritto da una versione diversa del servizio)
-            // resta nella scheda: intestazione, progetti e schede restano utilizzabili
-            <SectionBoundary name={`Scheda ${TABS.find((t) => t.id === tab)?.label}`} resetKey={route.join('/')}>
-              {tab === 'panoramica' && <Overview summary={bayes.data} open={(a) => sub(`asset/${a}`)} goTab={sub} />}
-              {tab === 'asset' && <AssetView summary={bayes.data} asset={route[2]} select={(a) => sub(`asset/${a}`)} />}
-              {tab === 'modelli' && <ModelsView summary={bayes.data} open={(a) => sub(`asset/${a}`)} />}
-              {tab === 'pac' && <DecisionView summary={bayes.data} />}
-              {tab === 'jpr' && <JprView jpr={bayes.data.jpr} />}
-            </SectionBoundary>
-          )}
-        </>
-      )}
+    <div className="flex min-h-0 flex-1">
+      <Sidebar groups={down ? groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, state: 'loading' as const })) })) : groups} current={current} />
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">{page}</div>
     </div>
   );
 }

@@ -1,112 +1,239 @@
-import type { ReactNode } from 'react';
-import { clsx } from 'clsx';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Check, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Loading as BaseLoading, Notice as BaseNotice, cx } from '../components/ui';
 import { STATUS_INFO } from './data';
 
-// Elementi grafici della sezione Progetti d'esame, nello stile delle card di UGT.
+// I pezzi della sezione Esami, fatti con quelli del resto di UGT (components/ui) e con gli stessi
+// nomi di colore. Qui stanno le sole cose che servono alle schede dei progetti: il riquadro con
+// titolo e nota, i riquadri dei valori, le legende e lo stile comune dei grafici.
 
-// Lettere greche dentro etichette in maiuscolo: text-transform le cambierebbe (δ → Δ, ν → N)
-export const G = ({ children }: { children: ReactNode }) => <span className="normal-case">{children}</span>;
+// ── riquadro ─────────────────────────────────────────────────────────────────
 
-export const Panel = ({ title, right, children, note, className }: {
-  title: ReactNode; right?: ReactNode; children: ReactNode; note?: ReactNode; className?: string;
-}) => (
-  <section className={clsx('bg-[#0d0d0d] border border-[#1a1a1a] flex flex-col min-w-0', className)}>
-    <header className="min-h-8 px-3 py-1.5 border-b border-[#1a1a1a] bg-[#121212] flex items-center justify-between gap-3">
-      <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#888]">{title}</h3>
-      {right}
-    </header>
-    <div className="p-3 flex-1 min-w-0">{children}</div>
-    {note && <footer className="px-3 pb-3 -mt-1 text-[11px] leading-relaxed text-[#6f6f6f]">{note}</footer>}
-  </section>
-);
+type PanelProps = {
+  title: ReactNode;
+  /** accanto al titolo, in grigio: che cosa contiene il riquadro */
+  meta?: ReactNode;
+  icon?: LucideIcon;
+  right?: ReactNode;
+  children: ReactNode;
+  /** spiegazione sotto il contenuto */
+  note?: ReactNode;
+  className?: string;
+};
 
-export const Notice = ({ text, tone = 'warn' }: { text: ReactNode; tone?: 'warn' | 'error' | 'info' }) => (
-  <div className={clsx('px-4 py-3 border text-[11px] leading-relaxed flex gap-2 items-start',
-    tone === 'error' ? 'border-[#ff3e3e]/40 bg-[#ff3e3e]/5 text-[#ffb3b3]'
-      : tone === 'info' ? 'border-white/10 bg-white/[0.02] text-[#9a9a9a]'
-        : 'border-[#ffb800]/30 bg-[#ffb800]/5 text-[#e8cf8a]')}>
-    <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-    <div className="min-w-0 break-words">{text}</div>
-  </div>
-);
-
-export const Loading = ({ text = 'Caricamento' }: { text?: string }) => (
-  <div className="flex items-center gap-2 px-4 py-6 text-[10px] uppercase tracking-[0.2em] text-[#606060]">
-    <Loader2 size={12} className="animate-spin" /> {text}
-  </div>
-);
-
-export const StatusBadge = ({ status, title }: { status: string; title?: string }) => {
-  const s = STATUS_INFO[status] || { label: status, cls: 'text-[#888] border-white/10' };
+export function Panel({ title, meta, icon: Icon, right, children, note, className }: PanelProps) {
   return (
-    <span title={title} className={clsx('inline-block text-[9px] font-bold px-1.5 py-0.5 border leading-none whitespace-nowrap', s.cls)}>
-      {s.label}
+    <section className={cx('flex min-w-0 flex-col overflow-hidden rounded border border-line bg-s1', className)}>
+      <header className="flex min-h-[36px] flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-s2 px-3 py-1.5">
+        {Icon ? <Icon size={16} className="shrink-0 text-t3" aria-hidden /> : null}
+        <h3 className="text-14 font-semibold text-t1">{title}</h3>
+        {meta ? <span className="min-w-0 text-12 text-t3">{meta}</span> : null}
+        {right ? <div className="ml-auto flex min-w-0 items-center gap-2">{right}</div> : null}
+      </header>
+      <div className="min-w-0 flex-1 p-3">{children}</div>
+      {note ? <footer className="border-t border-line px-3 py-2 text-12 text-t2">{note}</footer> : null}
+    </section>
+  );
+}
+
+// ── avvisi e attese ──────────────────────────────────────────────────────────
+
+/** Avviso di una scheda. `warn` e `error` sono problemi; `info` è una nota in grigio. */
+export function Notice({ text, tone = 'warn' }: { text: ReactNode; tone?: 'warn' | 'error' | 'info' }) {
+  return <BaseNotice tone={tone}><div className="break-words">{text}</div></BaseNotice>;
+}
+
+export function Loading({ text = 'Caricamento' }: { text?: string }) {
+  return <BaseLoading what={text} className="justify-start" compact />;
+}
+
+/** Nessuna riga, nessun dato: una frase in grigio dentro il riquadro. */
+export const Quiet = ({ children }: { children: ReactNode }) => <p className="py-1 text-14 text-t2">{children}</p>;
+
+// ── segni ────────────────────────────────────────────────────────────────────
+
+/** Esito del test di copertura del VaR: la parola, con un'icona. L'ambra solo quando il VaR sbaglia. */
+export function StatusBadge({ status, title }: { status: string; title?: string }) {
+  const s = STATUS_INFO[status];
+  const Icon = s?.alert ? TriangleAlert : status === 'coverage_ok' ? Check : null;
+  return (
+    <span title={title}
+      className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 py-px text-12 font-medium',
+        s?.alert ? 'border-warn text-warn' : status === 'coverage_ok' ? 'border-line2 text-t1' : 'border-line text-t3')}>
+      {Icon ? <Icon size={12} aria-hidden /> : null}
+      {s?.label || status}
     </span>
   );
+}
+
+export type Mark = { color: string; dash?: string };
+
+/** Il trattino colorato che dice di che colore è una serie in un grafico. */
+export function Swatch({ color, dash, square }: Mark & { square?: boolean }) {
+  if (square) return <span aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color }} />;
+  return <span aria-hidden className="inline-block w-4 shrink-0" style={{ borderTop: `2px ${dash ? 'dashed' : 'solid'} ${color}` }} />;
+}
+
+type ChipItem<T extends string> = { id: T; label: ReactNode };
+
+/** Scelte in riga dentro una scheda (asset, periodo, modello). `mark` aggiunge il colore della serie. */
+export function Chips<T extends string>({ items, active, onChange, mark, label }: {
+  items: readonly ChipItem<T>[]; active: T; onChange: (id: T) => void; mark?: (id: T) => Mark; label?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+      {items.map((it) => {
+        const on = active === it.id;
+        return (
+          <button key={it.id} type="button" aria-pressed={on} onClick={() => onChange(it.id)}
+            className={cx('inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded px-2.5 text-14 font-medium transition-colors',
+              on ? 'bg-accent-bg text-accent' : 'text-t2 hover:bg-s2 hover:text-t1')}>
+            {mark ? <Swatch {...mark(it.id)} /> : null}
+            {it.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+type KpiTone = 'gain' | 'loss' | 'warn' | 'muted';
+const KPI_TONE: Record<KpiTone, string> = { gain: 'text-gain', loss: 'text-loss', warn: 'text-warn', muted: 'text-t3' };
+
+/** Un valore con la sua etichetta. Il colore solo dove ha un significato: un numero con il segno, o un avviso. */
+export function Kpi({ label, value, sub, tone, text }: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: KpiTone; text?: boolean }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-sm bg-s2 px-3 py-2.5">
+      <span className="text-12 text-t2">{label}</span>
+      <span className={cx('break-words font-semibold', text ? 'text-16' : 'num text-20', tone ? KPI_TONE[tone] : 'text-t1')}>{value}</span>
+      {sub ? <span className="text-12 text-t3">{sub}</span> : null}
+    </div>
+  );
+}
+
+export function Legend({ items }: { items: (Mark & { label: string; square?: boolean })[] }) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+      {items.map((k) => (
+        <span key={k.label} className="inline-flex items-center gap-1.5 text-12 text-t2">
+          <Swatch color={k.color} dash={k.dash} square={k.square} />
+          {k.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// ── tabelle ──────────────────────────────────────────────────────────────────
+
+// Le classi comuni delle tabelle dei progetti: intestazioni in grigio a 12 px, celle a 14 px con
+// una riga sottile sotto, numeri a larghezza fissa a destra.
+export const T = {
+  table: 'w-full text-14',
+  head: 'border-b border-line text-left text-12 text-t3',
+  th: 'whitespace-nowrap py-2 pr-4 font-medium',
+  row: 'border-b border-line',
+  td: 'py-2 pr-4 text-t2',
+  first: 'py-2 pr-4 font-semibold text-t1',
+  right: 'text-right',
+  n: 'num whitespace-nowrap py-2 pr-4 text-right text-t1',
 };
 
-export const Tabs = <T extends string>({ tabs, active, onChange }: {
-  tabs: readonly { id: T; label: ReactNode }[]; active: T; onChange: (id: T) => void;
-}) => (
-  // su telefono le schede vanno a capo come pulsanti, così sono tutte visibili
-  <div className="flex gap-1 border-b border-[#1a1a1a] max-md:flex-wrap max-md:border-b-0" role="tablist">
-    {tabs.map((t) => (
-      <button key={t.id} type="button" role="tab" aria-selected={active === t.id} onClick={() => onChange(t.id)}
-        className={clsx('shrink-0 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors md:border-b-2 md:-mb-px',
-          'max-md:border max-md:px-2.5 max-md:py-1.5 max-md:tracking-[0.12em]',
-          active === t.id ? 'md:border-neoGreen text-neoGreen max-md:border-neoGreen/60 max-md:bg-neoGreen/10'
-            : 'md:border-transparent text-[#606060] max-md:border-white/10 hover:text-white')}>
-        {t.label}
-      </button>
-    ))}
-  </div>
-);
+/**
+ * Il riquadro di una tabella. Se a grandezza normale la tabella non entra, passa al carattere
+ * piccolo e a colonne più strette (regola in index.css); solo se non basta scorre di lato. La
+ * misura si rifà a ogni disegno, perché cambiano la larghezza della finestra, le righe e l'ordine.
+ */
+export function TableBox({ children, className, onFit }: {
+  children: ReactNode; className?: string;
+  /** dopo ogni misura: `true` se la tabella esce dal riquadro anche a carattere piccolo */
+  onFit?: (overflows: boolean) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const told = useRef(onFit);
+  told.current = onFit;
+  const fit = () => {
+    const el = ref.current;
+    if (!el || el.clientWidth === 0) return;
+    el.removeAttribute('data-dense');
+    if (el.scrollWidth > el.clientWidth + 1) el.setAttribute('data-dense', 'true');
+    told.current?.(el.scrollWidth > el.clientWidth + 1);
+  };
+  useLayoutEffect(fit);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    // i caratteri arrivano dopo il primo disegno e cambiano le larghezze
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={ref} className={cx('overflow-x-auto', className)}>{children}</div>;
+}
 
-export const Chips = <T extends string>({ items, active, onChange, color }: {
-  items: readonly { id: T; label: ReactNode }[]; active: T; onChange: (id: T) => void; color?: (id: T) => string;
-}) => (
-  <div className="flex flex-wrap gap-1">
-    {items.map((it) => (
-      <button key={it.id} type="button" onClick={() => onChange(it.id)}
-        className={clsx('px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest border transition-colors',
-          active === it.id ? 'bg-neoGreen text-black border-neoGreen' : 'text-[#8a8a8a] border-white/10 hover:text-white hover:border-white/30')}
-        style={active !== it.id && color ? { color: color(it.id) } : undefined}>
-        {it.label}
-      </button>
-    ))}
-  </div>
-);
+/**
+ * Una riga di tabella che porta a un'altra pagina: con il mouse si apre toccandola in qualsiasi
+ * punto; chi usa la tastiera ha il collegamento vero nella prima cella.
+ */
+export const rowLink = (href: string) => ({
+  onClick: (e: { target: EventTarget | null }) => {
+    if ((e.target as HTMLElement | null)?.closest?.('a, button')) return;
+    window.location.hash = href.replace(/^#/, '');
+  },
+});
 
-export const Kpi = ({ label, value, sub, tone }: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: string }) => (
-  <div className="bg-white/[0.02] border border-white/5 px-3 py-2.5 min-w-0">
-    <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#606060]">{label}</div>
-    <div className={clsx('text-lg font-bold tracking-tight mt-1 truncate', tone || 'text-white')}>{value}</div>
-    {sub && <div className="text-[10px] text-[#6f6f6f] mt-0.5 leading-snug">{sub}</div>}
-  </div>
-);
+// ── mappa di calore ──────────────────────────────────────────────────────────
 
-export const Legend = ({ items }: { items: { label: string; color: string; dashed?: boolean }[] }) => (
-  <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
-    {items.map((k) => (
-      <span key={k.label} className="text-[9px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5" style={{ color: k.color }}>
-        <span className="inline-block w-3" style={{ borderTop: `2px ${k.dashed ? 'dashed' : 'solid'} ${k.color}` }} />
-        {k.label}
+/** Il limite della scala: il più piccolo multiplo di 4 che contiene il valore più lontano da zero. */
+export const heatBound = (values: (number | null | undefined)[]): number => {
+  const max = Math.max(0, ...values.map((v) => (typeof v === 'number' && Number.isFinite(v) ? Math.abs(v) : 0)));
+  return Math.max(4, Math.ceil(max / 4) * 4);
+};
+
+/**
+ * Fondo di una cella per un valore con il segno: dal blu (negativo) all'arancio (positivo), con lo
+ * zero del colore del riquadro. Si ferma all'80% del colore pieno, così il numero scritto sopra
+ * resta leggibile anche nella cella più carica.
+ */
+export const heat = (x: number | null | undefined, bound: number): string => {
+  if (typeof x !== 'number' || !Number.isFinite(x) || bound <= 0) return 'var(--heat-zero)';
+  const share = Math.round(80 * Math.min(1, Math.abs(x) / bound));
+  if (share === 0) return 'var(--heat-zero)';
+  return `color-mix(in srgb, var(${x > 0 ? '--heat-pos' : '--heat-neg'}) ${share}%, var(--heat-zero))`;
+};
+
+/** La scala della mappa di calore, a gradini, con i due estremi scritti. */
+export function HeatScale({ bound, lo, hi }: { bound: number; lo: string; hi: string }) {
+  const steps = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className="num text-12 text-t2">{lo}</span>
+      <span aria-hidden className="inline-flex h-2.5 overflow-hidden rounded-sm border border-line">
+        {steps.map((s) => <span key={s} className="h-full w-4" style={{ background: heat(s * bound, bound) }} />)}
       </span>
-    ))}
-  </div>
-);
+      <span className="num text-12 text-t2">{hi}</span>
+    </span>
+  );
+}
 
-// Colore di sfondo per una differenza di log score: verde a favore, rosso contro, intensità
-// crescente fino a |x| = 20
-export const heat = (x: number | null | undefined) => {
-  if (typeof x !== 'number' || !Number.isFinite(x) || Math.abs(x) < 0.05) return 'transparent';
-  const a = 0.06 + 0.34 * Math.min(1, Math.abs(x) / 20);
-  return x > 0 ? `rgba(0,255,65,${a})` : `rgba(255,62,62,${a})`;
+// ── grafici ──────────────────────────────────────────────────────────────────
+
+// Stile comune dei grafici (recharts). I colori sono nomi di design/tokens.css: negli attributi di
+// un disegno SVG si scrivono come var(--nome).
+export const C = {
+  text: 'var(--text)', text2: 'var(--text-2)', muted: 'var(--text-muted)', line: 'var(--border)', line2: 'var(--border-strong)',
+  accent: 'var(--accent)', warn: 'var(--warn)', loss: 'var(--loss)', gain: 'var(--gain)', surface: 'var(--surface-1)',
 };
-
+export const axis = {
+  tick: { fill: C.muted, fontSize: 11 },
+  stroke: C.line,
+  tickLine: false,
+};
 export const chartTooltip = {
-  contentStyle: { backgroundColor: '#0a0a0a', border: '1px solid #2a2a2a', borderRadius: 0, padding: 8, fontFamily: 'JetBrains Mono, monospace' },
-  itemStyle: { fontSize: 10, padding: 0 }, labelStyle: { color: '#888', fontSize: 10, marginBottom: 4 },
+  contentStyle: { backgroundColor: 'var(--surface-3)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius)', padding: '6px 8px' },
+  itemStyle: { fontSize: 12, padding: 0, color: C.text },
+  labelStyle: { color: C.text2, fontSize: 12, marginBottom: 2 },
+  cursor: { stroke: C.line2 },
+  isAnimationActive: false,
 };
-export const axis = { tick: { fill: '#555', fontSize: 9, fontFamily: 'JetBrains Mono, monospace' }, stroke: '#222' };
