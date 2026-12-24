@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from . import config
 from .http import HttpError, post_json
-from .util import day, log, now, read_json, write_json
+from .util import day, log, now, read_kept, write_json
 
 URL = "https://api.openfigi.com/v3/mapping"
 BATCH = 10
@@ -38,7 +38,8 @@ def _pick(data: list[dict]) -> str:
 def tickers(cusips: list[str], max_requests: int = 200) -> dict[str, str]:
     """CUSIP -> ticker ("" when unknown) for the codes given. Asks the service only for the ones never
     seen, at most `max_requests` requests a run: the rest waits for the next run."""
-    known: dict[str, list] = read_json(_store(), None) or {}
+    known = read_kept(_store(), None)
+    known = known if isinstance(known, dict) else {}
     today = day(now())
     retry_before = day(now() - timedelta(days=RETRY_UNKNOWN_DAYS))
     wanted = []

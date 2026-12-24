@@ -25,7 +25,7 @@ from . import config
 from . import http as _http
 from .http import HttpError, cached, sec_headers
 from .na1 import Composition, Holding
-from .util import UTC, StepError, day, log, read_json, write_bytes_atomic, write_json
+from .util import UTC, StepError, day, log, read_kept, write_bytes_atomic, write_json
 
 MF_TICKERS = "https://www.sec.gov/files/company_tickers_mf.json"
 TICKERS = "https://www.sec.gov/files/company_tickers.json"
@@ -437,4 +437,5 @@ def save_summary(fund: str, reports: list[Report]) -> None:
 
 
 def load_summary(fund: str) -> dict | None:
-    return read_json(config.work("na1") / "reports" / f"{fund}.json", None)
+    body = read_kept(config.work("na1") / "reports" / f"{fund}.json", None)
+    return body if isinstance(body, dict) else None

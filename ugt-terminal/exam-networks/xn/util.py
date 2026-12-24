@@ -174,6 +174,17 @@ def read_json(path: Path | str, default: Any = None) -> Any:
         raise ValueError(f"file JSON illeggibile: {path} ({e})") from e
 
 
+def read_kept(path: Path | str, default: Any = None) -> Any:
+    """A file the service keeps only to save work (answers of a source, results that can be computed
+    again). When it cannot be read it counts as absent, with a line in the log: a damaged copy must not
+    stop a step at every run."""
+    try:
+        return read_json(path, default)
+    except ValueError as e:
+        log(f"file tenuto dal servizio illeggibile, sarà rifatto: {e}")
+        return default
+
+
 def write_jsonl(path: Path | str, rows: Iterable[dict]) -> int:
     n = 0
     path = Path(path)
@@ -240,7 +251,7 @@ def run_step(step: str, main) -> None:
         print(f"STEP_ERROR: {e}", flush=True)
         sys.exit(2)
     except HttpError as e:
-        print(f"STEP_ERROR: fonte non raggiungibile ({e})", flush=True)
+        print(f"STEP_ERROR: lettura da una fonte non riuscita ({e})", flush=True)
         sys.exit(2)
     except Exception as e:
         traceback.print_exc()

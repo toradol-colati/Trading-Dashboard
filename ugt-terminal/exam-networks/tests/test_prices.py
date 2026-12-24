@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 from tests.support import DataCase
-from xn import prices
+from xn import config, prices
 from xn.http import HttpError
 from xn.util import now
 
@@ -137,6 +137,43 @@ class Yahoo(DataCase):
             self.assertEqual(prices.yahoo("BBB", start="2026-12-01").dates, ["2026-12-14"])
         self.assertEqual(len(asked), 10)
 
+    def test_an_answer_in_another_shape_is_not_a_reading(self):
+        with mock.patch.object(prices, "fetch_json", return_value=chart(["2026-12-14", "2026-12-15"], [10.0, 11.0])):
+            prices.yahoo("SMP", start="2026-12-01")
+        odd = ({}, [], None, {"chart": "x"}, {"chart": {"result": "x", "error": None}}, {"chart": {"result": [5], "error": None}},
+               {"chart": {"error": None, "result": [{"meta": "x", "timestamp": "soon", "indicators": 3}]}},
+               # in the right shape, but without the sessions already on disk: what a source in trouble sends
+               chart([], []), chart(["2026-12-20"], [12.0]))
+        for body in odd:
+            with mock.patch.object(prices, "fetch_json", return_value=body):
+                s = prices.yahoo("SMP", start="2026-12-01", max_age_hours=0)
+            self.assertTrue(s.stale, body)
+            self.assertTrue(s.error, body)
+            self.assertEqual(s.dates, ["2026-12-14", "2026-12-15"], body)
+        self.assertIn("senza le sedute già note", s.error)
+        # nothing of this was written: the series on disk is the one read before, and it is not fresh
+        with mock.patch.object(prices, "fetch_json", return_value=chart(["2026-12-15", "2026-12-16"], [11.0, 12.0])) as f:
+            s = prices.yahoo("SMP", start="2026-12-01", max_age_hours=0)
+        self.assertEqual((f.call_count, s.dates, s.stale), (1, ["2026-12-14", "2026-12-15", "2026-12-16"], False))
+
+    def test_values_that_are_not_prices_are_skipped(self):
+        body = chart(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"], [10.0, "11", True, float("nan")])
+        body["chart"]["result"][0]["timestamp"][0:0] = ["yesterday", 10 ** 30]
+        body["chart"]["result"][0]["indicators"]["quote"][0]["close"][0:0] = [9.0, 9.5]         # the adjusted closes are the same list
+        with mock.patch.object(prices, "fetch_json", return_value=body):
+            s = prices.yahoo("SMP", start="2026-12-01")
+        self.assertEqual((s.dates, s.close), (["2026-12-14"], [10.0]))
+
+    def test_a_kept_file_that_cannot_be_read_counts_as_absent(self):
+        with mock.patch.object(prices, "fetch_json", return_value=chart(["2026-12-14"], [10.0])):
+            prices.yahoo("SMP", start="2026-12-01")
+        prices._path("yahoo", "SMP").with_suffix(".json").write_text("{half", encoding="utf-8")
+        with mock.patch.object(prices, "fetch_json", return_value=chart(["2026-12-14", "2026-12-15"], [10.0, 11.0])) as f:
+            s = prices.yahoo("SMP", start="2026-12-01")                    # not fresh any more: asked again, and written again
+        self.assertEqual((f.call_count, s.dates), (1, ["2026-12-14", "2026-12-15"]))
+        with mock.patch.object(prices, "fetch_json", side_effect=AssertionError("fresh: not asked")):
+            self.assertEqual(prices.yahoo("SMP", start="2026-12-01").currency, "USD")
+
     def test_unknown_symbol(self):
         with mock.patch.object(prices, "fetch_json", return_value={"chart": {"error": {"code": "Not Found"}, "result": None}}):
             with self.assertRaisesRegex(prices.PriceError, "non conosce"):
@@ -180,6 +217,27 @@ class Spark(DataCase):
             got, note = prices.spark(["AAA", "BBB"], max_age_hours=0)
         self.assertEqual((list(got), got["AAA"].stale, got["AAA"].close), (["AAA"], True, [5.0]))
         self.assertIn("429", note["error"])
+
+
+    def test_an_answer_in_another_shape_is_said_and_the_symbols_are_asked_again(self):
+        with mock.patch.object(prices, "fetch_json", return_value={"spark": {"result": [
+                {"symbol": "AAA", "response": [{"meta": {"currency": "USD", "gmtoffset": 0}, "timestamp": [ts("2026-12-14", 14)],
+                                                "indicators": {"quote": [{"close": [5.0]}]}}]}]}}):
+            prices.spark(["AAA"], max_age_hours=0)
+        for body in ({}, [], None, {"spark": None}, {"spark": {"result": None}}, {"finance": {"error": "moved"}}):
+            with mock.patch.object(prices, "fetch_json", return_value=body):
+                got, note = prices.spark(["AAA", "BBB"], max_age_hours=0)
+            self.assertEqual((list(got), got["AAA"].stale, note["error"]), (["AAA"], True, "risposta inattesa da Yahoo"), body)
+        # rows in an odd shape inside a right answer are skipped one by one
+        body = {"spark": {"result": ["x", {"symbol": "BBB", "response": "none"}, {"symbol": "CCC", "response": [{"timestamp": [ts("2026-12-15", 14), "x"],
+                                                                                                                  "indicators": {"quote": [{"close": [7.0, 8.0]}]}}]}]}}
+        with mock.patch.object(prices, "fetch_json", return_value=body):
+            got, note = prices.spark(["BBB", "CCC"], max_age_hours=0)
+        self.assertEqual((list(got), got["CCC"].close, note["error"]), (["CCC"], [7.0], None))
+        (config.cache("prices") / "spark-6mo.json").write_text("not json", encoding="utf-8")
+        with mock.patch.object(prices, "fetch_json", return_value=body):
+            got, note = prices.spark(["CCC"])                                # the store is unreadable: asked again
+        self.assertEqual((list(got), note["error"]), (["CCC"], None))
 
 
 class Currencies(DataCase):
@@ -232,6 +290,27 @@ class Llama(DataCase):
             s = prices.llama("coingecko:sample", start=last.isoformat(), max_age_hours=0)
         self.assertTrue(s.stale)
         self.assertEqual(s.close, [5.0])
+
+
+    def test_an_answer_in_another_shape_is_not_a_reading(self):
+        last = now().date() - timedelta(days=1)
+        d0, d1 = (last - timedelta(days=1)).isoformat(), last.isoformat()
+        with mock.patch.object(prices, "fetch_json", return_value=coins("coingecko:sample", [(ts(d0) + 86400, 4.0)])):
+            with mock.patch.object(prices, "now", lambda: now() - timedelta(days=1)):
+                prices.llama("coingecko:sample", start=d0)
+        odd = ({}, [], None, {"coins": 5}, {"coins": []}, {"coins": {"coingecko:sample": 7}},
+               # the right shape without the days on disk: an empty list of coins, a coin without prices, a price of another day only
+               {"coins": {}}, coins("coingecko:sample", []), coins("coingecko:sample", [(ts(d1) + 86400, 5.0)]))
+        for body in odd:
+            with mock.patch.object(prices, "fetch_json", return_value=body):
+                s = prices.llama("coingecko:sample", start=d0, max_age_hours=0)
+            self.assertTrue(s.stale, body)
+            self.assertEqual((s.dates, s.close), ([d0], [4.0]), body)
+        self.assertIn("senza i giorni già noti", s.error)
+        with mock.patch.object(prices, "fetch_json", return_value=coins("coingecko:sample", [(ts(d0) + 86400, 4.0), (ts(d1) + 86400, 5.0), ("x", 9.0),
+                                                                                                (ts(d1) + 86500, "9"), (ts(d1) + 86600, None)])):
+            s = prices.llama("coingecko:sample", start=d0, max_age_hours=0)
+        self.assertEqual((s.dates, s.close, s.stale), ([d0, d1], [4.0, 5.0], False))
 
 
 class Routing(DataCase):

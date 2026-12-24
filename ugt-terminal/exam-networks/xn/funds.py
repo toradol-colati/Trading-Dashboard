@@ -18,7 +18,7 @@ from xml.etree import ElementTree
 
 from . import config
 from .na1 import Composition, Holding
-from .util import StepError, read_json, write_json
+from .util import StepError, log, read_kept, write_json
 
 TWINS = Path(__file__).resolve().parent / "data" / "na1_twins.csv"
 
@@ -316,12 +316,16 @@ def save(comp: Composition, extra: dict | None = None) -> None:
 
 
 def load(fund: str) -> Composition | None:
-    body = read_json(_store(fund), None)
-    if not isinstance(body, dict):
+    body = read_kept(_store(fund), None)
+    if not isinstance(body, dict) or not body.get("fund"):
         return None
     comp = Composition(fund=body["fund"], name=body.get("name") or "", source=body.get("source") or "", as_of=body.get("as_of") or "",
                        filed=body.get("filed") or "", of=body.get("of") or "", index=body.get("index") or "", exact=bool(body.get("exact", True)))
-    for name, weight, lei, isin, cusip, ticker, country, equity in body.get("holdings", []):
-        comp.holdings.append(Holding(name=name, weight=float(weight), lei=lei, isin=isin, cusip=cusip, ticker=ticker, country=country,
-                                     equity=bool(equity)))
+    try:
+        for name, weight, lei, isin, cusip, ticker, country, equity in body.get("holdings", []):
+            comp.holdings.append(Holding(name=name, weight=float(weight), lei=lei, isin=isin, cusip=cusip, ticker=ticker, country=country,
+                                         equity=bool(equity)))
+    except (TypeError, ValueError):                   # a copy in another format counts as absent: the step reads the fund again
+        log(f"composizione di {fund} tenuta in un formato inatteso: sarà letta di nuovo")
+        return None
     return comp

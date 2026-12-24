@@ -31,6 +31,7 @@ DOLLAR = ("USDT", "FDUSD", "USDC")          # quotes worth one dollar
 RECHECK_DAYS = 7                            # a token without a pair is looked for again after a week
 MAX_TOKENS = 60
 BUDGET = 900                                # seconds for the downloads: the first night of many tokens does not fit in one run
+QUIET_HOURS = 3                 # hours without a single row after which a pair is said to be silent
 
 
 # ------------------------------------------------------------------------------------------
@@ -131,14 +132,19 @@ def read_token(pair: str, days: list[str], s: dict) -> dict:
             by_day[d] = sum(x[6] for x in r)
     live_error = _live_down[0] if _live_down else None
     start_live = rows[-1][0] + 60 if rows else int(datetime.fromisoformat(days[-2]).replace(tzinfo=UTC).timestamp())
+    quiet = False
     if live_error is None:
         try:
-            rows += binance.live(pair, start_live)
+            got = binance.live(pair, start_live)
+            rows += got
+            # a pair that trades has a row for every minute, also without exchanges: hours with no row at all
+            # are a suspended pair, or an answer that is not the one expected
+            quiet = not got and now().timestamp() - start_live > QUIET_HOURS * 3600
         except (HttpError, StepError) as e:           # an API that does not answer is not asked again for the other tokens
             live_error = str(e)
             _live_down.append(live_error)
     if not rows:
-        return {"first": None, "last": None, "episodes": [], "strongest": None, "usd": None, "live_error": live_error}
+        return {"first": None, "last": None, "episodes": [], "strongest": None, "usd": None, "live_error": live_error, "quiet": quiet}
     start = int(datetime.fromisoformat(days[0]).replace(tzinfo=UTC).timestamp())
     last = rows[-1][0]
     g = pumps.Minutes(rows, start, last + 60)
@@ -156,7 +162,8 @@ def read_token(pair: str, days: list[str], s: dict) -> dict:
         v = sorted(by_day[d] * rate[d] for d in by_day if d in rate)
         if len(v) >= 10:
             usd = v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2
-    return {"first": g.time(first), "last": last, "episodes": episodes, "strongest": strongest, "usd": usd, "live_error": live_error}
+    return {"first": g.time(first), "last": last, "episodes": episodes, "strongest": strongest, "usd": usd, "live_error": live_error,
+            "quiet": quiet}
 
 
 # ------------------------------------------------------------------------------------------
@@ -179,6 +186,10 @@ def tab_segni(a: pages.Archive, s: dict, tokens: list[dict]) -> list[dict]:
     if errors:
         out.append(B.notice(f"Le ultime ore non sono state lette per {fmt_num(sum(1 for t in tokens if t.get('live_error')))} token ({errors[0]}). "
                             f"I prezzi arrivano fino all'ultimo giorno pubblicato nell'archivio di Binance.", "warn"))
+    quiet = [t["token"] for t in tokens if t.get("quiet")]
+    if quiet:
+        out.append(B.notice(f"Binance non riporta scambi nelle ultime ore per {', '.join(quiet)}: la coppia può essere sospesa. "
+                            f"I prezzi arrivano fino all'ultimo giorno pubblicato nell'archivio.", "warn"))
     out.append(pages.followed_table(tokens, a, s))
     none = [t["token"] for t in tokens if not t.get("pair") and not t.get("error")]
     if none:
@@ -205,7 +216,7 @@ def main() -> None:
     for tok in tokens:
         old = known.get(tok["token"]) or {}
         tok.update(pair=old.get("pair"), listed=old.get("listed"), episodes=[], strongest=None, usd=None, first=None, last=None,
-                   live_error=None, error=None)
+                   live_error=None, quiet=False, error=None)
         if time.monotonic() - started > BUDGET:
             tok["error"] = "tempo dell'esecuzione esaurito, i prezzi saranno letti alla prossima"
             continue
@@ -253,6 +264,9 @@ def main() -> None:
     errors = [tok for tok in read if tok.get("live_error")]
     if errors:
         warnings.append(f"ultime ore non lette per {fmt_num(len(errors))} token ({errors[0]['live_error']})")
+    quiet = [tok["token"] for tok in read if tok.get("quiet")]
+    if quiet:
+        warnings.append(f"nessuno scambio riportato da Binance nelle ultime ore per {', '.join(quiet[:6])}")
     finish(STEP, msg, data_through=through, warnings=warnings)
 
 

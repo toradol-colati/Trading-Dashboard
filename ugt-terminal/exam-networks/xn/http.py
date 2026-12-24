@@ -58,10 +58,14 @@ _down: dict[str, tuple[float, str]] = {}      # host -> (when it failed, how), i
 
 
 class HttpError(Exception):
+    """status 0: no answer, or an answer that could not be read (the detail says which)."""
+
     def __init__(self, status: int, url: str, detail: str = ""):
-        super().__init__(f"HTTP {status} da {urllib.parse.urlsplit(url).netloc}{(': ' + detail) if detail else ''}")
+        host = urllib.parse.urlsplit(url).netloc
+        super().__init__(f"{f'HTTP {status} da {host}' if status else host}{(': ' + detail) if detail else ''}")
         self.status = status
         self.url = url
+        self.detail = detail
 
 
 def _check_up(host: str, url: str) -> None:

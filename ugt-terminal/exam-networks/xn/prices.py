@@ -14,6 +14,7 @@ from __future__ import annotations
 import bisect
 import csv
 import io
+import math
 import re
 import time
 import urllib.parse
@@ -22,7 +23,7 @@ from datetime import date, datetime, timedelta
 
 from . import config
 from .http import HttpError, browser_headers, fetch_json
-from .util import UTC, iso, now, parse_ts, read_json, write_bytes_atomic, write_json
+from .util import UTC, iso, now, parse_ts, read_kept, write_bytes_atomic, write_json
 
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/"
 LLAMA = "https://coins.llama.fi/chart/"
@@ -121,7 +122,8 @@ def _read(source: str, name: str) -> Series | None:
         s.dates.append(row[0])
         s.close.append(c)
         s.adj.append(a)
-    meta = read_json(p.with_suffix(".json"), {}) or {}
+    meta = read_kept(p.with_suffix(".json"), {})
+    meta = meta if isinstance(meta, dict) else {}
     s.currency, s.label, s.fetched = meta.get("currency"), meta.get("label"), meta.get("fetched")
     s.since = meta.get("since") or (s.dates[0] if s.dates else None)
     return s
@@ -153,6 +155,34 @@ def _reaches(s: Series | None, start: str) -> bool:
 def _stale(s: Series, error: Exception) -> Series:
     s.stale, s.error = True, str(error)
     return s
+
+
+def _d(x) -> dict:
+    return x if isinstance(x, dict) else {}
+
+
+def _l(x) -> list:
+    return x if isinstance(x, list) else []
+
+
+def _number(x) -> float | None:
+    """A positive finite number, or None: the sources send nulls, and a changed format sends anything."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return None
+    return float(x) if x > 0 and math.isfinite(x) else None
+
+
+def _day_of(seconds, offset: int = 0) -> str | None:
+    try:
+        return datetime.fromtimestamp(int(seconds) + offset, UTC).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def _overlaps(known: Series | None, rows: list[tuple[str, float, float]]) -> bool:
+    """The request starts some days before the last day on disk: an answer that is what it should be
+    holds at least one of the days already known. Without any, the answer is not a reading."""
+    return known is None or not known.dates or any(d <= known.dates[-1] for d, _, _ in rows)
 
 
 def _merge(old: Series | None, rows: list[tuple[str, float, float]], s: Series) -> None:
@@ -197,24 +227,27 @@ def _yahoo_rows(symbol: str, start: date, end: date) -> tuple[list[tuple[str, fl
     p2 = int(datetime(end.year, end.month, end.day, tzinfo=UTC).timestamp()) + 86400
     url = f"{YAHOO}{urllib.parse.quote(symbol, safe='')}?period1={p1}&period2={p2}&interval=1d&events=div%2Csplit"
     body = _yahoo_json(url)
-    chart = (body or {}).get("chart") or {}
-    if chart.get("error") or not chart.get("result"):
+    if not isinstance(_d(body).get("chart"), dict):
+        raise PriceError(f"risposta inattesa da Yahoo per {symbol}")
+    chart = body["chart"]
+    result = _l(chart.get("result"))
+    if chart.get("error") or not result or not isinstance(result[0], dict):
         raise PriceError(f"Yahoo non conosce {symbol}")
-    res = chart["result"][0]
-    meta = res.get("meta") or {}
-    ts = res.get("timestamp") or []
-    quote = ((res.get("indicators") or {}).get("quote") or [{}])[0]
-    closes = quote.get("close") or []
-    adj = (((res.get("indicators") or {}).get("adjclose") or [{}])[0]).get("adjclose") or closes
-    offset = int(meta.get("gmtoffset") or 0)
+    res = result[0]
+    meta = _d(res.get("meta"))
+    ts = _l(res.get("timestamp"))
+    indicators = _d(res.get("indicators"))
+    closes = _l(_d((_l(indicators.get("quote")) or [{}])[0]).get("close"))
+    adj = _l(_d((_l(indicators.get("adjclose")) or [{}])[0]).get("adjclose")) or closes
+    offset = meta.get("gmtoffset") if isinstance(meta.get("gmtoffset"), int) else 0
     rows: dict[str, tuple[float, float]] = {}
     for i, t in enumerate(ts):
-        c = closes[i] if i < len(closes) else None
-        a = adj[i] if i < len(adj) else None
-        if c is None or not c > 0:
+        c = _number(closes[i]) if i < len(closes) else None
+        a = _number(adj[i]) if i < len(adj) else None
+        d = _day_of(t, offset)
+        if c is None or d is None:
             continue                                   # days without trading come as nulls
-        d = datetime.fromtimestamp(int(t) + offset, UTC).strftime("%Y-%m-%d")
-        rows[d] = (float(c), float(a) if a and a > 0 else float(c))
+        rows[d] = (c, a if a is not None else c)
     return [(d, c, a) for d, (c, a) in sorted(rows.items())], meta
 
 
@@ -230,6 +263,8 @@ def yahoo(symbol: str, start: str = "2007-01-01", max_age_hours: float = 16.0) -
     try:
         if known:
             rows, meta = _yahoo_rows(symbol, date.fromisoformat(known.dates[-1]) - timedelta(days=10), today)
+            if not _overlaps(known, rows):
+                raise PriceError(f"risposta di Yahoo per {symbol} senza le sedute già note")
             # a dividend or a split rewrites the adjusted history: if the overlap moved, read everything again
             # (the last session on disk may have been read before its close: it is revised, not compared)
             before = dict(zip(known.dates[:-1], known.adj[:-1]))
@@ -255,19 +290,23 @@ def yahoo(symbol: str, start: str = "2007-01-01", max_age_hours: float = 16.0) -
 def _spark_rows(symbols: list[str], span: str) -> dict[str, dict]:
     url = f"{SPARK}?symbols={urllib.parse.quote(','.join(symbols), safe=',')}&range={span}&interval=1d"
     body = _yahoo_json(url)
+    spark_ = _d(body).get("spark")
+    if not isinstance(spark_, dict) or not isinstance(spark_.get("result"), list):
+        raise PriceError("risposta inattesa da Yahoo")
     out: dict[str, dict] = {}
-    for item in ((body or {}).get("spark") or {}).get("result") or []:
-        resp = (item.get("response") or [{}])[0]
-        meta = resp.get("meta") or {}
-        ts = resp.get("timestamp") or []
-        closes = (((resp.get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
-        offset = int(meta.get("gmtoffset") or 0)
+    for item in spark_["result"]:
+        resp = _d((_l(_d(item).get("response")) or [{}])[0])
+        meta = _d(resp.get("meta"))
+        ts = _l(resp.get("timestamp"))
+        closes = _l(_d((_l(_d(resp.get("indicators")).get("quote")) or [{}])[0]).get("close"))
+        offset = meta.get("gmtoffset") if isinstance(meta.get("gmtoffset"), int) else 0
         rows: dict[str, float] = {}
         for i, t in enumerate(ts):
-            c = closes[i] if i < len(closes) else None
-            if c is not None and c > 0:
-                rows[datetime.fromtimestamp(int(t) + offset, UTC).strftime("%Y-%m-%d")] = float(c)
-        if rows and item.get("symbol"):
+            c = _number(closes[i]) if i < len(closes) else None
+            d = _day_of(t, offset)
+            if c is not None and d is not None:
+                rows[d] = c
+        if rows and _d(item).get("symbol"):
             days = sorted(rows)
             out[str(item["symbol"]).upper()] = {"d": days, "c": [rows[d] for d in days], "cur": meta.get("currency")}
     return out
@@ -280,9 +319,9 @@ def spark(symbols: list[str], span: str = "6mo", max_age_hours: float = 16.0) ->
     {asked, found, fetched, error}: a symbol Yahoo does not answer for is simply missing."""
     wanted = list(dict.fromkeys(x.strip().upper() for x in symbols if x and x.strip()))
     path = config.cache("prices") / f"spark-{span}.json"
-    store = read_json(path, None) or {}
-    data: dict[str, dict] = store.get("symbols") or {}
-    asked_at: dict[str, str] = store.get("asked") or {}
+    store = _d(read_kept(path, None))
+    data: dict[str, dict] = _d(store.get("symbols"))
+    asked_at: dict[str, str] = _d(store.get("asked"))
     limit = now() - timedelta(hours=max_age_hours)
     todo = [x for x in wanted if (parse_ts(asked_at.get(x)) or datetime(1970, 1, 1, tzinfo=UTC)) < limit]
     error = None
@@ -290,7 +329,7 @@ def spark(symbols: list[str], span: str = "6mo", max_age_hours: float = 16.0) ->
         part = todo[i:i + SPARK_BATCH]
         try:
             got = _spark_rows(part, span)
-        except HttpError as e:
+        except (HttpError, PriceError) as e:
             error = str(e)
             break
         stamp = iso(now())
@@ -302,8 +341,8 @@ def spark(symbols: list[str], span: str = "6mo", max_age_hours: float = 16.0) ->
         write_json(path, {"symbols": data, "asked": asked_at}, digits=None)
     out: dict[str, Series] = {}
     for x in wanted:
-        d = data.get(x)
-        if d and d.get("d"):
+        d = _d(data.get(x))
+        if _l(d.get("d")) and len(_l(d.get("c"))) == len(d["d"]):
             out[x] = Series(x, "yahoo", dates=list(d["d"]), close=list(d["c"]), adj=list(d["c"]), currency=d.get("cur"),
                             fetched=asked_at.get(x), stale=error is not None and x in todo)
     return out, {"asked": len(wanted), "found": len(out), "error": error}
@@ -343,18 +382,15 @@ def _llama_rows(coin: str, start: date, end: date) -> tuple[list[tuple[str, floa
         span = min(LLAMA_SPAN, (end - d).days + 1)
         url = f"{LLAMA}{urllib.parse.quote(coin, safe=':')}?start={t0}&span={span}&period=1d"
         body = fetch_json(url, timeout=60, retries=4)
-        c = ((body or {}).get("coins") or {}).get(coin)
+        if not isinstance(_d(body).get("coins"), dict):
+            raise PriceError(f"risposta inattesa da DefiLlama per {coin}")
+        c = _d(body["coins"].get(coin))
         if c:
             meta = {"symbol": c.get("symbol"), "confidence": c.get("confidence")}
-            for p in c.get("prices") or []:
-                try:
-                    price, ts = float(p["price"]), int(p["timestamp"])
-                except (KeyError, TypeError, ValueError):
-                    continue
-                if price > 0:
-                    day_ = datetime.fromtimestamp(ts - 43200, UTC).strftime("%Y-%m-%d")
-                    if start.isoformat() <= day_ <= end.isoformat():
-                        rows[day_] = (price, price)
+            for p in _l(c.get("prices")):
+                price, day_ = _number(_d(p).get("price")), _day_of(_d(p).get("timestamp"), -43200)
+                if price is not None and day_ is not None and start.isoformat() <= day_ <= end.isoformat():
+                    rows[day_] = (price, price)
         d += timedelta(days=span)
     return [(k, c, a) for k, (c, a) in sorted(rows.items())], meta
 
@@ -371,7 +407,9 @@ def llama(coin: str, start: str = "2017-01-01", max_age_hours: float = 6.0) -> S
     try:
         since = date.fromisoformat(known.dates[-1]) - timedelta(days=3) if known else date.fromisoformat(start)
         rows, meta = _llama_rows(coin, since, last_full) if since <= last_full else ([], {})
-    except HttpError as e:
+        if since <= last_full and not _overlaps(known, rows):
+            raise PriceError(f"risposta di DefiLlama per {coin} senza i giorni già noti")
+    except (HttpError, PriceError) as e:
         if old and old.dates:
             return _stale(old, e)
         raise PriceError(f"prezzi di {coin} non disponibili ({e})") from None

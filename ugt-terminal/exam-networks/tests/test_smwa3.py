@@ -48,8 +48,8 @@ MARKET = {"AAAUSDT": aaa, "BBBBTC": lambda d: flat(d, 0.0001, 0.02), "BTCUSDT": 
 class Market:
     """What the step is given in place of the exchange."""
 
-    def __init__(self, published_to: str = "2026-12-22", broken: tuple = (), live_fails: bool = False):
-        self.published_to, self.broken, self.live_fails = published_to, broken, live_fails
+    def __init__(self, published_to: str = "2026-12-22", broken: tuple = (), live_fails: bool = False, silent: tuple = ()):
+        self.published_to, self.broken, self.live_fails, self.silent = published_to, broken, live_fails, silent
         self.asked: list[tuple[str, str]] = []
         self.live_asked: list[str] = []
         self.months_asked: list[str] = []
@@ -72,6 +72,8 @@ class Market:
         self.live_asked.append(pair)
         if self.live_fails:
             raise HttpError(451, "https://api.invalid/klines")
+        if pair in self.silent:
+            return []
         stop = int(NOW.timestamp())
         price = MARKET[pair]("2026-12-23")[0][4]
         return [(t, price, price, price, price, 1.0, price, 5) for t in range(start, stop, 60)]
@@ -229,6 +231,17 @@ class Step(DataCase):
         self.assertIn("Le ultime ore non sono state lette per 3 token", self.blocks(segni, "notice")[0]["text"])
         self.assertIn("2026-12-22 23:59", self.blocks(self.token("AAA"), "notice")[0]["text"])
         self.assertEqual(len(self.table(self.token("AAA"), "Salti improvvisi")["rows"]), 1)
+
+    def test_a_pair_with_no_row_at_all_in_the_last_hours_is_said(self):
+        m = Market(silent=("BBBBTC",))
+        with m.patch():
+            step.main()
+        res = self.result("smwa3_daily")
+        self.assertEqual(res["warnings"], ["nessuno scambio riportato da Binance nelle ultime ore per BBB"])
+        self.assertIn("Binance non riporta scambi nelle ultime ore per BBB: la coppia può essere sospesa.", self.blocks(self.tab("smwa3", "segni"), "notice")[0]["text"])
+        notes = [(n["tone"], n["text"]) for n in self.blocks(self.token("BBB"), "notice")]
+        self.assertIn(("warn", "Binance non riporta scambi di BBBBTC dopo il 2026-12-22 23:59 UTC: la coppia può essere sospesa."), notes)
+        self.assertFalse(any("non riporta scambi" in n["text"] for n in self.blocks(self.token("AAA"), "notice")))
 
     def test_one_token_that_cannot_be_read(self):
         m = Market(broken=("AAAUSDT",))

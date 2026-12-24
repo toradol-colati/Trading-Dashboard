@@ -156,7 +156,7 @@ def episode_rows(episodes: list[dict]) -> list[dict]:
 
 def today_blocks(t: dict, s: dict) -> list[dict]:
     """The last 30 days of a followed token. t: {token, pair, first, last (seconds), episodes, strongest
-    ({time, jump, volume} or None), usd (median daily volume or None), listed (YYYY-MM or None), live_error}."""
+    ({time, jump, volume} or None), usd (median daily volume or None), listed (YYYY-MM or None), live_error, quiet}."""
     jump_min, volume_min = thresholds(s)
     if t.get("error"):
         return [B.notice(f"I prezzi di {t.get('pair') or t['token']} non sono stati letti: {t['error']}.", "error")]
@@ -168,6 +168,8 @@ def today_blocks(t: dict, s: dict) -> list[dict]:
     out = []
     if t.get("live_error"):
         out.append(B.notice(f"Le ultime ore non sono state lette ({t['live_error']}). I prezzi arrivano fino al {utc(t['last'])} UTC.", "warn"))
+    elif t.get("quiet"):
+        out.append(B.notice(f"Binance non riporta scambi di {t['pair']} dopo il {utc(t['last'])} UTC: la coppia può essere sospesa.", "warn"))
     rows = episode_rows(t["episodes"])
     title = f"Salti improvvisi di {t['pair']} su Binance, dal {utc(t['first'])[:10]} al {utc(t['last'])[:10]}"
     out.append(B.table(title, [
