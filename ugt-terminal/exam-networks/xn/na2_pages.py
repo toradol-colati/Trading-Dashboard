@@ -1,11 +1,13 @@
-"""NA 2: the blocks of the tabs Legami, Notizie and Verifica, written from what xn/steps/na2_daily.py
-computes, and of the tab Rete, from the numbers of r/na2_links.R. Nothing is computed here beyond changes
-of unit and of wording."""
+"""NA 2: the blocks of the tabs Legami, Notizie, Verifica and Rete, written from what xn/steps/na2_daily.py
+computes and from the numbers of r/na2_links.R. Nothing is computed here beyond changes of unit and of
+wording."""
 from __future__ import annotations
+
+import re
 
 from . import blocks as B
 from .links import ROLE
-from .na1 import display_name
+from .na1 import clean_name, display_name
 from .na2 import KINDS
 from .util import fmt_num, fmt_pct, il_pct
 
@@ -14,6 +16,7 @@ KIND_PLURAL = {"customer": "clienti", "supplier": "fornitori", "competitor": "co
 GROUP_LABEL = {"large": "società dell'elenco", "other": "altre società"}
 MAX_LINKS = 4000           # rows of the table of the links
 MAX_NEWS = 150
+MAX_CHIPS = 6              # linked companies written in a row of the news; the others are in the opened row
 MAX_EDGES = 1500           # ties drawn in the network
 SHOWN_LABELS = 45          # names written on the drawing: the companies with most links
 CLIP = 320                 # characters of a sentence shown under a link
@@ -21,7 +24,7 @@ HOW = ("Cliente: chi scrive vende alla società nominata. Fornitore: chi scrive 
        "Concorrente: le fa concorrenza. Ogni legame è la lettura di una frase: aprire la riga per leggerla.")
 
 
-def _times(n: int | float, one: str, many: str) -> str:
+def times(n: int | float, one: str, many: str) -> str:
     return f"{fmt_num(n)} {one if n == 1 else many}"
 
 
@@ -36,6 +39,17 @@ def short_name(names) -> str:
         if short:
             return min(short, key=len)
     return full
+
+
+_STATE = re.compile(r"\s*/[A-Z]{2,3}/?\s*$")          # "MATTEL INC /DE/": the State the SEC adds to a name
+
+
+def filer_name(company: str, tickers: dict[str, str], names: dict[str, str]) -> str:
+    """Name for the page of a company written as the SEC does: the one of the list when the company is there
+    (tickers: cleaned name -> ticker), otherwise its own without the State and the legal form."""
+    plain = _STATE.sub("", str(company or ""))
+    t = tickers.get(clean_name(plain))
+    return names[t] if t in names else display_name(plain)
 
 
 def clip(sentence: str, named: str, width: int = CLIP) -> str:
@@ -53,6 +67,12 @@ def clip(sentence: str, named: str, width: int = CLIP) -> str:
     return ("… " if start else "") + s[start:end] + (" …" if end < len(s) else "")
 
 
+def only(rows: list[dict], columns: list[dict]) -> list[dict]:
+    """The rows with the cells of the columns shown and nothing else."""
+    keys = {c["key"] for c in columns}
+    return [{k: v for k, v in r.items() if k in keys or k.startswith("_")} for r in rows]
+
+
 def badge(kind: str) -> dict:
     return {"label": ROLE[kind], "tone": KIND_TONE[kind]}
 
@@ -60,24 +80,25 @@ def badge(kind: str) -> dict:
 # ------------------------------------------------------------------------------------------
 # Legami
 # ------------------------------------------------------------------------------------------
-def links_blocks(every: list[dict], summary: dict | None, files: list[dict], names: dict[str, str]) -> list[dict]:
+def links_blocks(every: list[dict], stored: dict[str, dict], summary: dict | None, files: list[dict], names: dict[str, str]) -> list[dict]:
+    """every: all the links; stored: the reports read, by ticker; summary: what the last run of the step
+    na2_links says (None before its first run); files: one row per uploaded file; names: the list."""
     counts = {k: sum(1 for x in every if x["kind"] == k) for k in KINDS}
     companies = {x["source"] for x in every} | {x["target"] for x in every}
-    c = (summary or {}).get("counts") or {}
-    last = max((r["filed"] for r in (summary or {}).get("companies", []) if r.get("filed")), default=None)
+    last = max((str(r["filed"]) for r in stored.values() if r.get("filed")), default=None)
     out: list[dict] = [B.kpis([
         B.kpi("Legami", fmt_num(len(every)), ", ".join(f"{fmt_num(counts[k])} {KIND_PLURAL[k]}" for k in KINDS)),
-        B.kpi("Bilanci letti", fmt_num(c.get("reports", 0)), (f"su {fmt_num(c['universe'])} società in elenco" if c.get("universe") else "nessuno")
-              + (f"; l'ultimo depositato il {last}" if last else "")),
+        B.kpi("Bilanci letti", fmt_num(len(stored)), f"su {fmt_num(len(names))} società in elenco" + (f"; l'ultimo depositato il {last}" if last else "")),
         B.kpi("Società collegate", fmt_num(len(companies)), "chi scrive e chi è nominato"),
-        B.kpi("Aggiunti da file", fmt_num(sum(1 for x in every if x["origin"] == "file")), _times(len(files), "file caricato", "file caricati")),
+        B.kpi("Aggiunti da file", fmt_num(sum(1 for x in every if x["origin"] == "file")), times(len(files), "file caricato", "file caricati")),
     ])]
     if summary is None:
-        out.append(B.notice("I bilanci non sono ancora stati letti (passo «Legami dai bilanci»): la tabella mostra solo i legami dei file caricati.", "warn"))
+        out.append(B.notice("I bilanci non sono ancora stati letti (passo «Legami dai bilanci»)" + (": la tabella mostra solo i legami dei file caricati." if every else "."), "warn"))
     elif summary.get("contact"):
-        out.append(B.notice(("Lettura dei bilanci interrotta: " if c.get("new") else "Nessun bilancio nuovo letto: ") + f"{summary['contact']}.", "warn"))
+        new = (summary.get("counts") or {}).get("new")
+        out.append(B.notice(("Lettura dei bilanci interrotta: " if new else "Nessun bilancio nuovo letto: ") + f"{summary['contact']}.", "warn"))
     elif summary.get("pending"):
-        out.append(B.notice(f"{_times(summary['pending'], 'bilancio', 'bilanci')} ancora da leggere: il passo li legge al prossimo giro.", "info"))
+        out.append(B.notice(f"{times(summary['pending'], 'bilancio', 'bilanci')} ancora da leggere: il passo li legge al prossimo giro.", "info"))
 
     rows = []
     for x in every[:MAX_LINKS]:
@@ -98,15 +119,16 @@ def links_blocks(every: list[dict], summary: dict | None, files: list[dict], nam
     if files:
         frows = []
         for f in files:
-            bad = f.get("error") or (f"{_times(len(f['refused']), 'riga scartata', 'righe scartate')}" if f.get("refused") else None)
+            bad = f.get("error") or (f"{times(len(f['refused']), 'riga scartata', 'righe scartate')}" if f.get("refused") else None)
             frows.append({"file": f["filename"], "when": f["created_at"][:10] or None, "links": f["links"], "problem": bad, "_tone": "bad" if f.get("error") else None,
                           "_detail": [{"label": "Righe scartate", "text": "; ".join(f["refused"][:8]) + ("; …" if len(f["refused"]) > 8 else "")}] if f.get("refused") else []})
         out.append(B.table("I file caricati", [B.col("file", "File"), B.col("when", "Caricato il", "date"), B.col("links", "Legami letti", "int"),
                                                B.col("problem", "Problemi")], frows, sortable=False))
-    out.append(B.text("Aggiungere legami a mano", [
-        "Un legame che nessun bilancio dichiara si aggiunge con un file CSV o Excel caricato qui sopra: una riga di intestazione con le colonne "
-        "source, target e type (customer, supplier o competitor) e, se serve, note; poi una riga per legame, con i ticker come li scrive UGT. "
-        "Un legame già letto in un bilancio resta quello del bilancio."]))
+    out.append(B.text("Come sono letti i legami aggiunti a mano", [
+        "In un file caricato qui sopra source è la società che dichiara e target quella nominata, come in un bilancio: la riga «AAPL, TSM, supplier» "
+        "dice che Apple compra da TSMC, e «TSM, AAPL, customer» dice la stessa cosa dall'altra parte. Un legame già letto in un bilancio resta quello "
+        "del bilancio. Una società che non è nell'elenco compare tra le collegate, ma senza la sua quota del portafoglio e senza essere cercata nei "
+        "titoli."]))
     return out
 
 
@@ -114,55 +136,94 @@ def links_blocks(every: list[dict], summary: dict | None, files: list[dict], nam
 # Notizie
 # ------------------------------------------------------------------------------------------
 def news_blocks(rows: list[dict], week: list[dict], stats: dict) -> list[dict]:
-    """rows: the news of the last day that name a company with links. stats: read, named, only_links, top,
-    portfolio (whether a portfolio with a value exists), empty (reason why there is nothing to show)."""
+    """rows: one per news of the last day and company it names (when, source, url, title, company, direct,
+    indirect, linked, partners: [{name, roles, share, statements: [{label, text, url}]}]); week: the
+    companies most named in the week; stats: read, named, only_links, top, left_out, portfolio (whether a
+    portfolio with a value exists), or empty (the reason why there is nothing to show)."""
     if stats.get("empty"):
         return [B.notice(stats["empty"], "info")]
     has = bool(stats.get("portfolio"))
     out: list[dict] = [B.kpis([
         B.kpi("Notizie lette", fmt_num(stats["read"]), "ultime 24 ore"),
         B.kpi("Su una società con legami", fmt_num(stats["named"]), "nominata dalle etichette di UGT o nel titolo"),
-        B.kpi("Toccano il portafoglio solo per legami", fmt_num(stats["only_links"]) if has else "n.d.",
-              "la società della notizia non è in portafoglio, una collegata sì" if has else "nessuna posizione con un valore",
+        B.kpi("Toccano il portafoglio solo per un legame", fmt_num(stats["only_links"]) if has else "n.d.",
+              "nessuna società della notizia è in portafoglio, una collegata sì" if has else "nessuna posizione con un valore",
               "info" if has and stats["only_links"] else None),
-        B.kpi("Quota collegata più alta", fmt_pct(stats["top"], 1) if has and rows else "n.d.", "somma delle società collegate in portafoglio"),
+        B.kpi("Quota collegata più alta", fmt_pct(stats["top"], 1) if has and rows else "n.d.", "somma delle quote nelle società collegate"),
     ])]
     if not has:
         out.append(B.notice("Nessuna posizione con un valore nella scheda Portafoglio di NA 1: le notizie sono mostrate con le società collegate, senza quote.", "info"))
     table_rows = []
     for r in rows[:MAX_NEWS]:
-        chips = [{"label": f"{p['name']} · {' e '.join(ROLE[k] for k in p['roles'])}", "tone": KIND_TONE[p["roles"][0]]} for p in r["partners"][:6]]
-        detail = [{"label": p["name"], "text": p["why"], "href": p.get("url")} for p in r["partners"][:12]]
+        chips: list = [{"label": f"{q['name']} · {' e '.join(ROLE[k] for k in q['roles'])}", "tone": KIND_TONE[q["roles"][0]]} for q in r["partners"][:MAX_CHIPS]]
+        if r["linked"] > MAX_CHIPS:
+            chips.append(f"+{fmt_num(r['linked'] - MAX_CHIPS)}")
+        detail = [{"label": f"{q['name']} · {st['label'].lower()}" + (f" · {fmt_pct(q['share'], 2)}" if has else ""), "text": st["text"], "href": st.get("url")}
+                  for q in r["partners"] for st in q["statements"]]
         table_rows.append({"when": r["when"], "source": r["source"], "title": {"href": r["url"], "label": r["title"]} if r.get("url") else r["title"],
-                           "company": r["company"], "direct": round(100 * r["direct"], 2) if has else None, "partners": chips,
+                           "company": r["company"], "direct": round(100 * r["direct"], 2) if has else None, "partners": chips, "linked": r["linked"],
                            "indirect": round(100 * r["indirect"], 2) if has else None, "_detail": detail})
-    out.append(B.table("Le notizie di oggi e chi ne è toccato per un legame", [
-        B.col("when", "Ora", "when"), B.col("source", "Fonte", hide_mobile=True), B.col("title", "Titolo", "link" if any(r.get("url") for r in rows) else "text"),
-        B.col("company", "Società della notizia"),
-        B.col("direct", "In portafoglio", "pct", digits=2, hide_mobile=True, help="quota del portafoglio nella società della notizia, fondi aperti compresi"),
-        B.col("partners", "Collegate in portafoglio" if has else "Collegate", "chips"),
-        B.col("indirect", "Quota collegata", "pct", digits=2, help="somma delle quote del portafoglio nelle società collegate"),
-    ], table_rows, sort="indirect" if has else None, page=25, sortable=has,
+    left = stats.get("left_out") or 0
+    # on a phone the names of the linked companies are in the opened row: the table keeps one number about them
+    columns = [B.col("when", "Ora", "when"), B.col("source", "Fonte", hide_mobile=True),
+               B.col("title", "Titolo", "link" if rows and all(r.get("url") for r in rows[:MAX_NEWS]) else "text"),
+               B.col("company", "Società della notizia")]
+    if has:
+        columns += [B.col("direct", "In portafoglio", "pct", digits=2, hide_mobile=True, help="quota del portafoglio nella società della notizia, fondi aperti compresi"),
+                    B.col("partners", "Collegate in portafoglio", "chips", hide_mobile=True),
+                    B.col("indirect", "Quota collegata", "pct", digits=2, help="somma delle quote del portafoglio nelle società collegate")]
+    else:
+        columns += [B.col("partners", "Collegate", "chips", hide_mobile=True), B.col("linked", "Quante", "int", help="società collegate a quella della notizia")]
+    out.append(B.table("Le notizie di oggi e chi ne è toccato per un legame", columns, only(table_rows, columns), sort="indirect" if has else None, page=25, sortable=has,
         empty="Nessuna notizia delle ultime 24 ore nomina una società con un legame verso il portafoglio." if has
         else "Nessuna notizia delle ultime 24 ore nomina una società con legami.",
-        note="Una riga per notizia e società nominata. Collegata = cliente, fornitore o concorrente della società della notizia, secondo un bilancio o un file; "
-             "aprire la riga per chi lo scrive e con quale frase. L'ordine della pagina Notizie di UGT non cambia: questa scheda mostra che cosa aggiungerebbe."
+        note="Una riga per notizia e società nominata. Collegata = cliente, fornitore o concorrente della società della notizia, secondo un bilancio o un file: "
+             "aprire la riga per chi lo scrive e con quale frase. La quota collegata è quanto portafoglio sta in quelle società, non una stima dell'effetto della notizia. "
+             "Banche, agenzie di rating e grandi gestori contano solo se il titolo li nomina, e non come autori di un giudizio su altro"
+             + (f": nelle ultime 24 ore sono stati lasciati fuori {times(left, 'volta', 'volte')}. " if left else ". ")
+             + "L'ordine della pagina Notizie di UGT non cambia: questa scheda mostra che cosa aggiungerebbe."
              + (f" Sono mostrate le prime {fmt_num(MAX_NEWS)} righe di {fmt_num(len(rows))}." if len(rows) > MAX_NEWS else "")))
     if week:
-        out.append(B.table("Le società più nominate nella settimana e le loro collegate", [
-            B.col("company", "Società"), B.col("day", "Notizie 24 ore", "int"), B.col("week", "Notizie 7 giorni", "int"),
-            B.col("links", "Collegate", "int", hide_mobile=True), B.col("held", "Di cui in portafoglio", "int", hide_mobile=True),
-            B.col("indirect", "Quota collegata", "pct", digits=2),
-        ], week, sort="week", sortable=True, page=15))
+        columns = [B.col("company", "Società"), B.col("day", "Notizie 24 ore", "int", hide_mobile=True), B.col("week", "Notizie 7 giorni", "int")]
+        if has:
+            columns += [B.col("links", "Collegate", "int", hide_mobile=True), B.col("held", "Di cui in portafoglio", "int", hide_mobile=True),
+                        B.col("indirect", "Quota collegata", "pct", digits=2)]
+        else:
+            columns += [B.col("links", "Collegate", "int")]
+        out.append(B.table("Le società più nominate nella settimana e le loro collegate", columns, only(week, columns), sort="week", sortable=True, page=15))
     return out
 
 
 # ------------------------------------------------------------------------------------------
 # Verifica
 # ------------------------------------------------------------------------------------------
-def check_blocks(check: dict | None, summary: dict | None, study: dict | None, names: dict[str, str]) -> list[dict]:
-    """check: results/na2/check.json (the hand check); summary: what the step na2_links found for each
-    company; study: the test on prices of the step na2_study, None when it has not run."""
+def titles_text(found: dict | None, judged: dict | None) -> dict | None:
+    """The two measures on the titles (tools/na2_authors.py): the names found, and the banks named as authors."""
+    text = []
+    if found:
+        wrong, doubtful = found["wrong"], found["doubtful"]
+        text.append(f"Le società sono cercate nei titoli con i nomi dell'elenco. Su {fmt_num(found['titles'])} titoli di testate finanziarie "
+                    f"(dal {found['from'][:4]} al {found['to'][:4]}) i nomi trovati sono {fmt_num(found['recognitions'])}, di {fmt_num(found['companies'])} società. "
+                    f"Dei {fmt_num(found['read'])} estratti a sorte e letti, " + ("nessuno nomina" if not wrong else f"{fmt_num(wrong)} nominano" if wrong > 1 else "1 nomina")
+                    + " un'altra cosa" + ("." if not doubtful else f" e {times(doubtful, 'è dubbio', 'sono dubbi')} (un fondo o una controllata che porta il nome della società)."))
+    if judged:
+        e, r = judged["estimate"], judged["read"]
+        text.append("Una banca, un'agenzia di rating o un grande gestore è spesso nominato come autore di un giudizio su altro e non come protagonista: "
+                    f"nei titoli delle testate che UGT legge succede {il_pct(e['author_share'], prep='in')} delle volte in cui uno di loro è nominato. "
+                    "La regola che li riconosce è stata scritta su metà dei titoli e letta sull'altra metà, senza più cambiarla: quando dice «autore» ha ragione "
+                    f"{fmt_num(r['author']['right'])} volte su {fmt_num(r['author']['judged'])}, quando dice «protagonista» {fmt_num(r['subject']['right'])} su {fmt_num(r['subject']['judged'])}. "
+                    f"Toglie così {il_pct(e['taken_away'])} delle citazioni da autore; tra i nomi che restano {il_pct(e['left_among_kept'])} lo è ancora, "
+                    f"e va perso {il_pct(e['subjects_lost'], 1)} dei protagonisti veri.")
+    return B.text("I nomi nei titoli", text) if text else None
+
+
+def check_blocks(measures: dict, summary: dict | None, study: dict | None, names: dict[str, str],
+                 tickers: dict[str, str] | None = None) -> list[dict]:
+    """measures: the files of results/na2 (check: the hand check of the links; names and authors: the two
+    measures on the titles); summary: what the step na2_links found for each company; study: the test on
+    prices of the step na2_study, None when it has not run; tickers: cleaned name of a company of the list ->
+    ticker, to write the companies of the hand check as the other tabs do."""
+    check = measures.get("check")
     out: list[dict] = []
     if check:
         total = {k: [0, 0] for k in KINDS}
@@ -196,19 +257,25 @@ def check_blocks(check: dict | None, summary: dict | None, study: dict | None, n
         ], prows, sortable=False, note="Con qualche decina di legami per riga, ogni quota ha un margine di una decina di punti."))
         wrong = [x for x in check["links"] if not x["right"]]
         out.append(B.table("Gli errori trovati", [
-            B.col("company", "Chi scrive"), B.col("kind", "Letto come", "badge"), B.col("target", "Società nominata"), B.col("reason", "Perché è sbagliato"),
-        ], [{"company": display_name(x["company"]), "kind": badge(x["kind"]), "target": names.get(x["target"], x["target"]), "reason": x["reason"]} for x in wrong],
+            B.col("company", "Chi scrive"), B.col("kind", "Letto come", "badge", hide_mobile=True), B.col("target", "Nominata"), B.col("reason", "Perché è sbagliato"),
+        ], [{"company": filer_name(x["company"], tickers or {}, names), "kind": badge(x["kind"]), "target": names.get(x["target"], x["target"]), "reason": x["reason"]} for x in wrong],
             sortable=False, note="Le regole non sono state corrette dopo la prova, perché il numero qui sopra valga per le regole in uso: questi sono i loro limiti."))
     else:
         out.append(B.notice("Il risultato della prova a mano non è nel servizio (results/na2/check.json).", "warn"))
+    titles = titles_text(measures.get("names"), measures.get("authors"))
+    if titles:
+        out.append(titles)
 
     if study and study.get("rows"):
-        p = study["params"]
+        q = study["params"]
         srows = []
         for r in study["rows"]:
-            srows.append({"kind": badge(r["kind"]), "horizon": "stesso giorno" if r["lag"] == 0 else "giorno dopo", "null": "stesso settore" if r["null"] == "sector" else "qualunque società",
-                          "pairs": r["pairs"], "move": round(100 * r["mean"], 3), "random": round(100 * r["null_mean"], 3), "z": round(r["z"], 1) if r.get("z") is not None else None,
-                          "verdict": {"label": "oltre il caso" if r["pass"] else "come il caso", "tone": "good" if r["pass"] else "muted"}})
+            verdict = {"label": "pochi casi", "tone": "muted"} if r["pass"] is None else {"label": "oltre il caso", "tone": "good"} if r["pass"] else {"label": "come il caso", "tone": "muted"}
+            srows.append({"kind": badge(r["kind"]), "horizon": "stesso giorno" if r["lag"] == 0 else "seduta dopo",
+                          "null": "stesso settore" if r["null"] == "sector" else "qualunque società", "pairs": r["pairs"],
+                          "move": round(100 * r["mean"], 3) if r["mean"] is not None else None,
+                          "random": round(100 * r["null_mean"], 3) if r["null_mean"] is not None else None,
+                          "z": round(r["z"], 1) if r.get("z") is not None else None, "verdict": verdict})
         out.append(B.table("Quando una società si muove molto, le collegate la seguono?", [
             B.col("kind", "Le collegate sono", "badge"), B.col("horizon", "Quando"), B.col("null", "Confronto con", hide_mobile=True), B.col("pairs", "Casi", "int"),
             B.col("move", "Movimento medio", "pct", digits=3, help="nello stesso verso della società che si è mossa, oltre la media di tutte le società"),
@@ -216,15 +283,15 @@ def check_blocks(check: dict | None, summary: dict | None, study: dict | None, n
                                                                                           help="in deviazioni standard delle società prese a caso"),
             B.col("verdict", "Esito", "badge"),
         ], srows, sortable=False,
-            note=f"Prezzi di chiusura di {fmt_num(study['companies'])} società dal {study['from']} al {study['to']}. Un caso = un giorno in cui una società si muove di almeno "
-                 f"{fmt_num(p['threshold'], 1)} deviazioni standard rispetto alla media di tutte, e una sua collegata. Una riga passa se il movimento supera quello di "
-                 f"{fmt_num(p['runs'])} estrazioni di società a caso al livello {fmt_num(100 * p['alpha'])}% diviso per le {fmt_num(len(srows))} righe. "
-                 "I legami sono quelli dei bilanci di oggi, applicati a tutto il periodo: un legame nato o finito nel frattempo conta lo stesso."))
-    elif study and study.get("why"):
-        out.append(B.notice(f"La prova sui prezzi non è stata eseguita: {study['why']}.", "warn"))
+            note=f"Chiusure giornaliere di {fmt_num(study['companies'])} società quotate negli Stati Uniti dal {study['from']} al {study['to']}: "
+                 f"{times(study['events'], 'giorno', 'giorni')} in cui una società si muove di almeno {fmt_num(q['threshold'], 1)} deviazioni standard rispetto alla media di tutte. "
+                 "Un caso = uno di quei giorni e una società collegata a quella che si è mossa. Una riga passa se il movimento medio delle collegate è più lontano da quello di "
+                 f"{fmt_num(q['runs'])} estrazioni di società a caso di quanto lo sia una quota {fmt_num(100 * q['alpha'])}% diviso {fmt_num(q['rows'])} delle estrazioni; "
+                 f"con meno di {fmt_num(q['min_pairs'])} casi non è giudicata. I legami sono quelli dei bilanci letti oggi, applicati a tutto il periodo: "
+                 "un legame nato o finito nel frattempo conta lo stesso. Lo stesso giorno dice che due società si muovono insieme, non chi si è mossa per prima."))
     else:
         out.append(B.notice("La prova sui prezzi (quando una società si muove molto, le collegate la seguono?) non è ancora stata eseguita: "
-                            "la fa il passo «Legami e prezzi» dopo la prima lettura dei bilanci.", "info"))
+                            "la fa il passo «Legami e prezzi» dopo la lettura dei bilanci.", "info"))
 
     if summary:
         crows = []
@@ -237,17 +304,17 @@ def check_blocks(check: dict | None, summary: dict | None, study: dict | None, n
             B.col("filed", "Depositato il", "date"), B.col("links", "Legami letti", "int"),
         ], crows, search=True, page=20, sort="links",
             note="Chi non deposita un bilancio alla SEC (molte società estere) può solo essere nominato dagli altri."
-                 + (f" {_times(missing, 'ticker non è', 'ticker non sono')} nell'elenco della SEC: da controllare nella tabella delle società." if missing else "")))
+                 + (f" {times(missing, 'ticker non è', 'ticker non sono')} nell'elenco della SEC: da controllare nella tabella delle società." if missing else "")))
     return out
 
 
 # ------------------------------------------------------------------------------------------
 # Rete
 # ------------------------------------------------------------------------------------------
-def network_blocks(net: dict | None, summary: dict, names: dict[str, str], sector_label: dict[str, str]) -> list[dict]:
+def network_blocks(net: dict | None, names: dict[str, str], sector_label: dict[str, str]) -> list[dict]:
     """net: what r/na2_links.R writes (None when the links are too few)."""
     if not net:
-        return [B.notice("Troppi pochi legami per misurare una rete: servono i bilanci letti dal passo «Legami dai bilanci».", "info")]
+        return [B.notice("Troppo pochi legami per misurare una rete: servono i bilanci letti dal passo «Legami dai bilanci» o un file caricato nella scheda Legami.", "info")]
     f = net["facts"]
     name = lambda t: names.get(t, t)                                               # noqa: E731
     rec = {r["kind"]: r for r in net["reciprocity"]}
@@ -268,7 +335,7 @@ def network_blocks(net: dict | None, summary: dict, names: dict[str, str], secto
     groups = {int(g["group"]): g for g in net["groups"]}
     nodes = [{"id": n["id"], "label": name(n["id"]), "x": n["x"], "y": n["y"], "size": 0.12 + 0.88 * size[n["id"]], "group": int(n.get("group") or 0),
               "show": n["id"] in shown,
-              "title": f"{name(n['id'])} ({n['id']}): nomina {_times(n['names'], 'società', 'società')}, è nominata da {fmt_num(n['named'])}"
+              "title": f"{name(n['id'])} ({n['id']}): nomina {times(n['names'], 'società', 'società')}, è nominata da {fmt_num(n['named'])}"
                        + ("" if n.get("filer") else "; bilancio non letto")} for n in nodes_in]
     edges_in = sorted(net["edges"], key=lambda e: (-e["w"], e["s"], e["t"]))
     drawn = edges_in[:MAX_EDGES]
@@ -277,10 +344,11 @@ def network_blocks(net: dict | None, summary: dict, names: dict[str, str], secto
     for k in sorted(groups)[:8]:
         g = groups[k]
         label = sector_label.get(str(g.get("sector") or ""), "") if (g.get("share") or 0) >= 0.5 else ""
-        legend.append({"label": f"gruppo {k} · {_times(g['size'], 'società', 'società')}" + (f" · {label.lower()}" if label else ""), "group": k})
+        legend.append({"label": f"gruppo {k} · {times(g['size'], 'società', 'società')}" + (f" · {label.lower()}" if label else ""), "group": k})
     out.append(B.network("Chi nomina chi", nodes, [{"s": e["s"], "t": e["t"], "w": weight[i]} for i, e in enumerate(drawn)], legend=legend, id="na2-links",
                          note="Nodo = società, grande quanto il numero di società con cui ha un legame. Linea = almeno una delle due nomina l'altra come cliente, "
-                              "fornitore o concorrente; spessore = numero di dichiarazioni tra le due. Colore = gruppo trovato sui soli legami."
+                              "fornitore o concorrente; spessore = numero di dichiarazioni tra le due. Colore = gruppo trovato sui soli legami. "
+                              "Sono scritti i nomi delle società con più legami, dove c'è posto; gli altri compaiono fermandosi sul nodo."
                               + (f" Sono disegnate le {fmt_num(MAX_EDGES)} coppie con più dichiarazioni delle {fmt_num(len(edges_in))}." if len(edges_in) > MAX_EDGES else "")))
 
     text = []

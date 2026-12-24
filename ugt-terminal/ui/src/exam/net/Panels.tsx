@@ -7,7 +7,7 @@ import { grouped } from './Blocks';
 import { fileBase64, useInputList, useSettings, type Item } from './api';
 
 // Inserimenti a mano dei progetti: posizioni (NA 1), ETF candidati e versamento (NA 1), file degli
-// emittenti (NA 1), previsioni lette (SMWA 1), token da seguire (SMWA 3). Ogni voce resta sul server,
+// emittenti (NA 1), file di legami (NA 2), previsioni lette (SMWA 1), token da seguire (SMWA 3). Ogni voce resta sul server,
 // con lo storico delle modifiche; una voce rimossa viene solo segnata come rimossa.
 
 type PanelProps = { onChanged: (kind: string, version: number) => void };
@@ -206,7 +206,10 @@ export const CandidatesPanel = ({ onChanged }: PanelProps) => {
 type Stored = Item & { purpose: string; target?: string; filename: string; size: number };
 const MAX_FILE = 700_000;
 
-export const FilesPanel = ({ onChanged }: PanelProps) => {
+// Un file caricato per uno scopo: la composizione di un ETF (NA 1, con la sigla dell'ETF) o una tabella di legami (NA 2).
+const FileUpload = ({ purpose, title, note, withTarget, tooLarge, onChanged }: PanelProps & {
+  purpose: 'na1_holdings' | 'na2_links'; title: string; note: ReactNode; withTarget: boolean; tooLarge: string;
+}) => {
   const { list, busy, error, add, remove } = useInputList<Stored>('files');
   const [target, setTarget] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -215,23 +218,20 @@ export const FilesPanel = ({ onChanged }: PanelProps) => {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!target.trim()) return setLocal("Manca la sigla dell'ETF a cui il file si riferisce.");
+    if (withTarget && !target.trim()) return setLocal("Manca la sigla dell'ETF a cui il file si riferisce.");
     if (!file) return setLocal('Manca il file.');
-    if (file.size > MAX_FILE) return setLocal(`File troppo grande (${grouped(file.size / 1000)} kB, massimo 700 kB): salvarlo in formato CSV con le sole colonne nome, ISIN e peso.`);
+    if (file.size > MAX_FILE) return setLocal(`File troppo grande (${grouped(file.size / 1000)} kB, massimo 700 kB): ${tooLarge}`);
     if (!/\.(csv|xlsx|txt|tsv)$/i.test(file.name)) return setLocal('Formato non accettato: servono file CSV o XLSX.');
     setLocal(null);
     let content: string;
     try { content = await fileBase64(file); } catch { return setLocal('File non leggibile.'); }
-    const v = await add({ purpose: 'na1_holdings', target: target.trim(), filename: file.name, content_base64: content });
+    const v = await add({ purpose, ...(withTarget ? { target: target.trim() } : {}), filename: file.name, content_base64: content });
     if (v !== null) { setFile(null); setTarget(''); setKey(key + 1); onChanged('files', v); }
   };
-  const items = list.state === 'ok' ? list.items.filter((f) => f.purpose === 'na1_holdings') : [];
+  const items = list.state === 'ok' ? list.items.filter((f) => f.purpose === purpose) : [];
 
   return (
-    <Panel title="Composizione caricata a mano"
-      note={<>Per un ETF che la SEC non copre: il file con la composizione scaricato dal sito dell'emittente (CSV o XLSX, fino a 700 kB). Le colonne
-        di nome, ISIN, sigla e peso vengono riconosciute da sole; l'esito della lettura compare nella tabella dei controlli qui sotto. Un nuovo file
-        per lo stesso ETF sostituisce il precedente.</>}>
+    <Panel title={title} note={note}>
       {list.state === 'loading' && <Loading />}
       {list.state === 'error' && <Notice tone="error" text={list.message} />}
       {list.state === 'ok' && (
@@ -240,16 +240,18 @@ export const FilesPanel = ({ onChanged }: PanelProps) => {
             <ul className="space-y-1 text-[11px]">
               {items.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/[0.04] py-1">
-                  <b className="text-white">{f.target}</b>
-                  <span className="text-[#c9c9c9] break-all">{f.filename}</span>
-                  <span className="text-[#707070]">{grouped(f.size / 1000)} kB · {when(f.created_at)}</span>
+                  {withTarget && <b className="text-white">{f.target}</b>}
+                  <span className={clsx('break-all', withTarget ? 'text-[#c9c9c9]' : 'font-bold text-white')}>{f.filename}</span>
+                  <span className="text-[#707070]">{f.size < 1000 ? 'meno di 1' : grouped(f.size / 1000)} kB · {when(f.created_at)}</span>
                   <span className="ml-auto"><RowActions busy={busy} onRemove={async () => { const v = await remove(f.id); if (v !== null) onChanged('files', v); }} /></span>
                 </li>
               ))}
             </ul>
           )}
           <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-            <Field label="ETF" className="w-36"><input className={input} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="SWDA.MI" maxLength={24} /></Field>
+            {withTarget && (
+              <Field label="ETF" className="w-36"><input className={input} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="SWDA.MI" maxLength={24} /></Field>
+            )}
             <Field label="File" className="w-72 max-w-full">
               <input key={key} type="file" accept=".csv,.xlsx,.txt,.tsv" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 className="text-[11px] text-[#c9c9c9] file:mr-2 file:border file:border-white/15 file:bg-transparent file:px-2 file:py-1 file:text-[10px] file:font-bold file:uppercase file:tracking-widest file:text-[#bdbdbd]" />
@@ -264,6 +266,25 @@ export const FilesPanel = ({ onChanged }: PanelProps) => {
     </Panel>
   );
 };
+
+export const FilesPanel = ({ onChanged }: PanelProps) => (
+  <FileUpload purpose="na1_holdings" withTarget onChanged={onChanged} title="Composizione caricata a mano"
+    tooLarge="salvarlo in formato CSV con le sole colonne nome, ISIN e peso."
+    note={<>Per un ETF che la SEC non copre: il file con la composizione scaricato dal sito dell'emittente (CSV o XLSX, fino a 700 kB). Le colonne
+      di nome, ISIN, sigla e peso vengono riconosciute da sole; l'esito della lettura compare nella tabella dei controlli qui sotto. Un nuovo file
+      per lo stesso ETF sostituisce il precedente.</>} />
+);
+
+// --------------------------------------------------------------------------------------------
+// NA 2 · legami aggiunti con un file
+// --------------------------------------------------------------------------------------------
+export const LinksPanel = ({ onChanged }: PanelProps) => (
+  <FileUpload purpose="na2_links" withTarget={false} onChanged={onChanged} title="Legami aggiunti a mano"
+    tooLarge="dividerlo in più file."
+    note={<>Per un legame che nessun bilancio dichiara: un file CSV o XLSX (fino a 700 kB) con una riga di intestazione <b>source, target, type</b> e,
+      se serve, <b>note</b>; poi una riga per legame, con i ticker come li scrive UGT e il tipo customer, supplier o competitor. I file si sommano:
+      per correggerne uno, rimuoverlo e caricarlo di nuovo. L'esito della lettura compare nella tabella dei file qui sotto.</>} />
+);
 
 // --------------------------------------------------------------------------------------------
 // SMWA 1 · registro delle previsioni lette

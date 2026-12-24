@@ -120,6 +120,66 @@ xn_layout_linked <- function(g, size = rep(1, vcount(g)), seed = 1L, wattr = NUL
   list(xy = xy, lone = lone, caption = if (rows) c(0.5, rows * row_h + 0.02) else c(NA_real_, NA_real_))
 }
 
+# Larghezza diviso altezza dell'area in cui la pagina disegna una rete (1000 x 600 meno i margini).
+XN_ASPECT <- 928 / 528
+
+# Disposizione per una rete fatta di una parte grande e di molte piccole (i legami tra società). Le parti grandi
+# stanno a sinistra, affiancate e larghe secondo la radice dei loro nodi, disposte con Kamada-Kawai: i nodi restano
+# a distanze regolari anche dove i legami sono fitti, così i nomi si leggono; l'asse lungo di ogni parte è messo
+# lungo il lato lungo del suo spazio. Le parti piccole (fino a `small` nodi, nodi soli compresi) stanno in una
+# griglia stretta a destra, per righe dall'alto, le più grandi per prime. Senza parti grandi la griglia occupa tutta
+# la figura. Rende le coordinate e la larghezza della griglia (side: 0 se non c'è, 1 se è tutta la figura).
+xn_layout_packed <- function(g, seed = 1L, small = 6L, col_w = 0.075, per_col = 7L, pad = 0.06) {
+  n <- vcount(g)
+  xy <- matrix(0.5, n, 2)
+  if (n == 0L) return(list(xy = xy, side = 0))
+  cp <- components(g)
+  big <- which(cp$csize > small)
+  big <- big[order(-cp$csize[big], big)]
+  few <- which(cp$csize <= small)
+  few <- few[order(-cp$csize[few], few)]
+  k <- length(few)
+  if (length(big)) {
+    ncol <- min(ceiling(k / per_col), floor(0.4 / col_w))           # la griglia non supera i quattro decimi della figura
+    side <- ncol * col_w
+  } else {
+    ncol <- max(1L, ceiling(sqrt(k * XN_ASPECT)))
+    side <- 1
+  }
+  if (k) {
+    nrow <- ceiling(k / ncol)
+    cw <- side / ncol
+    ch <- min(1 / nrow, 1.6 * cw * XN_ASPECT)                       # un riquadro non è mai molto più alto che largo
+    for (i in seq_len(k)) {
+      idx <- which(cp$membership == few[i])
+      if (length(idx) == 1L) {
+        l <- matrix(c(0.5, 0.5), ncol = 2)
+      } else if (length(idx) == 2L) {
+        l <- matrix(c(0.5, 0.5, 0.7, 0.3), ncol = 2)                # due nodi: un legame corto, in verticale
+      } else {
+        l <- 0.2 + 0.6 * xn_layout(induced_subgraph(g, idx), seed = seed + i)
+      }
+      xy[idx, 1] <- 1 - side + ((i - 1L) %% ncol + l[, 1]) * cw
+      xy[idx, 2] <- 1 - ((i - 1L) %/% ncol + 1 - l[, 2]) * ch
+    }
+  }
+  if (length(big)) {
+    wd <- sqrt(cp$csize[big])
+    wd <- (1 - side) * wd / sum(wd)
+    x0 <- c(0, cumsum(wd))[seq_along(big)]
+    for (i in seq_along(big)) {
+      idx <- which(cp$membership == big[i])
+      set.seed(seed + i)
+      l <- prcomp(layout_with_kk(induced_subgraph(g, idx), weights = NA))$x
+      if (wd[i] * XN_ASPECT < 1) l <- l[, 2:1, drop = FALSE]        # spazio più alto che largo: asse lungo in verticale
+      l <- xn_unit(l, trim = 0)
+      xy[idx, 1] <- x0[i] + wd[i] * (pad + (1 - 2 * pad) * l[, 1])
+      xy[idx, 2] <- pad + (1 - 2 * pad) * l[, 2]
+    }
+  }
+  list(xy = xy, side = side)
+}
+
 # Disposizione ad anello per una rete tra pochi centri (agenzie) e molte foglie (testate). I centri stanno su un
 # anello, ordinati in modo che due centri con molte foglie in comune siano vicini; una foglia servita da un solo
 # centro sta fuori dall'anello, accanto al suo centro; una foglia servita da più centri sta dentro, nel baricentro

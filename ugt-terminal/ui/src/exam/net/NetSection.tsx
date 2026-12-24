@@ -5,7 +5,7 @@ import { useJson, day, when, type Load } from '../data';
 import { Notice, Loading, Tabs, Chips } from '../ui';
 import { SectionBoundary } from '../../components/SectionBoundary';
 import { Blocks } from './Blocks';
-import { PositionsPanel, CandidatesPanel, FilesPanel, ForecastsPanel, TokensPanel } from './Panels';
+import { PositionsPanel, CandidatesPanel, FilesPanel, LinksPanel, ForecastsPanel, TokensPanel } from './Panels';
 import type { CourseDef, ProjectDef } from './registry';
 import type { ItemFile, NetStatus, Picker, StepStatus, TabFile } from './types';
 
@@ -158,6 +158,7 @@ const PANELS: Record<string, (p: { onChanged: (kind: string, version: number) =>
   'na1/portafoglio': PositionsPanel,
   'na1/versamento': CandidatesPanel,
   'na1/controllo': FilesPanel,
+  'na2/legami': LinksPanel,
   'smwa1/registro': ForecastsPanel,
   'smwa3/cerca': TokensPanel,
 };

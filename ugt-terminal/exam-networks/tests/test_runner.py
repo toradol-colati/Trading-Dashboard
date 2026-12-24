@@ -78,8 +78,12 @@ class Schedule(DataCase):
             for trig in s.triggers:
                 if trig.startswith("step:"):
                     self.assertIn(trig[5:], names)
+                    if runner.BY_NAME[trig[5:]].lane == s.lane:        # in a lane, who reads comes after who writes
+                        self.assertLess(names.index(trig[5:]), names.index(s.name), s.name)
                 else:
                     self.assertIn(trig, runner.INPUT_KINDS)
+                    # after a value is entered the page waits for every step that reads it: none of them may take hours
+                    self.assertEqual(s.lane, "light", s.name)
 
     def test_every_step_has_a_module(self):
         import importlib.util

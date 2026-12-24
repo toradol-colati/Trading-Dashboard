@@ -57,6 +57,10 @@ STEPS: tuple[Step, ...] = (
     # weekly downloads and analyses (heavy lane): they never delay a recalculation; the quicker ones first
     Step("na3_map", "na3", "Mappa dei protocolli e scenari (DefiLlama)", lane="heavy", period="weekly", timeout=2 * 3600),
     Step("na4_outlets", "na4", "Rete delle testate (GDELT)", lane="heavy", period="weekly", timeout=3 * 3600),
+    # the first run reads some three hundred annual reports from the SEC (an hour or two, within its own budget of
+    # time); afterwards only the reports of the year. No value entered in the page starts it: the page waits for the
+    # steps that read what was entered, and this one can take hours
+    Step("na2_links", "na2", "Legami dai bilanci (SEC)", lane="heavy", period="weekly", timeout=4 * 3600),
     # daily steps and reactions to a value entered in the page (light lane)
     Step("na3_daily", "na3", "Parità delle stablecoin e posizioni", timeout=600, triggers=("positions", "step:feed", "step:na3_map")),
     Step("na4_copies", "na4", "Copie tra le notizie della UGT", timeout=600, triggers=("step:feed",)),
@@ -68,9 +72,14 @@ STEPS: tuple[Step, ...] = (
     Step("na1_funds", "na1", "Composizione dei fondi (SEC, file caricati)", timeout=1800, triggers=("positions", "candidates", "files")),
     Step("na1_daily", "na1", "Portafoglio aperto, notizie e versamento", timeout=900,
          triggers=("positions", "candidates", "files", "settings", "step:feed", "step:na1_funds")),
+    # after the portfolio of NA 1 (its shares), the reports and the test on prices: the four tabs of NA 2 in seconds
+    Step("na2_daily", "na2", "Legami, notizie e rete", timeout=600,
+         triggers=("files", "step:feed", "step:na1_daily", "step:na2_links", "step:na2_study")),
     # the network of funds follows the portfolio of the night: in the heavy lane because its first run reads
     # some seven hundred reports from the SEC (up to an hour); afterwards a couple of minutes
     Step("na1_study", "na1", "Rete dei fondi (SEC)", lane="heavy", period="after", timeout=3 * 3600, triggers=("step:na1_daily",)),
+    # two years of prices of the companies of the list, after every reading of the reports
+    Step("na2_study", "na2", "Legami e prezzi (Yahoo)", lane="heavy", period="after", timeout=1800, triggers=("step:na2_links",)),
 )
 BY_NAME = {s.name: s for s in STEPS}
 

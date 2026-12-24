@@ -45,7 +45,7 @@ conf <- na2_confirmed(L, filers)
 named <- na2_named(L, 10L)
 groups <- na2_describe(tg, member, sector)
 
-lay <- xn_layout_linked(tg, size = degree(tg), seed = SEED, wattr = "weight")
+lay <- xn_layout_packed(tg, seed = SEED)
 deg <- degree(tg)
 out_deg <- L[, .(n = uniqueN(target)), by = .(id = source)]
 in_deg <- L[, .(n = uniqueN(source)), by = .(id = target)]

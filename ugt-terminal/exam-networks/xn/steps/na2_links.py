@@ -1,39 +1,31 @@
-"""NA 2 - the links read in the annual reports, and their network (weekly).
+"""NA 2 - the links read in the annual reports (weekly).
 
 For every company of the universe (xn.na2.universe) that files with the SEC:
   1. its most recent annual report is looked for, unless the one already read is less than ten months old;
   2. a new report is read once from the SEC and its text kept; the rules of xn.na2 state its links;
   3. a link that the report before already stated keeps the date since when it is known.
-Then all the links, with the ones written in the files of the tab Legami, go to R (r/na2_links.R): who is
-named by most companies, whether competition is mutual, whether two reports confirm each other, whether
-the groups the network forms by itself are the sectors.
+What was read stays in work/na2/reports, one file per company; the pages and the network are written from
+there by the step na2_daily, which follows this one.
 
-Without the contact for the SEC no report is read: what is on disk stays, the links of the files are used,
-and the step says so. The first run reads some three hundred reports (an hour or two); the ones it does not
-reach in its time are read at the next run.
+Without the contact for the SEC no report is read: what is on disk stays in use and the step says so; with
+nothing on disk the step fails with the reason. The first run reads some three hundred reports (an hour or
+two); the ones it does not reach in its time are read at the next run.
 """
 from __future__ import annotations
 
-import csv
 import hashlib
-import subprocess
 import time
 from collections import Counter
 from datetime import date
 
-from .. import blocks as B
 from .. import config, edgar, links, na2
-from .. import na2_pages as pages
 from ..names import Matcher
-from ..util import StepError, finish, fmt_num, iso, log, now, read_json, run_step, write_json
+from ..util import StepError, finish, fmt_num, iso, log, now, run_step, write_json
 
 STEP = "na2_links"
 READER = 1                    # raised when the rules change: the texts on disk are read again, without asking the SEC
 FRESH_DAYS = 300              # a report younger than this is the last one: the SEC is not asked
 BUDGET = 150 * 60             # seconds after which no new report is read from the SEC in this run
-RUNS = 100                    # random networks for each comparison in R
-SEED = 1
-MIN_LINKS = 3                 # below this there is no network to measure
 SEC_DOWN = 3                  # companies in a row without an answer after which the SEC is left alone until the next run
 
 
@@ -108,7 +100,8 @@ def update(universe: dict[str, tuple[str, ...]], stored: dict[str, dict], sign: 
                 stored[ticker] = report
                 down = 0
                 row.update(state="letto", new=fresh)
-                log(f"{ticker}: {report['form']} del {report['filed']}, {len(report['links'])} legami" + (" (nuovo)" if fresh else " (riletto)"))
+                found = len(report["links"])
+                log(f"{ticker}: {report['form']} del {report['filed']}, {found} {'legame' if found == 1 else 'legami'}" + (" (nuovo)" if fresh else " (riletto)"))
         except StepError as e:
             row["error"] = str(e)
             row["state"] = "letto, non aggiornato" if old else "non letto"
@@ -126,70 +119,21 @@ def update(universe: dict[str, tuple[str, ...]], stored: dict[str, dict], sign: 
     return rows, contact, pending
 
 
-def sectors(stored: dict[str, dict]) -> tuple[dict[str, str], dict[str, str]]:
-    """Sector of each company with a report (the first two digits of its SIC code, the major group) and the
-    name of each sector: the one of the table, or the description that most of its companies carry at the SEC."""
-    code = {}
-    for t, r in stored.items():
-        sic = str(r.get("sic") or "").strip()
-        if sic.isdigit() and 3 <= len(sic) <= 4:
-            code[t] = sic.zfill(4)[:2]
-    words: dict[str, Counter] = {}
-    for t, c in code.items():
-        if stored[t].get("sector"):
-            words.setdefault(c, Counter())[str(stored[t]["sector"]).title()] += 1
-    label = {c: max(w.items(), key=lambda kv: (kv[1], kv[0]))[0] for c, w in words.items()}
-    label.update({c: name for c, name in edgar.sic_groups().items() if c in set(code.values())})
-    return code, label
-
-
-def network(all_links: list[dict], universe: dict[str, tuple[str, ...]], stored: dict[str, dict]) -> dict | None:
-    """Runs r/na2_links.R on the links. None when there are too few of them."""
-    if len(all_links) < MIN_LINKS:
-        return None
-    work = config.work("na2") / "net"
-    work.mkdir(parents=True, exist_ok=True)
-    code, _ = sectors(stored)
-    ids = sorted({x["source"] for x in all_links} | {x["target"] for x in all_links})
-    with open(work / "links.csv", "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(["source", "target", "kind"])
-        w.writerows([x["source"], x["target"], x["kind"]] for x in all_links)
-    with open(work / "nodes.csv", "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(["id", "name", "sector", "filer"])
-        w.writerows([t, (universe.get(t) or (t,))[0], code.get(t, ""), int(t in stored)] for t in ids)
-    write_json(work / "spec.json", {"runs": RUNS, "seed": SEED}, digits=None)
-    (work / "net_r.json").unlink(missing_ok=True)
-    r = subprocess.run([config.RSCRIPT, "na2_links.R", str(work)], cwd=str(config.R_DIR))
-    if r.returncode != 0:
-        raise StepError(f"il calcolo della rete in R è fallito (codice {r.returncode}): il motivo è nel registro del passo")
-    res = read_json(work / "net_r.json", None)
-    if not isinstance(res, dict) or not res.get("nodes"):
-        raise StepError("il calcolo della rete in R non ha scritto risultati")
-    return res
-
-
 def main() -> None:
     universe = na2.universe()
     sign = signature(universe)
     stored = links.reports()
     rows, contact, pending = update(universe, stored, sign)
-    extra, files = links.imported()
-    every = links.all_links(stored, extra)
+    every = links.all_links(stored, [])
     by_kind = Counter(x["kind"] for x in every)
     read_n, new_n = sum(1 for r in rows if r["filed"]), sum(1 for r in rows if r["new"])
     last = max((r["filed"] for r in rows if r["filed"]), default=None)
-    summary = {"generated": iso(now()), "signature": sign, "contact": contact, "pending": pending, "companies": rows, "files": files,
-               "counts": {"universe": len(universe), "reports": read_n, "new": new_n, "links": len(every), "from_files": sum(1 for x in every if x["origin"] == "file"),
-                          **{k: by_kind.get(k, 0) for k in na2.KINDS}}}
+    summary = {"generated": iso(now()), "signature": sign, "contact": contact, "pending": pending, "companies": rows,
+               "counts": {"universe": len(universe), "reports": read_n, "new": new_n, "links": len(every), **{k: by_kind.get(k, 0) for k in na2.KINDS}}}
     write_json(config.work("na2") / "summary.json", summary, digits=None)
-    if not every:
-        raise StepError(contact or "nessun legame: nessun bilancio letto e nessun file caricato")
-    net = network(every, universe, stored)
-    _, label = sectors(stored)
-    names = {t: pages.short_name(n) for t, n in universe.items()}
-    B.write_tab("na2", "rete", pages.network_blocks(net, summary, names, label), data_through=last)
+    if not stored:
+        why = contact or next((r["error"] for r in rows if r["error"]), None) or "nessuna società dell'elenco ha un bilancio annuale alla SEC"
+        raise StepError(f"nessun bilancio letto: {why}")
 
     message = (f"{fmt_num(read_n)} bilanci letti" + (f" ({fmt_num(new_n)} nuovi)" if new_n else "")
                + f", {fmt_num(len(every))} legami: {fmt_num(by_kind.get('customer', 0))} clienti, {fmt_num(by_kind.get('supplier', 0))} fornitori, "
@@ -200,9 +144,6 @@ def main() -> None:
     if pending:
         warnings.append(f"{pending} bilanci da leggere al prossimo giro (tempo finito)")
     warnings += [f"{r['ticker']}: {r['error']}" for r in rows if r["error"]][:10]
-    warnings += [f"{f['filename']}: {f['error']}" for f in files if f["error"]]
-    if net is None:
-        warnings.append(f"meno di {MIN_LINKS} legami: nessuna rete da misurare")
     log(f"bilanci {read_n}, nuovi {new_n}, legami {len(every)}, in attesa {pending}")
     finish(STEP, message, data_through=last, warnings=warnings[:20])
 

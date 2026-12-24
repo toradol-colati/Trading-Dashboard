@@ -41,10 +41,21 @@ has been read: what is found is written in docs/na2.md and in the tab Verifica.
     python3 tools/na2_check.py links <2020.zip> <work dir> [dev]   links of the test half (or of the other one)
     python3 tools/na2_check.py sample <work dir>                    draws the sample -> sample.tsv, to be judged
     python3 tools/na2_check.py score <work dir>                     judged.tsv -> results/na2/check.json
+    python3 tools/na2_check.py reports <2020.zip>                   the reports of the companies of the universe, kept as the
+                                                                    step na2_links keeps them (work/na2/reports under XN_DATA):
+                                                                    the pages and the network of that year, without the SEC
 
 The work directory holds sentences of the reports and stays out of the repository; check.json keeps the
 counts and, for every judged link, who wrote, who was named, the kind and the verdict, so that a verdict can
 be checked again by opening the report.
+
+Found afterwards (24 December 2026, writing the command `reports`); the protocol and the result stay as they
+were. The first group is recognised by name: three of its 142 reports are of a small company with the cleaned
+name of a large one (Chase Corp, Target Group Inc., American International Holdings Corp.); none of the three
+states a link, so no link read or judged comes from them. One link of the first group was drawn twice, from
+the two registrants of one report (United Airlines Holdings, Inc. and United Airlines, Inc. -> Boeing,
+supplier, right): the links judged in that group are 107 different ones. The command `reports` takes, among
+the registrants with the cleaned name of a company, the one whose full name is the one of the list.
 """
 from __future__ import annotations
 
@@ -207,8 +218,59 @@ def cmd_score(work: Path) -> None:
             print(f"{group:6s} {kind:10s} {c['right']:3d} / {c['judged']:3d} = {c['right'] / c['judged']:.0%}   ({c['sentences']} sentences)")
 
 
+_ANY_STATE = re.compile(r"\s*[/\\][A-Z]{2,3}[/\\]?\s*$")     # also with the other bar: "US BANCORP \DE\"
+
+
+def plain(name: str) -> str:
+    """A name with its legal form, without the State, the punctuation and the case: "Target Corp" is not "Target Group Inc."."""
+    return " ".join(re.sub(r"[^A-Z0-9&]+", " ", _ANY_STATE.sub("", name or "").upper()).split())
+
+
+def cmd_reports(archive: str) -> None:
+    """Of every company of the universe one report of the archive, with the links the rules state in the four
+    items. A report counts with at least 50,000 characters in all its items (which leaves out the amendments).
+    Several registrants can carry the cleaned name of a company (the two that sign one report; a small
+    company with the name of a large one): first the one whose full name is a name of the list, then the last
+    filed, then the longer report."""
+    from xn import links as store
+    from xn.steps import na2_links as step
+    from xn.util import iso, now
+    universe = {t: list(n) for t, n in na2.universe().items()}
+    by_name = {clean_name(n): t for t, ns in universe.items() for n in ns}
+    exact = {t: {plain(n) for n in ns} for t, ns in universe.items()}
+    matcher = names.Matcher(universe)
+    sign = step.signature(na2.universe())
+    last: dict[str, tuple] = {}
+    with zipfile.ZipFile(archive) as z:
+        for r in reports(z):
+            d = json.loads(z.read(r["file"]))
+            company = str(d.get("company") or "")
+            key = by_name.get(clean_name(_ANY_STATE.sub("", company)))
+            whole = sum(len(str(v or "")) for k, v in d.items() if k.startswith("item_"))
+            if not key or whole < 50_000:
+                continue
+            order = (plain(company) in exact[key], str(d.get("filing_date") or ""), whole, -r["cik"])
+            if key not in last or order > last[key][0]:
+                last[key] = (order, r, d, "\n\n".join(str(d.get(i) or "") for i in ITEMS))
+    n_links = 0
+    for key in sorted(last):
+        _, r, d, text = last[key]
+        company = str(d.get("company") or "")
+        own = owner(company, matcher, by_name)
+        filed = str(d.get("filing_date") or "")[:10]
+        found = [{"target": x.target, "kind": x.kind, "named": x.named, "cue": x.cue, "sentence": x.sentence, "since": filed}
+                 for x in na2.links_of(text, key, matcher) if x.target not in own]
+        n_links += len(found)
+        store.save_report({"ticker": key, "cik": r["cik"], "name": company, "sic": str(d.get("sic") or ""), "sector": "", "form": str(d.get("filing_type") or "10-K"),
+                           "accession": r["accession"], "filed": filed, "period": str(d.get("period_of_report") or "")[:10], "url": d.get("htm_filing_link"),
+                           "signature": sign, "chars": len(text), "links": found, "read_at": iso(now())})
+    print(json.dumps({"reports": len(last), "links": n_links}))
+
+
 def main(argv: list[str]) -> None:
-    if len(argv) >= 3 and argv[0] == "links":
+    if len(argv) == 2 and argv[0] == "reports":
+        cmd_reports(argv[1])
+    elif len(argv) >= 3 and argv[0] == "links":
         cmd_links(argv[1], Path(argv[2]), argv[3] if len(argv) > 3 else "test")
     elif len(argv) >= 2 and argv[0] == "sample":
         cmd_sample(Path(argv[1]), argv[2] if len(argv) > 2 else "test")

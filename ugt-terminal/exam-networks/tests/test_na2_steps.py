@@ -11,6 +11,17 @@ Seven companies of the real list. What each writes in its report (the SEC here i
 Seven links: 2 customers, 2 suppliers, 3 competitors. Among the four that file: competition AAPL-MSFT is
 mutual; TSM, supplier of AAPL and INTC, names only AAPL as a customer; AAPL, customer of INTC and TSM, names
 only TSM as a supplier: one statement confirmed out of two, both ways.
+
+The news of UGT (class Daily), in hours before now, and the portfolio that the step of NA 1 opened:
+   2 h  "Apple unveils a new phone"                   tag AAPL     Apple 6% of the portfolio
+   3 h  "TSMC lifts its spending plan"                tag TSM      TSMC 2%
+   4 h  "Walmart opens new stores"                    tag WMT      Intel 1%
+   5 h  "Advanced Micro Devices wins a server order"  no tag       Nestle 5% (not in the list)
+   6 h  "Rain expected over the weekend"
+  60 h  "Apple suppliers gain"                        tag AAPL
+For Apple the linked companies are TSMC and Intel (suppliers) and Microsoft (competitor, not held): 3% of
+the portfolio. For TSMC: Apple and Intel (customers), 7%. For AMD, not held: Intel (competitor), 1%, the
+only news that reaches the portfolio through a link alone. Walmart has no link.
 """
 import json
 import shutil
@@ -18,12 +29,15 @@ import unittest
 from datetime import timedelta
 from unittest import mock
 
+import numpy as np
+
 from tests.support import DataCase, assert_blocks
 from tests.test_edgar import submissions
-from xn import config, edgar, http, links, na2, sec
+from xn import config, edgar, http, links, na2, na2_net, na2_pages, prices, sec
+from xn import na2_study as S
 from xn.sec import SecError
-from xn.steps import na2_links
-from xn.util import StepError, now, read_json
+from xn.steps import na2_daily, na2_links, na2_study
+from xn.util import StepError, clean, iso, now, read_json, write_json, write_jsonl
 
 TICKERS = ("AAPL", "AMD", "CAT", "INTC", "MSFT", "TSM", "WMT")
 CIK = {"AAPL": 320193, "AMD": 2488, "INTC": 50863, "MSFT": 789019, "TSM": 1046179, "WMT": 104169}
@@ -301,7 +315,6 @@ class Weekly(World):
         rows, contact, pending = self.update()
         self.assertEqual((contact, rows["INTC"]["state"], rows["MSFT"]["state"], rows["TSM"]["state"]), (None, "non letto", "letto", "letto"))
 
-    @R
     def test_the_whole_step(self):
         na2_links.main()
         res = self.result("na2_links")
@@ -310,11 +323,222 @@ class Weekly(World):
         self.assertEqual(len(res["warnings"]), 1)
         self.assertIn("AMD", res["warnings"][0])
         summary = read_json(config.work("na2") / "summary.json", None)
-        self.assertEqual(summary["counts"], {"universe": 7, "reports": 4, "new": 4, "links": 7, "from_files": 0, "customer": 2, "supplier": 2, "competitor": 3})
+        self.assertEqual(summary["counts"], {"universe": 7, "reports": 4, "new": 4, "links": 7, "customer": 2, "supplier": 2, "competitor": 3})
         self.assertEqual((summary["contact"], summary["pending"], summary["signature"], len(summary["companies"])), (None, 0, self.sign, 7))
+        # a second run a moment later reads nothing new and says so
+        na2_links.main()
+        self.assertEqual(self.result("na2_links")["message"], "4 bilanci letti, 7 legami: 2 clienti, 2 fornitori, 3 concorrenti")
+
+    def test_without_a_report_the_step_fails_and_says_why(self):
+        config.SEC_USER_AGENT = ""
+        self.patches[0].stop()
+        try:
+            with self.assertRaisesRegex(StepError, "nessun bilancio letto: contatto per la SEC non configurato: manca SEC_USER_AGENT"):
+                na2_links.main()
+        finally:
+            self.patches[0].start()
+        summary = read_json(config.work("na2") / "summary.json", None)
+        self.assertEqual((summary["counts"]["links"], summary["counts"]["reports"]), (0, 0))
+        self.assertIn("SEC_USER_AGENT", summary["contact"])
+        # the SEC answers, and for each company something else goes wrong: the first reason is the one given
+        self.pages = {sec.TICKERS: self.pages[sec.TICKERS]}
+        with self.assertRaisesRegex(StepError, "nessun bilancio letto: la SEC non ha il documento richiesto"):
+            na2_links.main()
+
+    def test_with_reports_on_disk_a_missing_contact_is_a_warning(self):
+        na2_links.main()
+        config.SEC_USER_AGENT = ""
+        self.patches[0].stop()
+        try:
+            na2_links.main()
+        finally:
+            self.patches[0].start()
+        res = self.result("na2_links")
+        self.assertEqual(res["message"], "4 bilanci letti, 7 legami: 2 clienti, 2 fornitori, 3 concorrenti")
+        self.assertIn("SEC_USER_AGENT", res["warnings"][0])
+        self.assertIn("nessun bilancio nuovo letto", res["warnings"][0])
+
+    def test_sectors_are_the_major_groups_of_the_sic(self):
+        stored = {"A": {"sic": "3674", "sector": "SEMICONDUCTORS & RELATED DEVICES"}, "B": {"sic": "3571", "sector": "Electronic Computers"},
+                  "C": {"sic": "100", "sector": "Agricultural Production-Crops"}, "D": {"sic": "", "sector": ""}, "E": {"sic": "9995", "sector": "Non-Operating Establishments"},
+                  "F": {"sic": "36x4"}}
+        code, label = na2_net.sectors(stored)
+        self.assertEqual(code, {"A": "36", "B": "35", "C": "01", "E": "99"})
+        self.assertEqual(label, {"36": "Elettronica e apparecchi elettrici", "35": "Macchinari e computer", "01": "Coltivazioni", "99": "Non classificata"})
+        # a group that the table does not know keeps the words of the SEC
+        with mock.patch.object(edgar, "sic_groups", return_value={}):
+            self.assertEqual(na2_net.sectors(stored)[1]["36"], "Semiconductors & Related Devices")
+        groups = edgar.sic_groups()
+        self.assertTrue(all(len(c) == 2 and c.isdigit() and name for c, name in groups.items()))
+        self.assertEqual(list(groups), sorted(groups))
+
+    def test_the_signature_follows_names_and_rules(self):
+        other = dict(self.universe, AAPL=self.universe["AAPL"] + ("Mela",))
+        self.assertNotEqual(na2_links.signature(other), self.sign)
+        self.assertEqual(na2_links.signature(dict(reversed(list(self.universe.items())))), self.sign)
+        self.assertEqual(na2_links.age_days("2026-01-01", day_of("2026-01-31")), 30)
+        self.assertGreater(na2_links.age_days(None, self.today), 10 ** 5)
+
+
+# ------------------------------------------------------------------------------------------
+# the daily step
+# ------------------------------------------------------------------------------------------
+NEWS = [("Apple unveils a new phone", ["AAPL"], 2), ("TSMC lifts its spending plan", ["TSM"], 3), ("Walmart opens new stores", ["WMT"], 4),
+        ("Advanced Micro Devices wins a server order", [], 5), ("Rain expected over the weekend", [], 6), ("Apple suppliers gain", ["AAPL"], 60)]
+HELD = [("Apple", 0.06, ["I|US0378331005", "N|APPLE"]), ("TSMC", 0.02, ["N|TAIWAN SEMICONDUCTOR MANUFACTURING"]), ("Intel", 0.01, ["C|458140100", "N|INTEL"]),
+        ("Nestle", 0.05, ["N|NESTLE"])]
+
+
+def write_news(news=NEWS) -> None:
+    t = now()
+    feed = config.work("feed")
+    write_json(feed / "meta.json", {"fetched": iso(t), "articles": len(news)})
+    write_jsonl(feed / "news.jsonl", [{"id": f"id{n}", "source": "REUTERS", "url": f"https://example.org/{n}", "title": title, "body": "",
+                                       "first_seen": iso(t - timedelta(hours=h)), "tickers": tags} for n, (title, tags, h) in enumerate(news)])
+
+
+def write_portfolio(held=HELD) -> None:
+    write_json(config.work("na1") / "exposure.json", {"generated": iso(now()), "total": 100000.0, "funds": [],
+                                                      "issuers": [{"name": n, "share": x, "ids": ids} for n, x, ids in held]}, digits=None)
+
+
+class Portfolio(DataCase):
+    LIST = {"AAPL": ("Apple Inc", "Apple"), "GOOGL": ("Alphabet Inc", "Google"), "MRK": ("Merck & Co Inc", "Merck"), "SIEGY": ("Siemens AG",),
+            "JPM": ("JPMorgan Chase & Co", "Chase"), "MSTR": ("STRATEGY", "MICROSTRATEGY"), "ROG": ("Roche Holding AG",), "BMW": ("Merck KGaA",)}
+
+    def test_without_the_step_of_na1_there_is_no_portfolio(self):
+        self.assertEqual(na2_daily.portfolio(self.LIST), ({}, False))
+        write_portfolio([])
+        self.assertEqual(na2_daily.portfolio(self.LIST), ({}, False))
+        (config.work("na1") / "exposure.json").write_text("{broken")
+        self.assertEqual(na2_daily.portfolio(self.LIST), ({}, False))
+
+    def test_a_company_is_found_by_the_name_of_its_issuer(self):
+        write_portfolio([("Apple", 0.05, ["I|US0378331005", "N|APPLE"]),
+                         ("Alphabet", 0.04, ["L|5493006MHB84DD0ZWV18", "N|ALPHABET"]),
+                         ("Merck (US)", 0.01, ["N|MERCK|US"]), ("Merck (DE)", 0.02, ["N|MERCK|DE"]),
+                         ("Siemens (DE)", 0.008, ["N|SIEMENS|DE"]), ("Siemens (IN)", 0.003, ["N|SIEMENS|IN"]),
+                         ("Chase", 0.001, ["N|CHASE"]),                      # another company: a brand of JPMorgan is not the name of a security
+                         ("MicroStrategy", 0.002, ["N|MICROSTRATEGY", "N|STRATEGY"]),
+                         ("Roche", 0.0, ["N|ROCHE"])])
+        share, has = na2_daily.portfolio(self.LIST)
+        self.assertTrue(has)
+        # Merck of the United States and Siemens of Germany, each by its country; the company held with two names counts once;
+        # a company of the list with a name of another country's Merck stays out: its country is not known
+        self.assertEqual(share, {"AAPL": 0.05, "GOOGL": 0.04, "MRK": 0.01, "SIEGY": 0.008, "MSTR": 0.002})
+
+
+class Readers(unittest.TestCase):
+    LIST = {"AAPL": ("Apple Inc", "Apple"), "GS": ("Goldman Sachs Group Inc/The", "Goldman Sachs"), "MSFT": ("Microsoft Corp", "Microsoft"),
+            "MSTR": ("STRATEGY", "MICROSTRATEGY"), "XOM": ("Exxon Mobil Corp", "Exxon")}
+
+    def setUp(self):
+        self.reader = na2_daily.Reader(self.LIST)
+
+    def about(self, title, tags=()):
+        return self.reader.companies({"title": title, "tickers": list(tags)})
+
+    def test_tags_of_ugt_and_names_in_the_title(self):
+        self.assertEqual(self.about("Apple unveils a new phone", ["AAPL", "BTC", "NDX"]), ({"AAPL"}, set()))
+        self.assertEqual(self.about("Exxon to buy a rival", []), ({"XOM"}, set()))                       # UGT does not tag it: the name in the title
+        self.assertEqual(self.about("Chip makers rally", ["aapl"]), ({"AAPL"}, set()))                  # named in the summary only
+        self.assertEqual(self.about("Rain expected over the weekend", ["ZZZ"]), (set(), set()))
+
+    def test_a_judge_counts_only_in_the_title_and_not_as_an_author(self):
+        self.assertEqual(self.about("Oil will reach 100 dollars, Goldman Sachs says", ["GS"]), (set(), {"GS"}))
+        self.assertEqual(self.about("Goldman Sachs upgrades Apple to buy", ["GS", "AAPL"]), ({"AAPL"}, {"GS"}))
+        self.assertEqual(self.about("Goldman Sachs buys a fintech lender", ["GS"]), ({"GS"}, set()))
+        self.assertEqual(self.about("Oil falls for a third day", ["GS"]), (set(), {"GS"}))               # a bank of the summary: a source
+        self.assertEqual(self.about("Oil falls for a third day", ["AAPL"]), ({"AAPL"}, set()))           # not so for the others
+
+    def test_a_name_that_is_a_common_word_comes_only_from_the_tag(self):
+        self.assertEqual(self.about("Strategy shifts at Microsoft", []), ({"MSFT"}, set()))
+        self.assertEqual(self.about("MicroStrategy buys more bitcoin", []), (set(), set()))
+        self.assertEqual(self.about("Strategy buys more bitcoin", ["MSTR", "BTC"]), ({"MSTR"}, set()))
+
+
+class Shown(unittest.TestCase):
+    def test_a_company_written_as_the_sec_does(self):
+        names = {"NVDA": "NVIDIA", "SNX": "TD Synnex"}
+        tickers = {"NVIDIA": "NVDA", "TD SYNNEX": "SNX", "SYNNEX": "SNX"}
+        shown = lambda company: na2_pages.filer_name(company, tickers, names)                  # noqa: E731
+        self.assertEqual(shown("NVIDIA CORP"), "NVIDIA")                                        # of the list: as the other tabs write it
+        self.assertEqual(shown("SYNNEX CORP"), "TD Synnex")                                     # under one of its names
+        self.assertEqual(shown("CHURCH & DWIGHT CO INC /DE/"), "Church & Dwight")              # the State is not part of the name
+        self.assertEqual(shown("PROGRESSIVE CORP/OH/"), "Progressive")
+        self.assertEqual(shown("QUALCOMM INC/DE"), "Qualcomm")
+        self.assertEqual(shown("CHARTER COMMUNICATIONS, INC. /MO/"), "Charter Communications")
+        self.assertEqual(shown("Wave Life Sciences Ltd."), "Wave Life Sciences")
+        self.assertEqual(shown("NOVO NORDISK A/S"), "Novo Nordisk")                            # one letter after the bar: a legal form
+        self.assertEqual(shown(""), "")
+
+
+class Daily(World):
+    def setUp(self):
+        super().setUp()
+        na2_links.main()
+        write_news()
+
+    def run_r(self):
+        return mock.patch.object(na2_net.subprocess, "run", wraps=na2_net.subprocess.run)
+
+    @R
+    def test_the_four_tabs(self):
+        write_portfolio()
+        na2_daily.main()
+        res = self.result("na2_daily")
+        self.assertEqual(res["message"], "7 legami tra 5 società; oggi 3 notizie su società con legami, 1 tocca il portafoglio solo per un legame")
+        self.assertEqual((res["warnings"], res["data_through"]), ([], str(self.today)))
+        filed = {t: str(self.today - timedelta(days=AGE[t])) for t in AGE}
+        for name in ("legami", "notizie", "verifica", "rete"):
+            assert_blocks(self, self.tab("na2", name)["blocks"])
+
+        tab = self.tab("na2", "legami")
+        self.assertEqual((tab["data_through"], tab["inputs_version"]), (filed["INTC"], {"files": 0}))
+        self.assertEqual([self.kpi(tab, k) for k in ("Legami", "Bilanci letti", "Società collegate", "Aggiunti da file")], ["7", "4", "5", "0"])
+        self.assertEqual(self.blocks(tab, "notice"), [])
+        rows = self.table(tab, "I legami dichiarati")["rows"]
+        self.assertEqual({(r["source"], r["kind"]["label"], r["target"]) for r in rows}, {
+            ("Apple", "fornitore", "TSMC"), ("Apple", "concorrente", "Microsoft"), ("Microsoft", "concorrente", "Apple"), ("Intel", "fornitore", "TSMC"),
+            ("Intel", "concorrente", "Advanced Micro Devices"), ("Intel", "cliente", "Apple"), ("TSMC", "cliente", "Apple")})
+        one = next(r for r in rows if (r["source"], r["target"]) == ("TSMC", "Apple"))
+        self.assertEqual((one["since"], one["where"], one["_detail"]),
+                         (filed["TSM"], f"20-F del {filed['TSM']}", [{"label": "Frase", "text": WROTE["TSM"][0], "href": self.docs["TSM"]}]))
+
+        tab = self.tab("na2", "notizie")
+        self.assertEqual([self.kpi(tab, k) for k in ("Notizie lette", "Su una società con legami", "Toccano il portafoglio solo per un legame", "Quota collegata più alta")],
+                         ["5", "3", "1", "7.0%"])
+        rows = self.table(tab, "Le notizie di oggi")["rows"]
+        self.assertEqual([(r["company"], r["direct"], r["indirect"], [c["label"] for c in r["partners"]]) for r in rows], [
+            ("TSMC", 2.0, 7.0, ["Apple · cliente", "Intel · cliente"]),
+            ("Apple", 6.0, 3.0, ["TSMC · fornitore", "Intel · fornitore"]),
+            ("Advanced Micro Devices", 0.0, 1.0, ["Intel · concorrente"])])
+        self.assertEqual(rows[1]["title"], {"href": "https://example.org/0", "label": "Apple unveils a new phone"})
+        # for Apple, TSMC is a supplier twice: Apple says so and TSMC names Apple as a customer; Intel sells to Apple
+        self.assertEqual(rows[1]["_detail"], [
+            {"label": "TSMC · fornitore · 2.00%", "text": f"Secondo il bilancio di Apple (10-K del {filed['AAPL']}): «{WROTE['AAPL'][0]}»", "href": self.docs["AAPL"]},
+            {"label": "TSMC · fornitore · 2.00%", "text": f"Secondo il bilancio di TSMC (20-F del {filed['TSM']}): «{WROTE['TSM'][0]}»", "href": self.docs["TSM"]},
+            {"label": "Intel · fornitore · 1.00%", "text": f"Secondo il bilancio di Intel (10-K del {filed['INTC']}): «{WROTE['INTC'][2]}»", "href": self.docs["INTC"]}])
+        week = self.table(tab, "Le società più nominate")["rows"]
+        self.assertEqual([(r["company"], r["day"], r["week"], r["links"], r["held"], r["indirect"]) for r in week],
+                         [("Apple", 1, 2, 3, 2, 3.0), ("TSMC", 1, 1, 2, 2, 7.0), ("Advanced Micro Devices", 1, 1, 1, 1, 1.0)])   # same news: larger share first
+        # on a phone: the news with its company and the share linked; the names of the linked companies are in the opened row
+        shown = lambda title: [c["key"] for c in self.table(tab, title)["columns"] if not c.get("hide_mobile")]   # noqa: E731
+        self.assertEqual((shown("Le notizie di oggi"), shown("Le società più nominate")), (["when", "title", "company", "indirect"], ["company", "week", "indirect"]))
+        self.assertNotIn("linked", rows[0])
+
+        tab = self.tab("na2", "verifica")
+        self.assertEqual(self.kpi(tab, "Legami giusti alla lettura"), "151 su 168")
+        words = " ".join(self.blocks(tab, "text")[1]["paragraphs"])
+        self.assertIn("Dei 300 estratti a sorte e letti, nessuno nomina un'altra cosa e 2 sono dubbi", words)
+        self.assertIn("quando dice «autore» ha ragione 92 volte su 100, quando dice «protagonista» 80 su 100", words)
+        self.assertIn("non è ancora stata eseguita", self.blocks(tab, "notice")[0]["text"])
+        states = {r["ticker"]: (r["state"], r["links"]) for r in self.table(tab, "Le società dell'elenco")["rows"]}
+        self.assertEqual((states["TSM"], states["CAT"], states["WMT"]), (("letto", 1), ("non in elenco alla SEC", None), ("nessun bilancio annuale alla SEC", None)))
+        self.assertIn("non ha il documento", states["AMD"][0])
+
         tab = self.tab("na2", "rete")
-        assert_blocks(self, tab["blocks"])
-        self.assertEqual(tab["data_through"], str(self.today - timedelta(days=30)))
+        self.assertEqual(tab["data_through"], filed["INTC"])
         self.assertEqual((self.kpi(tab, "Società in rete"), self.kpi(tab, "Legami"), self.kpi(tab, "Concorrenza ricambiata")), ("5", "7", "100%"))
         net = self.blocks(tab, "network")[0]
         self.assertEqual({n["id"]: n["label"] for n in net["nodes"]}, {"AAPL": "Apple", "AMD": "Advanced Micro Devices", "INTC": "Intel", "MSFT": "Microsoft", "TSM": "TSMC"})
@@ -328,60 +552,219 @@ class Weekly(World):
         self.assertIn("fornitori sono 1 su 2; tra i fornitori dichiarati, quelli che lo nominano tra i propri clienti sono 1 su 2.", words)
         named = self.table(tab, "Le più nominate")["rows"]
         self.assertEqual([(r["kind"]["label"], r["company"], r["n"]) for r in named if r["kind"]["label"] == "fornitore"], [("fornitore", "TSMC", 2)])
-        # a second run a moment later reads nothing new and says so
-        na2_links.main()
-        self.assertEqual(self.result("na2_links")["message"], "4 bilanci letti, 7 legami: 2 clienti, 2 fornitori, 3 concorrenti")
+
+    @R
+    def test_the_network_is_computed_again_only_when_the_links_change(self):
+        with self.run_r() as r:
+            na2_daily.main()
+            na2_daily.main()
+            self.assertEqual(r.call_count, 1)
+            self.upload("source,target,type\nWMT,MSFT,customer\n")
+            na2_daily.main()
+            self.assertEqual(r.call_count, 2)
+        self.assertEqual(self.kpi(self.tab("na2", "rete"), "Società in rete"), "6")
+        # an answer of R that cannot be read is not kept
+        (config.work("na2") / "net" / "net_r.json").write_text("{broken")
+        with self.run_r() as r:
+            na2_daily.main()
+            self.assertEqual(r.call_count, 1)
+
+    def test_without_a_portfolio_the_linked_companies_are_shown_without_shares(self):
+        with mock.patch.object(na2_net, "network", return_value=None):
+            na2_daily.main()
+        self.assertEqual(self.result("na2_daily")["message"], "7 legami tra 5 società; oggi 3 notizie su società con legami")
+        tab = self.tab("na2", "notizie")
+        assert_blocks(self, tab["blocks"])
+        self.assertEqual([self.kpi(tab, k) for k in ("Su una società con legami", "Toccano il portafoglio solo per un legame", "Quota collegata più alta")], ["3", "n.d.", "n.d."])
+        self.assertIn("Nessuna posizione con un valore", self.blocks(tab, "notice")[0]["text"])
+        rows = self.table(tab, "Le notizie di oggi")["rows"]
+        # the most recent first; for each, who is named by more statements first; no column of shares, and how many are linked
+        self.assertEqual([(r["company"], r["linked"], [c["label"] for c in r["partners"]]) for r in rows], [
+            ("Apple", 3, ["Microsoft · concorrente", "TSMC · fornitore", "Intel · fornitore"]),
+            ("TSMC", 2, ["Apple · cliente", "Intel · cliente"]),
+            ("Advanced Micro Devices", 1, ["Intel · concorrente"])])
+        self.assertFalse({"direct", "indirect"} & set(rows[0]))
+        self.assertEqual(rows[2]["_detail"][0]["label"], "Intel · concorrente")
+        news = self.table(tab, "Le notizie di oggi")
+        self.assertEqual([c["key"] for c in news["columns"] if not c.get("hide_mobile")], ["when", "title", "company", "linked"])
+        week = self.table(tab, "Le società più nominate")
+        self.assertEqual([c["key"] for c in week["columns"]], ["company", "day", "week", "links"])
+        self.assertEqual((week["rows"][0]["company"], week["rows"][0]["links"]), ("Apple", 3))
+
+    def test_a_file_adds_links_and_says_what_it_could_not_read(self):
+        self.upload("source;target;type;note\nWMT;MSFT;customer;dal sito di Walmart\nAAPL;TSM;supplier;già nel bilancio\nWMT;;supplier;\n", name="miei.csv")
+        self.upload("niente che si possa leggere\n", ident="f2", name="rotto.csv", when="2026-12-19T10:00:00Z")
+        write_portfolio()
+        with mock.patch.object(na2_net, "network", return_value=None):
+            na2_daily.main()
+        res = self.result("na2_daily")
+        self.assertEqual(res["message"], "8 legami tra 6 società; oggi 4 notizie su società con legami, 1 tocca il portafoglio solo per un legame")
+        self.assertIn("rotto.csv: nel file non c'è una riga di intestazione", res["warnings"][0])
+        self.assertEqual(res["warnings"][1], "miei.csv: 1 riga scartata")
+        tab = self.tab("na2", "legami")
+        assert_blocks(self, tab["blocks"])
+        self.assertEqual((self.kpi(tab, "Legami"), self.kpi(tab, "Aggiunti da file"), tab["inputs_version"]), ("8", "1", {"files": 2}))
+        mine = next(r for r in self.table(tab, "I legami dichiarati")["rows"] if r["source"] == "Walmart")
+        self.assertEqual((mine["kind"]["label"], mine["target"], mine["where"], mine["_detail"]),
+                         ("cliente", "Microsoft", "file miei.csv", [{"label": "Nota", "text": "dal sito di Walmart"}]))
+        files = self.table(tab, "I file caricati")["rows"]
+        self.assertEqual([(f["file"], f["links"], f["problem"], f.get("_tone")) for f in files],
+                         [("rotto.csv", 0, "nel file non c'è una riga di intestazione con le colonne source, target e type", "bad"), ("miei.csv", 2, "1 riga scartata", None)])
+        # Walmart, which sells to Microsoft, is in the news: nobody of the two is held, so the news has no row
+        self.assertEqual(len(self.table(self.tab("na2", "notizie"), "Le notizie di oggi")["rows"]), 3)
 
     @R
     def test_only_the_links_of_a_file(self):
-        config.SEC_USER_AGENT = ""
-        self.patches[0].stop()
-        try:
-            self.upload("source,target,type\nAAPL,TSM,supplier\nINTC,TSM,supplier\nAAPL,MSFT,competitor\nNVDA,AMD,competitor\n")
-            na2_links.main()
-        finally:
-            self.patches[0].start()
-        res = self.result("na2_links")
-        self.assertEqual(res["message"], "0 bilanci letti, 4 legami: 0 clienti, 2 fornitori, 2 concorrenti")
-        self.assertIn("SEC_USER_AGENT", res["warnings"][0])
-        self.assertIn("nessun bilancio nuovo letto", res["warnings"][0])
+        shutil.rmtree(config.work("na2"))
+        self.upload("source,target,type,note\nAAPL,TSM,supplier,\nINTC,TSM,supplier,\nAAPL,MSFT,competitor,letto altrove\nNVDA,AMD,competitor,\n")
+        write_portfolio()
+        na2_daily.main()
+        self.assertEqual(self.result("na2_daily")["message"], "4 legami tra 6 società; oggi 3 notizie su società con legami, 0 toccano il portafoglio solo per un legame")
+        tab = self.tab("na2", "legami")
+        self.assertEqual((self.kpi(tab, "Bilanci letti"), tab["data_through"]), ("0", None))
+        self.assertIn("I bilanci non sono ancora stati letti", self.blocks(tab, "notice")[0]["text"])
+        rows = self.table(self.tab("na2", "notizie"), "Le notizie di oggi")["rows"]
+        apple = next(r for r in rows if r["company"] == "Apple")
+        self.assertEqual(apple["_detail"], [{"label": "TSMC · fornitore · 2.00%", "text": "Secondo il file legami.csv.", "href": None}])
         tab = self.tab("na2", "rete")
         assert_blocks(self, tab["blocks"])
-        self.assertEqual((self.kpi(tab, "Società in rete"), self.kpi(tab, "Concorrenza ricambiata")), ("6", "n.d."))
-        self.assertEqual(tab["data_through"], None)
+        self.assertEqual((self.kpi(tab, "Società in rete"), self.kpi(tab, "Concorrenza ricambiata"), tab["data_through"]), ("6", "n.d.", None))
 
-    def test_no_link_at_all_is_a_failure_that_says_why(self):
-        config.SEC_USER_AGENT = ""
-        self.patches[0].stop()
-        try:
-            with self.assertRaisesRegex(StepError, "SEC_USER_AGENT"):
-                na2_links.main()
-        finally:
-            self.patches[0].start()
-        summary = read_json(config.work("na2") / "summary.json", None)
-        self.assertEqual((summary["counts"]["links"], summary["counts"]["reports"]), (0, 0))
-        self.assertIn("SEC_USER_AGENT", summary["contact"])
+    def test_no_link_at_all(self):
+        shutil.rmtree(config.work("na2"))
+        na2_daily.main()
+        res = self.result("na2_daily")
+        self.assertEqual((res["message"], res["warnings"]), ("nessun legame: nessun bilancio letto e nessun file caricato", []))
+        for name in ("legami", "notizie", "verifica", "rete"):
+            assert_blocks(self, self.tab("na2", name)["blocks"])
+        self.assertIn("Nessun legame ancora", self.blocks(self.tab("na2", "notizie"), "notice")[0]["text"])
+        self.assertIn("Troppo pochi legami", self.blocks(self.tab("na2", "rete"), "notice")[0]["text"])
+        self.assertEqual(self.kpi(self.tab("na2", "verifica"), "Legami giusti alla lettura"), "151 su 168")
 
-    def test_sectors_are_the_major_groups_of_the_sic(self):
-        stored = {"A": {"sic": "3674", "sector": "SEMICONDUCTORS & RELATED DEVICES"}, "B": {"sic": "3571", "sector": "Electronic Computers"},
-                  "C": {"sic": "100", "sector": "Agricultural Production-Crops"}, "D": {"sic": "", "sector": ""}, "E": {"sic": "9995", "sector": "Non-Operating Establishments"},
-                  "F": {"sic": "36x4"}}
-        code, label = na2_links.sectors(stored)
-        self.assertEqual(code, {"A": "36", "B": "35", "C": "01", "E": "99"})
-        self.assertEqual(label, {"36": "Elettronica e apparecchi elettrici", "35": "Macchinari e computer", "01": "Coltivazioni", "99": "Non classificata"})
-        # a group that the table does not know keeps the words of the SEC
-        with mock.patch.object(edgar, "sic_groups", return_value={}):
-            self.assertEqual(na2_links.sectors(stored)[1]["36"], "Semiconductors & Related Devices")
-        groups = edgar.sic_groups()
-        self.assertTrue(all(len(c) == 2 and c.isdigit() and name for c, name in groups.items()))
-        self.assertEqual(list(groups), sorted(groups))
+    def test_without_the_news_the_links_are_shown_all_the_same(self):
+        shutil.rmtree(config.work("feed"))
+        with mock.patch.object(na2_net, "network", return_value=None):
+            na2_daily.main()
+        res = self.result("na2_daily")
+        self.assertEqual(res["message"], "7 legami tra 5 società; notizie non lette")
+        self.assertIn("archivio delle notizie non ancora letto", res["warnings"][0])
+        self.assertIn("archivio delle notizie", self.blocks(self.tab("na2", "notizie"), "notice")[0]["text"])
+        self.assertEqual(self.kpi(self.tab("na2", "legami"), "Legami"), "7")
 
-    def test_the_signature_follows_names_and_rules(self):
-        other = dict(self.universe, AAPL=self.universe["AAPL"] + ("Mela",))
-        self.assertNotEqual(na2_links.signature(other), self.sign)
-        self.assertEqual(na2_links.signature(dict(reversed(list(self.universe.items())))), self.sign)
-        self.assertEqual(na2_links.age_days("2026-01-01", day_of("2026-01-31")), 30)
-        self.assertGreater(na2_links.age_days(None, self.today), 10 ** 5)
+    def test_when_r_fails_the_other_tabs_are_written_and_the_step_fails(self):
+        with mock.patch.object(na2_net.subprocess, "run", return_value=mock.Mock(returncode=1)):
+            with self.assertRaisesRegex(StepError, "il calcolo della rete in R è fallito"):
+                na2_daily.main()
+        self.assertEqual(self.kpi(self.tab("na2", "legami"), "Legami"), "7")
+        self.assertTrue((config.DATA / "out" / "na2" / "tab-verifica.json").exists())
+        self.assertFalse((config.DATA / "out" / "na2" / "tab-rete.json").exists())
+
+
+# ------------------------------------------------------------------------------------------
+# the test on prices
+# ------------------------------------------------------------------------------------------
+class Prices(World):
+    """Three hundred sessions of the seven companies: noise, and ten large days of Apple that TSMC follows."""
+
+    def setUp(self):
+        super().setUp()
+        na2_links.main()
+        rng = np.random.default_rng(3)
+        self.days = [str(self.today - timedelta(days=300 - i)) for i in range(301)]
+        r = rng.normal(0, 0.01, (300, len(TICKERS)))
+        col = {t: j for j, t in enumerate(TICKERS)}
+        for t in range(10, 300, 29):
+            shock = 0.08 * (1 if t % 2 else -1)
+            r[t, col["AAPL"]] += shock
+            r[t, col["TSM"]] += 0.5 * shock
+        self.closes = {t: 100 * np.cumprod(np.concatenate([[1.0], 1 + r[:, j]])) for t, j in col.items()}
+        self.asked: list[str] = []
+        self.error = None
+
+        def spark(symbols, span="6mo", max_age_hours=16.0):
+            self.asked_span = span
+            self.asked_symbols = list(symbols)
+            found = {x: prices.Series(x, "yahoo", dates=list(self.days), close=list(self.closes[x]), adj=list(self.closes[x])) for x in symbols if x in self.closes}
+            return found, {"asked": len(symbols), "found": len(found), "error": self.error}
+        p = mock.patch.object(prices, "spark", side_effect=spark)
+        p.start()
+        self.addCleanup(p.stop)
+        for name, value in (("MIN_COMPANIES", 5), ("MIN_DAYS", 100), ("MIN_PAIRS", 5)):
+            q = mock.patch.object(S, name, value)
+            q.start()
+            self.addCleanup(q.stop)
+
+    def test_the_step_writes_what_the_tab_shows(self):
+        na2_study.main()
+        res = self.result("na2_study")
+        self.assertRegex(res["message"], r"^7 società, 300 sedute, \d+ giorni di forte movimento; \d+ righe su \d+ oltre il caso$")
+        self.assertEqual((res["data_through"], res["warnings"]), (self.days[-1], []))
+        self.assertEqual((self.asked_span, self.asked_symbols), ("2y", sorted(TICKERS)))
+        study = read_json(config.work("na2") / "study.json", None)
+        self.assertEqual((study["companies"], study["days"], study["from"], study["to"], study["asked"], study["without_prices"], study["left_out"], study["links"]),
+                         (7, 300, self.days[1], self.days[-1], 7, 0, [], 7))
+        # the numbers are the ones of the study on the same closes, links and sectors (its own tests say what they mean)
+        days, tickers, e, left = S.panel({t: dict(zip(self.days, c)) for t, c in self.closes.items()})
+        partners = {a: {b: links.roles(said) for b, said in others.items()} for a, others in links.partners(links.all_links()).items()}
+        expected = S.study(e, tickers, partners, {"AAPL": "35", "MSFT": "73", "INTC": "36", "TSM": "36"})
+        self.assertEqual(study["rows"], clean(expected["rows"], 6))
+        self.assertEqual((study["events"], study["params"]), (expected["events"], expected["params"]))
+        rows = {(r["kind"], r["lag"], r["null"]): r for r in study["rows"]}
+        self.assertEqual(len(rows), 12)
+        # Apple has two suppliers, TSMC and Intel: ten large days of Apple are at least twenty pairs
+        same = rows[("supplier", 0, "any")]
+        self.assertGreaterEqual(same["pairs"], 20)
+        self.assertIsNotNone(same["pass"])
+        self.assertEqual(rows[("supplier", 0, "sector")]["pairs"], 0)            # no sector here has three companies to draw from
+        # the tab
+        write_news()
+        with mock.patch.object(na2_net, "network", return_value=None):
+            na2_daily.main()
+        tab = self.tab("na2", "verifica")
+        assert_blocks(self, tab["blocks"])
+        table = self.table(tab, "Quando una società si muove molto")
+        self.assertEqual(len(table["rows"]), 12)
+        first = next(r for r in table["rows"] if (r["kind"]["label"], r["horizon"], r["null"]) == ("fornitore", "stesso giorno", "qualunque società"))
+        self.assertEqual((first["verdict"]["label"], first["pairs"]), ("oltre il caso" if same["pass"] else "come il caso", same["pairs"]))
+        self.assertAlmostEqual(first["move"], 100 * same["mean"], places=3)
+        self.assertAlmostEqual(first["random"], 100 * same["null_mean"], places=3)
+        none = next(r for r in table["rows"] if (r["kind"]["label"], r["horizon"], r["null"]) == ("fornitore", "stesso giorno", "stesso settore"))
+        self.assertEqual((none["verdict"], none["pairs"], none["move"], none["z"]), ({"label": "pochi casi", "tone": "muted"}, 0, None, None))
+        self.assertIn("Chiusure giornaliere di 7 società quotate negli Stati Uniti", table["note"])
+        self.assertEqual([b for b in self.blocks(tab, "notice") if "non è ancora stata eseguita" in b["text"]], [])
+
+    def test_the_symbols_asked(self):
+        got, note = na2_study.closes({"BRK.B": ("Berkshire Hathaway Inc",), "ENEL": ("ENEL",), "G": ("ASSICURAZIONI GENERALI",), "AAPL": ("Apple Inc",), "ZZZ": ("Nobody",)})
+        self.assertEqual(self.asked_symbols, ["AAPL", "BRK-B", "ZZZ"])                 # the codes of Milan are not asked: G is another company in New York
+        self.assertEqual((sorted(got), note["found"]), (["AAPL"], 1))
+        self.assertEqual(len(got["AAPL"]), 301)
+
+    def test_without_prices_the_step_fails_and_the_result_of_before_stays(self):
+        na2_study.main()
+        before = read_json(config.work("na2") / "study.json", None)
+        self.closes, self.error = {}, "Yahoo rifiuta le richieste (HTTP 429)"
+        with self.assertRaisesRegex(StepError, "prezzi non disponibili: Yahoo rifiuta le richieste"):
+            na2_study.main()
+        self.assertEqual(read_json(config.work("na2") / "study.json", None), before)
+
+    def test_too_few_companies_or_days(self):
+        self.closes = {t: c for t, c in self.closes.items() if t in ("AAPL", "TSM", "MSFT")}
+        with self.assertRaisesRegex(StepError, r"prezzi insufficienti per la prova: 3 società con una serie completa su 300 sedute \(ne servono 5 su 100\)"):
+            na2_study.main()
+        self.assertFalse((config.work("na2") / "study.json").exists())
+
+    def test_a_company_with_a_still_price_is_left_out_and_said(self):
+        self.closes["WMT"] = np.full(301, 50.0)
+        na2_study.main()
+        res = self.result("na2_study")
+        self.assertRegex(res["message"], r"^6 società, 300 sedute")
+        self.assertEqual(res["warnings"], ["1 società fuori dal confronto per serie incompleta o prezzo fermo: WMT"])
+        self.assertEqual(read_json(config.work("na2") / "study.json", None)["left_out"], [{"ticker": "WMT", "why": "prezzo fermo in 100% delle sedute"}])
+
+    def test_without_links_there_is_nothing_to_test(self):
+        shutil.rmtree(config.work("na2"))
+        with self.assertRaisesRegex(StepError, "nessun legame su cui fare la prova"):
+            na2_study.main()
 
 
 def day_of(text: str):

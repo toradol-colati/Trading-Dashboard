@@ -83,4 +83,43 @@ d <- na2_describe(tk, m, sec)
 check("una riga per comunità, con il settore che la riempie", nrow(d) == 3L && all(d$size == 8L) && setequal(d$sector, c("chimica", "banche", "software")) && near(d$share, c(1, 1, 1)))
 check("in testa a ogni comunità le società con più legami", all(c("a1", "b1", "c1") %in% unlist(d$top)) && all(lengths(d$top) == 4L))
 
+# ----------------------------------------------------------------------------------------------------------------------
+# disposizione: la parte grande a sinistra, le piccole in una griglia a destra
+# ----------------------------------------------------------------------------------------------------------------------
+ring <- function(ids) data.frame(a = ids, b = c(ids[-1], ids[1]))
+big <- sprintf("g%02d", 1:20)
+E <- rbind(ring(big), data.frame(a = c("g01", "g05"), b = c("g11", "g15")),               # una parte di 20 nodi
+           data.frame(a = c("p1", "p2", "p3"), b = c("p2", "p3", "p4")),                   # una catena di 4
+           data.frame(a = c("q1", "r1"), b = c("q2", "r2")))                                # due coppie
+pg <- graph_from_data_frame(E, directed = FALSE, vertices = data.frame(name = c(big, sprintf("p%d", 1:4), "q1", "q2", "r1", "r2", "solo")))
+lay <- xn_layout_packed(pg, seed = 1L)
+xy <- lay$xy
+rownames(xy) <- V(pg)$name
+check("disposizione: coordinate finite in [0, 1]", all(is.finite(xy)) && all(xy >= 0 & xy <= 1))
+check("disposizione: quattro parti piccole in una colonna stretta a destra", near(lay$side, 0.075) && min(xy[-(1:20), 1]) > 1 - lay$side && max(xy[1:20, 1]) < 1 - lay$side)
+check("disposizione: la parte grande occupa il suo spazio da un bordo all'altro, meno il margine",
+      near(range(xy[1:20, 1]), c(0.06, 0.94) * (1 - lay$side)) && near(range(xy[1:20, 2]), c(0.06, 0.94)))
+check("disposizione: nessun nodo sopra un altro", nrow(unique(round(xy, 6))) == vcount(pg))
+check("disposizione: le parti piccole dall'alto, la più grande per prima, il nodo solo per ultimo",
+      min(xy[sprintf("p%d", 1:4), 2]) > max(xy[c("q1", "q2"), 2]) && min(xy[c("q1", "q2"), 2]) > max(xy[c("r1", "r2"), 2]) && min(xy[c("r1", "r2"), 2]) > xy["solo", 2])
+check("disposizione: i due nodi di una coppia uno sopra l'altro, vicini", near(xy["q1", 1], xy["q2", 1]) && abs(xy["q1", 2] - xy["q2", 2]) < 0.12)
+nn <- as.matrix(dist(cbind(xy[1:20, 1] * XN_ASPECT, xy[1:20, 2])))
+diag(nn) <- Inf
+check("disposizione: nella parte grande i nodi stanno a distanze regolari (il più vicino mai sotto un terzo della mediana)",
+      min(apply(nn, 1, min)) > median(apply(nn, 1, min)) / 3)
+check("disposizione: lo stesso seme rende le stesse coordinate", identical(xn_layout_packed(pg, seed = 1L)$xy, lay$xy))
+wide <- xn_layout_packed(graph_from_data_frame(ring(big), directed = FALSE), seed = 1L)
+check("disposizione: senza parti piccole non c'è griglia e la parte grande prende tutta la larghezza", wide$side == 0 && near(range(wide$xy[, 1]), c(0.06, 0.94)))
+small <- xn_layout_packed(graph_from_data_frame(data.frame(a = c("a", "c", "e", "e"), b = c("b", "d", "f", "g")), directed = FALSE), seed = 1L)
+check("disposizione: solo parti piccole, la griglia è tutta la figura", small$side == 1 && all(small$xy >= 0 & small$xy <= 1) && nrow(unique(round(small$xy, 6))) == 7L)
+two <- xn_layout_packed(graph_from_data_frame(rbind(ring(big), ring(sprintf("h%02d", 1:10))), directed = FALSE), seed = 1L)
+check("disposizione: due parti grandi affiancate, la più grande a sinistra e più larga",
+      max(two$xy[1:20, 1]) < min(two$xy[21:30, 1]) && diff(range(two$xy[1:20, 1])) > diff(range(two$xy[21:30, 1])))
+many <- xn_layout_packed(graph_from_data_frame(rbind(ring(big), data.frame(a = sprintf("x%02d", 1:40), b = sprintf("y%02d", 1:40))), directed = FALSE), seed = 1L)
+check("disposizione: quaranta coppie stanno in cinque colonne di otto, la griglia non supera i quattro decimi della figura",
+      near(many$side, 0.375) && all(many$xy >= 0 & many$xy <= 1) && nrow(unique(round(many$xy, 6))) == 100L && max(many$xy[1:20, 1]) < 0.625 &&
+        length(unique(round(many$xy[21:100, 1], 6))) == 5L)
+check("disposizione: rete vuota", nrow(xn_layout_packed(make_empty_graph(0, directed = FALSE))$xy) == 0L)
+check("disposizione: un nodo solo", identical(dim(xn_layout_packed(make_empty_graph(1, directed = FALSE))$xy), c(1L, 2L)))
+
 cat("NA 2: tutte le prove superate\n")

@@ -28,6 +28,33 @@ Read when the service runs and never stored in this repository: the N-PORT repor
 Finance). The two published figures used by the QQQ check are quoted with source and date in
 `xn/steps/na1_daily.py`.
 
+## Tables of NA 2
+
+`na2_universe.csv`: 343 large listed companies, written by hand: ticker, name, other names under
+which a report or a title can call the company (separated by "|"). With the companies recognised by
+UGT it is the list of the companies a link can name (docs/na2.md). Tickers and names only; the
+first run on the server says which tickers the SEC does not know.
+
+`sic_groups.csv`: 72 major groups of the Standard Industrial Classification of the United States
+(the first two digits of the code the SEC gives to who files), with a short name in Italian written
+by hand after the title of each group. A group that is not in the table is written with the
+description the SEC gives to its companies.
+
+Used to write and to measure the rules, and not stored in this repository: EDGAR-CORPUS (Lefteris
+Loukas, Manos Fergadiotis, Ion Androutsopoulos and Prodromos Malakasiotis, "EDGAR-CORPUS: Billions
+of Tokens Make The World Go Round", Workshop on Economics and Natural Language Processing
+(ECONLP), 2021, 13-18, doi:10.18653/v1/2021.econlp-1.2; archive on Zenodo,
+doi:10.5281/zenodo.5589195, licence Creative Commons Attribution 4.0 International). From the
+annual reports of fiscal year 2020, `results/na2/check.json` keeps counts and, for each link read
+by hand, the company that filed, the company named, the kind, the verdict and its reason: no
+sentence of a report. `results/na2/names.json` and `results/na2/authors.json` are counts on the
+titles of the article lists of the GDELT Project: no title.
+
+Read when the service runs and never stored in this repository: the annual reports of the companies
+(SEC EDGAR, `www.sec.gov` and `data.sec.gov`, public) and two years of daily prices (Yahoo Finance).
+One sentence of a report is shown in the page next to the link read from it, with the address of
+the report; it is kept in the data volume of the server only.
+
 ## smwa2_outlets.csv
 
 The sites of the financial press among those read by GDELT, with the class given by hand to each

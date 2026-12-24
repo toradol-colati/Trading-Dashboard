@@ -104,12 +104,14 @@ class Builder(unittest.TestCase):
         self.assertIn("vault-y", [m["slug"] for m in defi.select(rows, 3, also={"vault-y"})])
 
     def test_latest_and_extract(self):
-        d = detail({"USDC": 600, "weth": 400, "DUST": 0.0005}, 1000)
+        # the last point one hour after midnight: whatever the hour of the test, it is the nearest to the 00:00 of its day
+        midnight = int(NOW.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+        d = detail({"USDC": 600, "weth": 400, "DUST": 0.0005}, 1000, ts=midnight + 3600)
         last = defi.latest(d, min_usd=1000)
         self.assertEqual(last["tokens"], {"USDC": 600 * M, "WETH": 400 * M})
         self.assertEqual(last["small"], 500.0)
         self.assertEqual(last["tvl"], 1000 * M)
-        day = datetime.fromtimestamp(TS, timezone.utc).strftime("%Y-%m-%d")
+        day = NOW.strftime("%Y-%m-%d")
         ex = defi.extract(d, [day, "2019-01-01"], windows=[(day, day)])
         self.assertEqual(list(ex["snapshots"]), [day])                                    # no point near 2019: nothing invented
         self.assertEqual(ex["snapshots"][day]["tokens"]["USDC"], 600 * M)

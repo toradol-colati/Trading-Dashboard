@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
-"""NA 2: how often a bank named in a title is the author of the news and not its subject, and how well
-the rule of xn/authors.py tells the two apart.
+"""NA 2: the companies of the list in the titles. Two measures:
+  * how often the words that the matcher takes for a company are that company (names, names-score);
+  * how often a bank named in a title is the author of the news and not its subject, and how well the rule
+    of xn/authors.py tells the two apart (counts, sample, score).
 
 Computed once, away from the UGT server, on the titles that tools/smwa2_build.py news collected from
 GDELT (work/smwa2/news, one file a day from 2020-11-30 to 2023-08-31). No title goes to the repository:
-`sample` prints the titles to read on the terminal, `score` writes only counts.
+`names` and `sample` print the titles to read on the terminal, the two `score` commands write only counts.
 
+    python3 tools/na2_authors.py names                        # counts, and the 300 recognitions read
+    python3 tools/na2_authors.py names-score 0 2              # wrong, doubtful
     python3 tools/na2_authors.py counts                       # titles, names, judges, verdicts of the rule in each half
     python3 tools/na2_authors.py sample test author           # the 100 titles read, drawn with the seed below
     python3 tools/na2_authors.py score 92 100 80 100          # author right, author read, subject right, subject read
 
-Protocol, fixed before the second half was read.
+Protocol of the names.
+  * Titles: every outlet of the collection (the financial outlets of xn/data/smwa2_outlets.csv), one file
+    every three in order of day.
+  * Names: the list of NA 2 (xn.na2.universe) with the matcher of the titles (xn.names.Matcher.locate).
+  * Measure: 400 recognitions drawn with seed 11, the first 300 read with their title. Wrong = the words
+    name something else. Doubtful = they name a fund or a subsidiary that carries the name of the company.
+    A bank named as the author of a judgement is that bank: it is counted by the second measure.
+
+Protocol of the authors, fixed before the second half was read.
   * Outlets: the ones UGT reads that GDELT reads as sites: reuters.com, bloomberg.com and bnnbloomberg.ca
     (which republishes Bloomberg), cointelegraph.com. Their titles are the sentences the rule will meet.
   * Names: the list of NA 2 (xn.na2.universe) with the matcher of the titles (xn.names.Matcher.locate).
@@ -46,6 +58,48 @@ OUTLETS = ("reuters.com", "bloomberg.com", "bnnbloomberg.ca", "cointelegraph.com
 SEED = 2026
 READ = 100                    # verdicts of each kind read on the second half
 RESULT = Path(__file__).resolve().parent.parent / "results" / "na2" / "authors.json"
+NAMES_EVERY = 3               # one file every three
+NAMES_SEED = 11
+NAMES_DRAWN, NAMES_READ = 400, 300
+NAMES_RESULT = RESULT.with_name("names.json")
+
+
+def _files() -> list[str]:
+    files = sorted(glob.glob(str(config.work("smwa2") / "news" / "*.jsonl.gz")))
+    if not files:
+        raise SystemExit("nessun titolo raccolto: prima tools/smwa2_build.py news")
+    return files
+
+
+def recognitions() -> tuple[dict, list[tuple[str, str, str]]]:
+    """Counts, and every recognition as (company, words taken for it, title), in the order of the files."""
+    matcher = Matcher({t: list(n) for t, n in na2.universe().items()})
+    files = _files()[::NAMES_EVERY]
+    hits: list[tuple[str, str, str]] = []
+    titles = 0
+    for path in files:
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            for line in f:
+                t = json.loads(line)["t"]
+                titles += 1
+                hits += [(key, t[a:b], t) for key, a, b in matcher.locate(t)]
+    return {"from": Path(files[0]).name[:10], "to": Path(files[-1]).name[:10], "titles": titles, "recognitions": len(hits),
+            "companies": len({h[0] for h in hits}), "forms": len({(h[0], h[1].lower()) for h in hits})}, hits
+
+
+def cmd_names(args) -> None:
+    n, hits = recognitions()
+    print(json.dumps(n, indent=1))
+    random.seed(NAMES_SEED)
+    for i, (key, words, title) in enumerate(random.sample(hits, min(len(hits), NAMES_DRAWN))[:NAMES_READ]):
+        print(f"{i:3d} {key:6s}| {words} | {title}")
+
+
+def cmd_names_score(args) -> None:
+    n, _ = recognitions()
+    write_json(NAMES_RESULT, {"generated": iso(now()), "every": NAMES_EVERY, "seed": NAMES_SEED, **n,
+                              "read": NAMES_READ, "wrong": args.wrong, "doubtful": args.doubtful}, digits=None)
+    print(NAMES_RESULT.read_text(encoding="utf-8"))
 
 
 def verdicts() -> tuple[Counter, dict[str, dict[str, list[tuple[str, str]]]], tuple[str, str]]:
@@ -53,9 +107,7 @@ def verdicts() -> tuple[Counter, dict[str, dict[str, list[tuple[str, str]]]], tu
     universe = {t: list(n) for t, n in na2.universe().items()}
     matcher = Matcher(universe)
     judges = authors.judges(universe)
-    files = sorted(glob.glob(str(config.work("smwa2") / "news" / "*.jsonl.gz")))
-    if not files:
-        raise SystemExit("nessun titolo raccolto: prima tools/smwa2_build.py news")
+    files = _files()
     n: Counter = Counter()
     out = {half: {"author": [], "subject": []} for half in ("dev", "test")}
     for i, path in enumerate(files):
@@ -114,6 +166,11 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("counts").set_defaults(fn=cmd_counts)
+    sub.add_parser("names").set_defaults(fn=cmd_names)
+    s = sub.add_parser("names-score")
+    s.add_argument("wrong", type=int)
+    s.add_argument("doubtful", type=int)
+    s.set_defaults(fn=cmd_names_score)
     s = sub.add_parser("sample")
     s.add_argument("half", choices=("dev", "test"))
     s.add_argument("verdict", choices=("author", "subject"))

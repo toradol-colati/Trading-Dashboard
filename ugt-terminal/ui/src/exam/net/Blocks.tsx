@@ -185,10 +185,11 @@ const TableView = ({ b }: { b: TableBlock }) => {
                   const active = sort.key === c.key;
                   const canSort = b.sortable !== false;
                   return (
-                    <th key={c.key} title={c.help} className={clsx('py-2 pr-3 font-bold whitespace-nowrap', right && 'text-right', c.hide_mobile && 'max-md:hidden')}>
+                    // su uno schermo stretto un'intestazione lunga va a capo: la tabella resta nella pagina
+                    <th key={c.key} title={c.help} className={clsx('py-2 pr-3 font-bold md:whitespace-nowrap align-bottom', right && 'text-right', c.hide_mobile && 'max-md:hidden')}>
                       {canSort ? (
                         <button type="button" onClick={() => { setSort({ key: c.key, desc: active ? !sort.desc : NUMERIC.has(c.kind) }); setOpen(null); }}
-                          className={clsx('uppercase tracking-widest inline-flex items-center gap-1 hover:text-white', active && 'text-neoGreen')}>
+                          className={clsx('uppercase tracking-widest inline-flex items-center gap-1 hover:text-white', right ? 'text-right' : 'text-left', active && 'text-neoGreen')}>
                           {c.label}{active && (sort.desc ? <ChevronDown size={10} /> : <ChevronUp size={10} />)}
                         </button>
                       ) : c.label}
@@ -318,35 +319,47 @@ const SeriesView = ({ b }: { b: SeriesBlock }) => {
 // --------------------------------------------------------------------------------------------
 const W = 1000, H = 600, PAD = 36;
 
-// Posto dei nomi: a destra del nodo, altrimenti a sinistra, sopra o sotto, nel primo punto in cui il nome non
-// copre un altro nome e non esce dal disegno. I nodi più grandi scelgono per primi.
+// Posto dei nomi: a destra del nodo, altrimenti a sinistra, sopra o sotto (al centro, poi di lato), nel primo
+// punto in cui il nome non esce dal disegno e non copre un altro nome né il cerchio di un nodo con nome. I nodi più
+// grandi scelgono per primi. Dove i nodi sono fitti un nome può coprire il cerchio di un nodo più piccolo, mai
+// quello di uno più grande; un nome che non trova posto nemmeno così non viene scritto (resta nel riquadro che
+// compare sul nodo), tranne quello del nodo scelto.
 const LABEL_PX = 12, CHAR_W = 7.3;
 type Placed = { id: string; text: string; x: number; y: number; anchor: 'start' | 'end' | 'middle' };
+type Box = [number, number, number, number];
+const cross = (a: Box, o: Box) => a[0] < o[2] && o[0] < a[2] && a[1] < o[3] && o[1] < a[3];
 const placeLabels = (wanted: NetNode[], pos: Map<string, { x: number; y: number; r: number }>, first: string | null): Placed[] => {
-  const boxes: [number, number, number, number][] = [];
-  const hits = (b: [number, number, number, number]) => boxes.some((o) => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3]);
-  const order = [...wanted].sort((a, z) => (a.id === first ? -1 : z.id === first ? 1 : (pos.get(z.id)?.r ?? 0) - (pos.get(a.id)?.r ?? 0)));
-  // i cerchi dei nodi con nome sono già occupati
-  order.forEach((n) => { const p = pos.get(n.id); if (p) boxes.push([p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]); });
+  const order = [...wanted].filter((n) => pos.has(n.id))
+    .sort((a, z) => (a.id === first ? -1 : z.id === first ? 1 : pos.get(z.id)!.r - pos.get(a.id)!.r));
+  const circles: Box[] = order.map((n) => { const p = pos.get(n.id)!; return [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]; });
+  const names: Box[] = [];
   const out: Placed[] = [];
-  order.forEach((n) => {
-    const p = pos.get(n.id);
-    if (!p) return;
+  order.forEach((n, k) => {
+    const p = pos.get(n.id)!;
     const text = n.label.length > 34 ? `${n.label.slice(0, 33)}…` : n.label;
     const w = text.length * CHAR_W, h = LABEL_PX + 2;
+    const above = p.y - p.r - 5, below = p.y + p.r + LABEL_PX + 2;
     const options: Placed[] = [
       { id: n.id, text, x: p.x + p.r + 4, y: p.y + 4, anchor: 'start' },
       { id: n.id, text, x: p.x - p.r - 4, y: p.y + 4, anchor: 'end' },
-      { id: n.id, text, x: p.x, y: p.y - p.r - 5, anchor: 'middle' },
-      { id: n.id, text, x: p.x, y: p.y + p.r + LABEL_PX + 2, anchor: 'middle' },
+      { id: n.id, text, x: p.x, y: above, anchor: 'middle' },
+      { id: n.id, text, x: p.x, y: below, anchor: 'middle' },
+      { id: n.id, text, x: p.x + 2, y: above, anchor: 'start' },
+      { id: n.id, text, x: p.x + 2, y: below, anchor: 'start' },
+      { id: n.id, text, x: p.x - 2, y: above, anchor: 'end' },
+      { id: n.id, text, x: p.x - 2, y: below, anchor: 'end' },
     ];
-    const box = (o: Placed): [number, number, number, number] => {
+    const box = (o: Placed): Box => {
       const x0 = o.anchor === 'start' ? o.x : o.anchor === 'end' ? o.x - w : o.x - w / 2;
       return [x0, o.y - h + 3, x0 + w, o.y + 3];
     };
-    const inside = (b: [number, number, number, number]) => b[0] >= 2 && b[2] <= W - 2 && b[1] >= 2 && b[3] <= H - 2;
-    const pick = options.find((o) => inside(box(o)) && !hits(box(o))) || options.find((o) => inside(box(o))) || options[0];
-    boxes.push(box(pick));
+    const inside = (b: Box) => b[0] >= 2 && b[2] <= W - 2 && b[1] >= 2 && b[3] <= H - 2;
+    // upTo: quanti cerchi contano, tutti quelli dei nodi con nome oppure solo quelli dei nodi più grandi di questo
+    const free = (b: Box, upTo: number) => inside(b) && !names.some((o) => cross(b, o)) && !circles.some((o, m) => m !== k && m < upTo && cross(b, o));
+    const pick = options.find((o) => free(box(o), circles.length)) || options.find((o) => free(box(o), k))
+      || (n.id === first ? options.find((o) => inside(box(o))) || options[0] : null);
+    if (!pick) return;
+    names.push(box(pick));
     out.push(pick);
   });
   return out;
@@ -387,7 +400,9 @@ const NetworkView = ({ b }: { b: NetworkBlock }) => {
   return (
     <Panel title={b.title} note={b.note || undefined}
       right={<span className="text-[9px] text-[#606060] uppercase tracking-widest">{nodes.length} nodi · {edges.length} archi</span>}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto select-none" role="img" aria-label={b.title} onClick={() => setSel(null)}>
+      {/* su uno schermo stretto il disegno resta largo quanto basta a leggere i nomi, e scorre di lato */}
+      <div className="overflow-x-auto">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[720px] h-auto select-none" role="img" aria-label={b.title} onClick={() => setSel(null)}>
         {b.directed && (
           <defs>
             <marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
@@ -434,11 +449,12 @@ const NetworkView = ({ b }: { b: NetworkBlock }) => {
           ))}
         </g>
       </svg>
+      </div>
       <div className="mt-1 min-h-[1.25rem] text-[11px] text-[#a8a8a8]">
         {selected ? (selected.title && selected.title.startsWith(selected.label)
           ? <><b className="text-white">{selected.label}</b>{selected.title.slice(selected.label.length)}</>
           : <><b className="text-white">{selected.label}</b>{selected.title ? ` · ${selected.title}` : ''}</>)
-          : <span className="text-[#606060]">Un nodo mostra i suoi collegamenti.</span>}
+          : <span className="text-[#606060]">Un nodo mostra i suoi collegamenti.<span className="md:hidden"> Il disegno scorre di lato.</span></span>}
       </div>
       {Array.isArray(b.legend) && b.legend.length > 0 && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
