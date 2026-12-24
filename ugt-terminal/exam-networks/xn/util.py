@@ -1,0 +1,200 @@
+"""Small helpers shared by every step: time, JSON files written atomically, logging."""
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Iterable, Iterator
+
+UTC = timezone.utc
+
+
+# ------------------------------------------------------------------------------------------
+# time
+# ------------------------------------------------------------------------------------------
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+def iso(t: datetime | None) -> str | None:
+    """UTC instant as 2026-12-24T02:30:00Z (seconds)."""
+    if t is None:
+        return None
+    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_ts(s: Any) -> datetime | None:
+    """ISO instant (with Z, an offset or nothing: nothing means UTC), or None if unreadable."""
+    if isinstance(s, datetime):
+        return s if s.tzinfo else s.replace(tzinfo=UTC)
+    if not isinstance(s, str) or not s.strip():
+        return None
+    v = s.strip().replace("Z", "+00:00")
+    if " " in v and "T" not in v:
+        v = v.replace(" ", "T", 1)
+    try:
+        t = datetime.fromisoformat(v)
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=UTC)
+
+
+def day(t: datetime) -> str:
+    return t.astimezone(UTC).strftime("%Y-%m-%d")
+
+
+def days_back(n: int, end: datetime | None = None) -> list[str]:
+    """The n calendar days (UTC) before `end`'s day, oldest first, `end`'s day excluded."""
+    e = (end or now()).astimezone(UTC).date()
+    return [(e - timedelta(days=k)).isoformat() for k in range(n, 0, -1)]
+
+
+# ------------------------------------------------------------------------------------------
+# numbers written inside sentences, in the style of the UGT pages: 1 234.5
+# ------------------------------------------------------------------------------------------
+def fmt_num(x: float | int | None, digits: int = 0) -> str:
+    if x is None or (isinstance(x, float) and not math.isfinite(x)):
+        return "n.d."
+    return f"{x:,.{digits}f}".replace(",", "\u202f")
+
+
+def fmt_pct(x: float | None, digits: int = 0) -> str:
+    """Share in [0, 1] as a percentage."""
+    if x is None or (isinstance(x, float) and not math.isfinite(x)):
+        return "n.d."
+    return fmt_num(100 * x, digits) + "%"
+
+
+# ------------------------------------------------------------------------------------------
+# JSON
+# ------------------------------------------------------------------------------------------
+def clean(x: Any, digits: int | None = None) -> Any:
+    """Makes a value safe for strict JSON: NaN and infinities become null, numpy scalars become
+    Python numbers, floats are rounded to `digits` significant decimals if given."""
+    if x is None or isinstance(x, (str, bool, int)):
+        return x
+    if isinstance(x, float):
+        if not math.isfinite(x):
+            return None
+        return round(x, digits) if digits is not None else x
+    if isinstance(x, dict):
+        return {str(k): clean(v, digits) for k, v in x.items()}
+    if isinstance(x, (list, tuple, set)):
+        return [clean(v, digits) for v in x]
+    if isinstance(x, datetime):
+        return iso(x)
+    if isinstance(x, Path):
+        return str(x)
+    item = getattr(x, "item", None)          # numpy scalar
+    if callable(item):
+        try:
+            return clean(item(), digits)
+        except (TypeError, ValueError):
+            pass
+    tolist = getattr(x, "tolist", None)      # numpy array
+    if callable(tolist):
+        return clean(tolist(), digits)
+    return str(x)
+
+
+def write_bytes_atomic(path: Path | str, data: bytes) -> None:
+    """Readers (the API, other steps) never see a half-written file."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def write_json(path: Path | str, obj: Any, digits: int | None = 6) -> None:
+    text = json.dumps(clean(obj, digits), ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    write_bytes_atomic(path, text.encode("utf-8"))
+
+
+def read_json(path: Path | str, default: Any = None) -> Any:
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise ValueError(f"file JSON illeggibile: {path} ({e})") from e
+
+
+def write_jsonl(path: Path | str, rows: Iterable[dict]) -> int:
+    n = 0
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps(clean(r), ensure_ascii=False, allow_nan=False, separators=(",", ":")))
+                f.write("\n")
+                n += 1
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return n
+
+
+def read_jsonl(path: Path | str) -> Iterator[dict]:
+    try:
+        f = open(path, "r", encoding="utf-8")
+    except FileNotFoundError:
+        return
+    with f:
+        for line in f:
+            line = line.strip()
+            if line:
+                yield json.loads(line)
+
+
+# ------------------------------------------------------------------------------------------
+# log and outcome of a step
+# ------------------------------------------------------------------------------------------
+def log(*parts: Any) -> None:
+    print(now().strftime("%H:%M:%S"), *parts, flush=True)
+
+
+class StepError(Exception):
+    """A failure with a message meant for the UGT page (in Italian, no stack trace needed)."""
+
+
+def finish(step: str, message: str, data_through: str | None = None, warnings: list[str] | None = None) -> None:
+    """Outcome of a successful step, read by the runner and shown in the UGT page."""
+    from . import config
+    write_json(config.work("_results") / f"{step}.json",
+               {"message": message, "data_through": data_through, "warnings": warnings or []})
+    log(f"[{step}] {message}")
+
+
+def run_step(step: str, main) -> None:
+    """Entry point of a step module: turns a StepError into a clean message and exit code 2."""
+    try:
+        main()
+    except StepError as e:
+        print(f"STEP_ERROR: {e}", flush=True)
+        sys.exit(2)

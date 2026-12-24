@@ -1,0 +1,360 @@
+"""Scheduler of the service.
+
+Each project is made of steps. A step is a Python module run as a separate process, with a time
+limit and a log of its own: when one fails, the others go on and the page keeps showing the last
+valid result of the failed one, with its date.
+
+Two lanes run side by side. The light lane holds the daily steps and the ones that react to
+a value entered by hand in the page (they start within seconds of the change). The heavy lane holds
+the weekly downloads, so that a long download never delays a recalculation.
+
+Schedule: daily steps at 02:30 UTC (two hours after the exam-projects service), weekly steps
+on Sunday at 02:30 UTC. A step that has never run is due at once.
+
+    python3 -m xn.runner                 service loop
+    python3 -m xn.runner --once [steps]  run the given steps (default: all) once, in order
+    python3 -m xn.runner --list          list of the steps
+"""
+from __future__ import annotations
+
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from . import config
+from .util import UTC, iso, log, now, parse_ts, read_json, write_json
+
+RUN_HOUR, RUN_MINUTE = 2, 30          # UTC
+WEEKLY_WEEKDAY = 6                    # Sunday (Monday is 0)
+POLL_SECONDS = 15
+INPUT_KINDS = ("positions", "forecasts", "candidates", "files", "settings")
+
+
+@dataclass(frozen=True)
+class Step:
+    name: str
+    project: str                       # one of config.PROJECTS, or "common"
+    title: str                         # shown in the page
+    lane: str = "light"                # light | heavy
+    period: str = "daily"              # daily | weekly
+    timeout: int = 600                 # seconds
+    triggers: tuple[str, ...] = ()     # input kinds, or "step:<name>" (a success of that step)
+
+    @property
+    def module(self) -> str:
+        return f"xn.steps.{self.name}"
+
+
+# Order matters inside a lane: a step comes after the steps whose output it reads.
+STEPS: tuple[Step, ...] = (
+    Step("feed", "common", "Notizie e posizioni dalla UGT", timeout=300),
+    # weekly downloads and analyses (heavy lane): they never delay a recalculation
+    Step("na4_outlets", "na4", "Rete delle testate (GDELT)", lane="heavy", period="weekly", timeout=3 * 3600),
+    # daily steps and reactions to a value entered in the page (light lane)
+    Step("na4_copies", "na4", "Copie tra le notizie della UGT", timeout=600, triggers=("step:feed",)),
+)
+BY_NAME = {s.name: s for s in STEPS}
+
+
+# ------------------------------------------------------------------------------------------
+# schedule
+# ------------------------------------------------------------------------------------------
+def last_boundary(period: str, t: datetime) -> datetime:
+    """Most recent scheduled time not after t."""
+    b = t.astimezone(UTC).replace(hour=RUN_HOUR, minute=RUN_MINUTE, second=0, microsecond=0)
+    if b > t:
+        b -= timedelta(days=1)
+    if period == "weekly":
+        b -= timedelta(days=(b.weekday() - WEEKLY_WEEKDAY) % 7)
+    return b
+
+
+def next_boundary(period: str, t: datetime) -> datetime:
+    return last_boundary(period, t) + timedelta(days=7 if period == "weekly" else 1)
+
+
+def retry_wait(step: Step, fails: int) -> timedelta | None:
+    """Pause before trying again a failed step; None when the retries of this period are over."""
+    if step.lane == "heavy":
+        return timedelta(hours=3) if fails <= 2 else None
+    return timedelta(minutes=30 * 2 ** (fails - 1)) if fails <= 4 else None
+
+
+def versions(state: dict) -> dict[str, int]:
+    """Current version of everything a step can react to."""
+    v: dict[str, int] = {}
+    for kind in INPUT_KINDS:
+        try:
+            body = read_json(config.INPUT / f"{kind}.json", None)
+        except ValueError:
+            body = None
+        v[kind] = int(body.get("version", 0)) if isinstance(body, dict) else 0
+    for name, st in state.get("steps", {}).items():
+        v[f"step:{name}"] = int(st.get("runs_ok", 0))
+    return v
+
+
+def is_due(step: Step, st: dict, t: datetime, v: dict[str, int]) -> str | None:
+    """Reason why the step must run now, or None."""
+    start = parse_ts(st.get("start"))
+    if start is None:
+        return "prima esecuzione"
+    if start < last_boundary(step.period, t):
+        return "esecuzione programmata"
+    seen = st.get("seen", {})
+    changed = [k for k in step.triggers if v.get(k, 0) > int(seen.get(k, 0))]
+    if changed:
+        return "aggiornamento di " + ", ".join(changed)
+    if st.get("ok") is False:
+        wait = retry_wait(step, int(st.get("fails", 1)))
+        end = parse_ts(st.get("end")) or start
+        if wait is not None and t >= end + wait:
+            return "nuovo tentativo"
+    return None
+
+
+# ------------------------------------------------------------------------------------------
+# state
+# ------------------------------------------------------------------------------------------
+class State:
+    def __init__(self) -> None:
+        self.path = config.DATA / "state.json"
+        self.lock = threading.Lock()
+        try:
+            self.data = read_json(self.path, None) or {}
+        except ValueError:
+            self.data = {}
+        self.data.setdefault("steps", {})
+        self.running: dict[str, str] = {}          # lane -> step name
+        self.started = iso(now())
+
+    def step(self, name: str) -> dict:
+        return self.data["steps"].setdefault(name, {})
+
+    def save(self) -> None:
+        """State of the runner and the status file read by the API (both written atomically)."""
+        t = now()
+        write_json(self.path, self.data)
+        v = versions(self.data)
+        steps = []
+        for s in STEPS:
+            st = self.data["steps"].get(s.name, {})
+            steps.append({
+                "name": s.name, "project": s.project, "title": s.title, "lane": s.lane, "period": s.period,
+                "running": s.name in self.running.values(),
+                "start": st.get("start"), "end": st.get("end"), "ok": st.get("ok"), "seconds": st.get("seconds"),
+                "message": st.get("message"), "last_ok": st.get("last_ok"), "data_through": st.get("data_through"),
+                "warnings": st.get("warnings", []), "seen": st.get("seen", {}),
+                "next": iso(next_boundary(s.period, t)),
+            })
+        write_json(config.DATA / "status.json", {
+            "service": "exam-networks", "updated": iso(t), "started": self.started,
+            "inputs": {k: v.get(k, 0) for k in INPUT_KINDS},
+            "sec_contact": bool(config.SEC_USER_AGENT),
+            "steps": steps,
+        })
+
+
+# ------------------------------------------------------------------------------------------
+# running one step
+# ------------------------------------------------------------------------------------------
+_children: set[subprocess.Popen] = set()
+_stop = threading.Event()
+
+
+def _log_file(step: Step):
+    path = config.logs() / f"{step.name}.log"
+    try:
+        if path.stat().st_size > 1_000_000:
+            os.replace(path, path.with_suffix(".log.1"))
+    except FileNotFoundError:
+        pass
+    return open(path, "a", encoding="utf-8")
+
+
+def _tail(path, n: int = 40) -> list[str]:
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - 20_000))
+            return f.read().decode("utf-8", "replace").splitlines()[-n:]
+    except OSError:
+        return []
+
+
+def run_step(step: Step, state: State, reason: str) -> bool:
+    result_path = config.work("_results") / f"{step.name}.json"
+    try:
+        result_path.unlink()
+    except FileNotFoundError:
+        pass
+    t0 = now()
+    with state.lock:
+        st = state.step(step.name)
+        st["start"] = iso(t0)
+        st["seen"] = {k: versions(state.data).get(k, 0) for k in step.triggers}
+        state.running[step.lane] = step.name
+        state.save()
+    log(f"[{step.name}] inizio ({reason})")
+    env = dict(os.environ, PYTHONUNBUFFERED="1", XN_STEP=step.name)
+    logf = _log_file(step)
+    logf.write(f"\n=== {iso(t0)} {step.name} ({reason}) ===\n")
+    logf.flush()
+    proc = subprocess.Popen([sys.executable, "-m", step.module], cwd=str(config.APP), stdout=logf,
+                            stderr=subprocess.STDOUT, env=env, start_new_session=True,
+                            preexec_fn=lambda: os.nice(10))
+    _children.add(proc)
+    timed_out = False
+    try:
+        deadline = time.monotonic() + step.timeout
+        while proc.poll() is None:
+            if _stop.is_set() or time.monotonic() > deadline:
+                timed_out = not _stop.is_set()
+                _kill(proc)
+                break
+            time.sleep(0.5)
+        rc = proc.wait()
+    finally:
+        _children.discard(proc)
+        logf.close()
+    t1 = now()
+    ok = rc == 0 and not timed_out
+    with state.lock:
+        st = state.step(step.name)
+        st["end"] = iso(t1)
+        st["seconds"] = round((t1 - t0).total_seconds(), 1)
+        st["ok"] = ok
+        if ok:
+            res = {}
+            try:
+                res = read_json(result_path, None) or {}
+            except ValueError:
+                pass
+            st["message"] = res.get("message") or "eseguito"
+            st["data_through"] = res.get("data_through") or st.get("data_through")
+            st["warnings"] = res.get("warnings") or []
+            st["last_ok"] = iso(t1)
+            st["fails"] = 0
+            st["runs_ok"] = int(st.get("runs_ok", 0)) + 1
+        else:
+            st["fails"] = int(st.get("fails", 0)) + 1
+            if _stop.is_set():
+                st["message"] = "interrotto dall'arresto del servizio"
+            elif timed_out:
+                st["message"] = f"tempo massimo superato ({step.timeout // 60} min)"
+            else:
+                tail = _tail(config.logs() / f"{step.name}.log")
+                err = [ln for ln in tail if ln.startswith("STEP_ERROR: ")]
+                last = next((ln for ln in reversed(tail) if ln.strip()), "")
+                st["message"] = err[-1][len("STEP_ERROR: "):] if err else (
+                    "terminato dal sistema (memoria esaurita?)" if rc < 0 else f"errore: {last.strip()[:200]}")
+        state.running.pop(step.lane, None)
+        state.save()
+    log(f"[{step.name}] {'riuscito' if ok else 'FALLITO'} in {st['seconds']} s: {st['message']}")
+    return ok
+
+
+def _kill(proc: subprocess.Popen) -> None:
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(proc.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            return
+        try:
+            proc.wait(timeout=10)
+            return
+        except subprocess.TimeoutExpired:
+            continue
+
+
+# ------------------------------------------------------------------------------------------
+# service loop
+# ------------------------------------------------------------------------------------------
+def lane_loop(lane: str, state: State) -> None:
+    steps = [s for s in STEPS if s.lane == lane]
+    while not _stop.is_set():
+        ran = False
+        for s in steps:
+            if _stop.is_set():
+                break
+            with state.lock:
+                reason = is_due(s, state.step(s.name), now(), versions(state.data))
+            if reason:
+                try:
+                    run_step(s, state, reason)
+                except Exception as e:      # the lane must survive anything a step does
+                    log(f"[{s.name}] errore del servizio: {e!r}")
+                    with state.lock:
+                        st = state.step(s.name)
+                        st.update(ok=False, end=iso(now()), message=f"errore del servizio: {e}",
+                                  fails=int(st.get("fails", 0)) + 1)
+                        state.running.pop(lane, None)
+                        state.save()
+                ran = True
+                break                        # re-evaluate from the top: order and triggers may have changed
+        if not ran:
+            _stop.wait(POLL_SECONDS)
+
+
+def serve() -> None:
+    state = State()
+    # a step interrupted by a restart of the container is not "running" any more
+    with state.lock:
+        state.save()
+
+    def stop(signum, frame):
+        log(f"arresto richiesto (segnale {signum})")
+        _stop.set()
+        for p in list(_children):
+            _kill(p)
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    log(f"exam-networks avviato: {len(STEPS)} passi, dati in {config.DATA}, API {config.API}, "
+        f"contatto SEC {'configurato' if config.SEC_USER_AGENT else 'assente'}")
+    lanes = [threading.Thread(target=lane_loop, args=(lane, state), name=lane, daemon=True) for lane in ("light", "heavy")]
+    for th in lanes:
+        th.start()
+    while not _stop.is_set():
+        _stop.wait(60)
+        with state.lock:                     # keeps "updated" fresh: the page tells a stopped service
+            state.save()
+    for th in lanes:
+        th.join(timeout=30)
+    log("exam-networks fermo")
+
+
+def once(names: list[str]) -> int:
+    state = State()
+    todo = [BY_NAME[n] for n in names] if names else list(STEPS)
+    bad = 0
+    for s in todo:
+        if not run_step(s, state, "richiesta manuale"):
+            bad += 1
+    return 1 if bad else 0
+
+
+def main(argv: list[str]) -> int:
+    if "--list" in argv:
+        for s in STEPS:
+            print(f"{s.name:14} {s.project:7} {s.lane:6} {s.period:7} {s.timeout:6}s  {s.title}")
+        return 0
+    if "--once" in argv:
+        names = [a for a in argv if not a.startswith("--")]
+        unknown = [n for n in names if n not in BY_NAME]
+        if unknown:
+            print("passi sconosciuti:", ", ".join(unknown))
+            return 2
+        return once(names)
+    serve()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,218 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import fastify, { type FastifyInstance } from 'fastify';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import examNetRoutes from './exam-net.js';
+
+let dir: string;
+let app: FastifyInstance;
+let calls: { text: string; params?: unknown[] }[];
+let rows: any[];
+
+async function build(isMock = false) {
+  const server = fastify();
+  await server.register(examNetRoutes, {
+    prefix: '/api/exam',
+    netDir: join(dir, 'net'),
+    inputDir: join(dir, 'input'),
+    db: { isMock, query: async (text: string, params?: unknown[]) => { calls.push({ text, params }); return { rows }; } },
+  });
+  return server;
+}
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'exam-net-'));
+  calls = [];
+  rows = [];
+  app = await build();
+});
+
+afterEach(async () => {
+  await app.close();
+  await rm(dir, { recursive: true, force: true });
+});
+
+const post = (url: string, payload: unknown, headers: Record<string, string> = {}) =>
+  app.inject({ method: 'POST', url, payload: payload as any, headers });
+
+describe('results', () => {
+  it('reports a missing file as not available, without fallback data', async () => {
+    const r = await app.inject({ method: 'GET', url: '/api/exam/net/na4/tab-copie' });
+    expect(r.statusCode).toBe(404);
+    expect(r.json().error).toBe('not_available');
+    expect((await app.inject({ method: 'GET', url: '/api/exam/net/status' })).statusCode).toBe(404);
+  });
+
+  it('serves a file written by the service', async () => {
+    await mkdir(join(dir, 'net', 'out', 'na4'), { recursive: true });
+    await writeFile(join(dir, 'net', 'out', 'na4', 'tab-copie.json'), '{"project":"na4","blocks":[]}');
+    await writeFile(join(dir, 'net', 'status.json'), '{"service":"exam-networks","steps":[]}');
+    const r = await app.inject({ method: 'GET', url: '/api/exam/net/na4/tab-copie' });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().project).toBe('na4');
+    expect((await app.inject({ method: 'GET', url: '/api/exam/net/status' })).json().service).toBe('exam-networks');
+  });
+
+  it('refuses unknown projects and paths outside the results folder', async () => {
+    await writeFile(join(dir, 'secret.json'), '{"x":1}');
+    for (const url of ['/api/exam/net/bayesian/summary', '/api/exam/net/na4/..%2F..%2F..%2Fsecret', '/api/exam/net/na4/%2e%2e',
+      '/api/exam/net/na4/.hidden', '/api/exam/net/na4/a%2Fb', '/api/exam/net/..%2Fx/y']) {
+      const r = await app.inject({ method: 'GET', url });
+      expect([400, 404]).toContain(r.statusCode);
+      expect(r.body).not.toContain('"x":1');
+    }
+  });
+});
+
+describe('feed', () => {
+  it('is refused in mock mode', async () => {
+    const mock = await build(true);
+    for (const url of ['/api/exam/feed/news', '/api/exam/feed/portfolio']) {
+      const r = await mock.inject({ method: 'GET', url });
+      expect(r.statusCode).toBe(503);
+      expect(r.json().error).toBe('mock_mode');
+    }
+    expect(calls.length).toBe(0);
+    await mock.close();
+  });
+
+  it('pages the news by collection time and id', async () => {
+    rows = [
+      { id: '00000000-0000-4000-8000-000000000001', source_code: 'FINANCIALTIMES', title: 'a', tickers: ['NVDA'], ingested_at: '2026-12-20T10:00:00.000001Z' },
+      { id: '00000000-0000-4000-8000-000000000002', source_code: 'WSJ', title: 'b', tickers: null, ingested_at: '2026-12-20T10:00:00.000002Z' },
+      { id: '00000000-0000-4000-8000-000000000003', source_code: 'WSJ', title: 'c', tickers: [], ingested_at: '2026-12-20T10:00:00.000003Z' },
+    ];
+    const r = await app.inject({ method: 'GET', url: '/api/exam/feed/news?limit=2&since=2026-12-01' });
+    expect(r.statusCode).toBe(200);
+    const body = r.json();
+    expect(body.mode).toBe('live');
+    expect(body.items.length).toBe(2);
+    expect(body.items[1].tickers).toEqual([]);
+    expect(body.next).toEqual({ after_ts: '2026-12-20T10:00:00.000002Z', after_id: '00000000-0000-4000-8000-000000000002' });
+    expect(calls[0].params).toEqual(['2026-12-01', 3]);
+    expect(calls[0].text).toContain('LEAST(a.published_at, a.ingested_at) >=');
+
+    rows = rows.slice(2);
+    const r2 = await app.inject({ method: 'GET', url: `/api/exam/feed/news?limit=2&after_ts=${body.next.after_ts}&after_id=${body.next.after_id}` });
+    expect(r2.json().next).toBeNull();
+    expect(calls[1].params).toEqual(['2026-12-20T10:00:00.000002Z', '00000000-0000-4000-8000-000000000002', 3]);
+  });
+
+  it('refuses malformed parameters', async () => {
+    for (const q of ['limit=0', 'limit=5000', 'since=yesterday', 'after_ts=2026-12-20T10:00:00.000002Z', "since=2026-12-01';DROP TABLE x"]) {
+      expect((await app.inject({ method: 'GET', url: `/api/exam/feed/news?${q}` })).statusCode).toBe(400);
+    }
+    expect(calls.length).toBe(0);
+  });
+});
+
+describe('values entered by hand', () => {
+  const position = { symbol: 'vwce.de', kind: 'etf', quantity: 12.5, broker: 'Directa' };
+
+  it('stores, edits and removes a position, keeping the history', async () => {
+    const added = await post('/api/exam/input/positions', position);
+    expect(added.statusCode).toBe(201);
+    const { item, version } = added.json();
+    expect(item.symbol).toBe('VWCE.DE');
+    expect(version).toBe(1);
+
+    const edited = await app.inject({ method: 'PUT', url: `/api/exam/input/positions/${item.id}`, payload: { ...position, quantity: 20 } });
+    expect(edited.json().item.quantity).toBe(20);
+    expect(edited.json().item.created_at).toBe(item.created_at);
+    expect(edited.json().version).toBe(2);
+
+    const removed = await app.inject({ method: 'DELETE', url: `/api/exam/input/positions/${item.id}` });
+    expect(removed.json().version).toBe(3);
+    const list = (await app.inject({ method: 'GET', url: '/api/exam/input/positions' })).json();
+    expect(list.items).toEqual([]);
+    expect(list.version).toBe(3);
+
+    const file = JSON.parse(await readFile(join(dir, 'input', 'positions.json'), 'utf8'));
+    expect(file.items.length).toBe(1);                       // removed items are kept, marked
+    expect(file.items[0].deleted_at).toBeTruthy();
+    const history = (await readFile(join(dir, 'input', 'history.jsonl'), 'utf8')).trim().split('\n').map((l) => JSON.parse(l));
+    expect(history.map((h) => h.action)).toEqual(['add', 'update', 'delete']);
+    expect((await app.inject({ method: 'DELETE', url: `/api/exam/input/positions/${item.id}` })).statusCode).toBe(404);
+  });
+
+  it('validates what it stores', async () => {
+    const bad = [
+      { ...position, quantity: -1 },
+      { ...position, quantity: undefined },
+      { ...position, value_eur: 100 },                       // quantity and value together
+      { ...position, symbol: '../etc' },
+      { ...position, kind: 'house' },
+      { ...position, extra: 1 },
+      { ...position, isin: 'IE00BK5BQT8' },
+    ];
+    for (const payload of bad) expect((await post('/api/exam/input/positions', payload)).statusCode).toBe(400);
+    expect((await post('/api/exam/input/positions', { symbol: 'CASH', kind: 'other', value_eur: 1500 })).statusCode).toBe(201);
+    expect((await post('/api/exam/input/unknown', position)).statusCode).toBe(400);
+    expect((await post('/api/exam/input/positions', 'x'.repeat(20000), { 'content-type': 'text/plain' })).statusCode).toBeGreaterThanOrEqual(400);
+  });
+
+  it('accepts a change only from the UGT page', async () => {
+    const other = await post('/api/exam/input/positions', position, { origin: 'http://evil.example', host: 'ugt-server' });
+    expect(other.statusCode).toBe(403);
+    const site = await post('/api/exam/input/positions', position, { 'sec-fetch-site': 'cross-site' });
+    expect(site.statusCode).toBe(403);
+    const same = await post('/api/exam/input/positions', position, { origin: 'http://ugt-server:3000', host: 'ugt-server' });
+    expect(same.statusCode).toBe(201);
+    expect((await app.inject({ method: 'GET', url: '/api/exam/input/positions' })).json().items.length).toBe(1);
+  });
+
+  it('records when a forecast was written and keeps that moment on edits', async () => {
+    const f = { author: 'Autore', platform: 'YouTube', asset: 'btc', direction: 'up', horizon_days: 5 };
+    const added = (await post('/api/exam/input/forecasts', f)).json();
+    expect(added.item.asset).toBe('BTC');
+    expect(Math.abs(Date.parse(added.item.said_at) - Date.now())).toBeLessThan(5000);
+    const edited = await app.inject({ method: 'PUT', url: `/api/exam/input/forecasts/${added.item.id}`,
+      payload: { ...f, direction: 'down', said_at: '2020-01-01T00:00:00Z' } });
+    expect(edited.json().item.said_at).toBe(added.item.said_at);
+    expect(edited.json().item.direction).toBe('down');
+    expect((await post('/api/exam/input/forecasts', { ...f, horizon_days: 0 })).statusCode).toBe(400);
+    expect((await post('/api/exam/input/forecasts', { ...f, url: 'javascript:alert(1)' })).statusCode).toBe(400);
+    const back = (await post('/api/exam/input/forecasts', { ...f, said_at: '2026-01-01T10:00:00+01:00' })).json();
+    expect(back.item.said_at).toBe('2026-01-01T10:00:00+01:00');
+  });
+
+  it('stores an uploaded file under a name of its own and replaces the file of the same ETF', async () => {
+    const content = Buffer.from('Ticker,Name,Weight (%)\nNVDA,NVIDIA CORP,7.1\n').toString('base64');
+    const up = await post('/api/exam/input/files', { purpose: 'na1_holdings', target: 'CSPX.L', filename: '../../CSPX holdings.csv', content_base64: content });
+    expect(up.statusCode).toBe(201);
+    const item = up.json().item;
+    expect(item.stored).toMatch(/^[0-9a-f-]{36}\.csv$/);
+    expect(item.filename).not.toContain('/');
+    expect(await readFile(join(dir, 'input', 'files', item.stored), 'utf8')).toContain('NVIDIA');
+    expect(item.content_base64).toBeUndefined();
+
+    const again = await post('/api/exam/input/files', { purpose: 'na1_holdings', target: 'CSPX.L', filename: 'new.csv', content_base64: content });
+    const list = (await app.inject({ method: 'GET', url: '/api/exam/input/files' })).json();
+    expect(list.items.map((i: any) => i.id)).toEqual([again.json().item.id]);
+
+    expect((await post('/api/exam/input/files', { purpose: 'na1_holdings', target: 'X', filename: 'a.exe', content_base64: content })).statusCode).toBe(400);
+    expect((await post('/api/exam/input/files', { purpose: 'na1_holdings', filename: 'a.csv', content_base64: content })).statusCode).toBe(400);
+    expect((await post('/api/exam/input/files', { purpose: 'na1_holdings', target: 'X', filename: 'a.csv', content_base64: '***' })).statusCode).toBe(400);
+    const big = Buffer.alloc(800_000, 65).toString('base64');
+    expect((await post('/api/exam/input/files', { purpose: 'na1_holdings', target: 'X', filename: 'a.csv', content_base64: big })).statusCode).toBeGreaterThanOrEqual(400);
+  });
+
+  it('keeps the settings and merges the changes', async () => {
+    expect((await app.inject({ method: 'GET', url: '/api/exam/input/settings' })).json()).toEqual({ version: 0, updated_at: null, values: {} });
+    await app.inject({ method: 'PUT', url: '/api/exam/input/settings', payload: { contribution_eur: 500 } });
+    const r = await app.inject({ method: 'PUT', url: '/api/exam/input/settings', payload: { alert_pct: 5 } });
+    expect(r.json().values).toEqual({ contribution_eur: 500, alert_pct: 5 });
+    expect(r.json().version).toBe(2);
+    expect((await app.inject({ method: 'PUT', url: '/api/exam/input/settings', payload: { alert_pct: 0 } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'PUT', url: '/api/exam/input/settings', payload: { other: 1 } })).statusCode).toBe(400);
+  });
+
+  it('serialises concurrent changes', async () => {
+    const results = await Promise.all(Array.from({ length: 25 }, (_, i) => post('/api/exam/input/candidates', { symbol: `ETF${i}` })));
+    expect(results.every((r) => r.statusCode === 201)).toBe(true);
+    const list = (await app.inject({ method: 'GET', url: '/api/exam/input/candidates' })).json();
+    expect(list.items.length).toBe(25);
+    expect(list.version).toBe(25);
+  });
+});

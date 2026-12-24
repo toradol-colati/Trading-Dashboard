@@ -1,0 +1,165 @@
+# Funzioni comuni agli script di rete (igraph). Ogni script legge tabelle scritte dai passi in Python,
+# calcola reti e misure e scrive un file JSON di risultati: nessuno script scarica dati o scrive altrove.
+
+suppressPackageStartupMessages({
+  library(data.table)
+  library(igraph)
+  library(jsonlite)
+})
+options(warn = 1, scipen = 999, stringsAsFactors = FALSE)
+setDTthreads(2L)
+# i testi sono in UTF-8 anche dove il sistema parte senza lingua impostata
+for (loc in c("C.UTF-8", "en_US.UTF-8")) if (!identical(suppressWarnings(Sys.setlocale("LC_CTYPE", loc)), "")) break
+
+xn_log <- function(...) cat(format(Sys.time(), "%H:%M:%S", tz = "UTC"), " ", ..., "\n", sep = "")
+
+# Scrittura atomica: il file compare solo quando è completo. NA, NaN e infiniti diventano null.
+xn_write_json <- function(x, path) {
+  tmp <- paste0(path, ".tmp")
+  con <- file(tmp, open = "wb")
+  writeLines(enc2utf8(as.character(toJSON(x, auto_unbox = TRUE, null = "null", na = "null", digits = I(8), dataframe = "rows"))),
+             con, useBytes = TRUE)
+  close(con)
+  if (!file.rename(tmp, path)) stop("impossibile scrivere ", path)
+  invisible(path)
+}
+
+# Tabella compressa scritta da Python (csv.gz). I campi vuoti di testo tornano stringhe vuote.
+xn_read_gz <- function(path, cols) {
+  x <- fread(cmd = paste("gzip -dc", shQuote(path)), encoding = "UTF-8", showProgress = FALSE, colClasses = cols, na.strings = "")
+  for (j in names(x)) if (is.character(x[[j]])) set(x, which(is.na(x[[j]])), j, "")
+  x
+}
+
+# Coordinate portate in [0, 1] su ogni asse. Con molti nodi, i pochi che l'algoritmo spinge molto lontano sono
+# riportati al bordo (2° e 98° percentile), così non schiacciano tutti gli altri in un angolo.
+xn_unit <- function(xy, trim = 0.02) {
+  for (k in 1:2) {
+    v <- xy[, k]
+    if (length(v) >= 30L && trim > 0) {
+      q <- quantile(v, c(trim, 1 - trim), names = FALSE)
+      v <- pmin(pmax(v, q[1]), q[2])
+    }
+    r <- range(v)
+    xy[, k] <- if (diff(r) > 0) (v - r[1]) / diff(r) else 0.5
+  }
+  xy
+}
+
+# Disposizione di una rete: Fruchterman-Reingold con seme fisso, coordinate in [0, 1].
+xn_layout <- function(g, seed = 1L, weights = NULL, niter = 600L) {
+  n <- vcount(g)
+  if (n == 0L) return(matrix(numeric(0), ncol = 2))
+  if (n == 1L) return(matrix(c(0.5, 0.5), ncol = 2))
+  set.seed(seed)
+  xn_unit(layout_with_fr(g, weights = weights, niter = niter))
+}
+
+# Disposizione a riquadri: ogni gruppo di nodi è disposto per conto suo dentro un riquadro di una griglia, così i
+# gruppi non si sovrappongono e i legami tra gruppi restano visibili. grp: gruppo di ogni nodo, nell'ordine dei
+# nodi; groups: ordine dei gruppi nella griglia (per righe, dall'alto); wattr: attributo dei legami usato come peso.
+# Rende le coordinate e, per ogni gruppo, il punto in alto al centro del riquadro (per la didascalia).
+xn_layout_cells <- function(g, grp, groups = unique(grp), ncol = NULL, seed = 1L, wattr = NULL, pad = 0.14) {
+  k <- length(groups)
+  if (is.null(ncol)) ncol <- max(1L, ceiling(sqrt(k * 5 / 3)))
+  nrow <- ceiling(k / ncol)
+  xy <- matrix(0.5, vcount(g), 2)
+  caps <- matrix(NA_real_, k, 2)
+  for (i in seq_len(k)) {
+    idx <- which(grp == groups[i])
+    x0 <- ((i - 1L) %% ncol) / ncol
+    y0 <- 1 - ((i - 1L) %/% ncol + 1) / nrow
+    caps[i, ] <- c(x0 + 0.5 / ncol, y0 + (1 - 0.3 * pad) / nrow)
+    if (!length(idx)) next
+    sub <- induced_subgraph(g, idx)
+    w <- if (is.null(wattr) || ecount(sub) == 0L) NULL else edge_attr(sub, wattr)
+    l <- xn_layout(sub, seed = seed + i, weights = w)
+    xy[idx, 1] <- x0 + (pad + (1 - 2 * pad) * l[, 1]) / ncol
+    xy[idx, 2] <- y0 + (pad + (1 - 2.4 * pad) * l[, 2]) / nrow
+  }
+  list(xy = xy, captions = caps)
+}
+
+# Disposizione ad anello per una rete tra pochi centri (agenzie) e molte foglie (testate). I centri stanno su un
+# anello, ordinati in modo che due centri con molte foglie in comune siano vicini; una foglia servita da un solo
+# centro sta fuori dall'anello, accanto al suo centro; una foglia servita da più centri sta dentro, nel baricentro
+# dei suoi centri pesato con la radice del peso. E: data.table con colonne hub, leaf, w. Rende id, x, y.
+xn_layout_hubs <- function(E, seed = 1L) {
+  E <- as.data.table(E)[, .(w = sum(w)), by = .(hub, leaf)]
+  hubs <- unique(E$hub)
+  leaves <- unique(E$leaf)
+  h <- length(hubs)
+  ord <- hubs
+  if (h >= 3L) {
+    A <- (as.matrix(table(factor(E$hub, hubs), factor(E$leaf, leaves))) > 0) * 1
+    S <- A %*% t(A)
+    d <- diag(S)
+    J <- S / pmax(outer(d, d, "+") - S, 1)
+    ord <- hubs[hclust(as.dist(1 - J), method = "average")$order]
+  }
+  ang <- setNames(pi / 2 - 2 * pi * (seq_len(h) - 1) / max(h, 1L), ord)
+  R <- 0.29
+  H <- data.table(hub = ord, hx = 0.5 + R * cos(ang), hy = 0.5 + R * sin(ang), ang = ang)
+  E <- merge(E, H, by = "hub")
+  E[, k := .N, by = leaf]
+  # foglie di un solo centro: a ventaglio fuori dall'anello, le più pesanti al centro del ventaglio, su due file
+  one <- E[k == 1L][order(hub, -w)]
+  span <- 0.40 * 2 * pi / max(h, 1L)
+  one[, i := seq_len(.N), by = hub]
+  one[, m := .N, by = hub]
+  one[, off := ifelse(m == 1L, 0, ((i %/% 2) * ifelse(i %% 2 == 0, 1, -1)) / pmax(1, (m %/% 2)) * span)]
+  one[, rad := ifelse(m > 5L & (i %/% 2) %% 2 == 1, 0.47, 0.41)]
+  one[, `:=`(x = 0.5 + rad * cos(ang + off), y = 0.5 + rad * sin(ang + off))]
+  # foglie di più centri: baricentro pesato, un po' verso il centro, poi allontanate tra loro quanto basta
+  many <- E[k >= 2L, .(x = sum(sqrt(w) * hx) / sum(sqrt(w)), y = sum(sqrt(w) * hy) / sum(sqrt(w))), by = leaf]
+  if (nrow(many)) {
+    set.seed(seed)
+    many[, `:=`(x = 0.5 + 0.82 * (x - 0.5) + runif(.N, -0.004, 0.004), y = 0.5 + 0.82 * (y - 0.5) + runif(.N, -0.004, 0.004))]
+    dmin <- 0.024
+    px <- many$x
+    py <- many$y
+    fx <- c(H$hx, one$x)
+    fy <- c(H$hy, one$y)
+    for (it in seq_len(80L)) {
+      ax <- c(px, fx)
+      ay <- c(py, fy)
+      dx <- outer(px, ax, "-")
+      dy <- outer(py, ay, "-")
+      # sull'asse verticale la tela è più corta (5:3): le distanze verticali contano di più
+      dist <- sqrt(dx^2 + (dy * 0.6)^2)
+      dist[cbind(seq_along(px), seq_along(px))] <- Inf
+      push <- pmax(dmin - dist, 0) / pmax(dist, 1e-6)
+      if (!any(push > 0)) break
+      px <- px + 0.5 * rowSums(push * dx)
+      py <- py + 0.5 * rowSums(push * dy)
+    }
+    many[, `:=`(x = pmin(pmax(px, 0.02), 0.98), y = pmin(pmax(py, 0.02), 0.98))]
+  }
+  rbind(H[, .(id = hub, x = hx, y = hy)], one[, .(id = leaf, x, y)], many[, .(id = leaf, x, y)])
+}
+
+# Correlazione per ranghi, NA se i dati non bastano.
+xn_spearman <- function(x, y) {
+  ok <- is.finite(x) & is.finite(y)
+  if (sum(ok) < 3L || length(unique(x[ok])) < 2L || length(unique(y[ok])) < 2L) return(NA_real_)
+  suppressWarnings(cor(x[ok], y[ok], method = "spearman"))
+}
+
+# Informazione mutua normalizzata tra due partizioni degli stessi nodi (vettori con nome).
+xn_nmi <- function(a, b) {
+  common <- intersect(names(a), names(b))
+  if (length(common) < 3L) return(NA_real_)
+  compare(as.integer(factor(a[common])), as.integer(factor(b[common])), method = "nmi")
+}
+
+# Dominio registrato approssimato: gli ultimi due pezzi del nome, tre per i suffissi a due livelli più comuni.
+xn_base_domain <- function(site) {
+  parts <- strsplit(site, ".", fixed = TRUE)
+  two <- c("co.uk", "com.au", "co.nz", "co.za", "com.br", "co.in", "com.ng", "co.jp", "com.mx", "com.ar", "org.uk", "net.au", "com.tr", "com.pk",
+           "com.ph", "com.sg", "com.my", "co.ke", "com.gh", "ac.uk", "gov.uk", "com.cn", "com.hk", "co.kr", "com.tw", "co.id", "com.eg", "com.sa")
+  vapply(parts, function(p) {
+    n <- length(p)
+    if (n <= 2L) return(paste(p, collapse = "."))
+    if (paste(p[(n - 1L):n], collapse = ".") %in% two) paste(p[(n - 2L):n], collapse = ".") else paste(p[(n - 1L):n], collapse = ".")
+  }, character(1))
+}
