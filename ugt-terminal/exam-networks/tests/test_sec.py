@@ -216,6 +216,27 @@ class Client(DataCase):
             with self.assertRaisesRegex(StepError, "non risponde"):
                 sec.latest("IVV")
 
+    def test_a_list_that_is_not_the_list_is_never_kept(self):
+        companies = {str(i): {"cik_str": 1000 + i, "ticker": f"T{i}", "title": "x"} for i in range(1200)}
+        funds = {"fields": ["cik", "seriesId", "classId", "symbol"], "data": [[1, "S1", "C1", f"F{i}"] for i in range(1200)]}
+        with mock.patch.object(sec, "MIN_LIST_ROWS", 1000):
+            self.assertTrue(sec.is_company_list(json.dumps(companies).encode()))
+            self.assertTrue(sec.is_fund_list(json.dumps(funds).encode()))
+            for body in ({}, [], None, {"error": "moved"}, dict(list(companies.items())[:900]), {str(i): [1, 2] for i in range(1200)}):
+                self.assertFalse(sec.is_company_list(json.dumps(body).encode()), str(body)[:60])
+            for body in ({}, [], None, {"fields": ["cik"], "data": funds["data"]}, {"fields": funds["fields"], "data": funds["data"][:900]},
+                         {"fields": funds["fields"], "data": "many"}):
+                self.assertFalse(sec.is_fund_list(json.dumps(body).encode()), str(body)[:60])
+            # through the client: the wrong answer is not written, and a list already on disk stays the one in use
+            good = json.dumps(companies).encode()
+            self.served["company_tickers.json"] = good
+            self.assertEqual(len(sec._json(sec.TICKERS, "tickers.json", sec.is_company_list)), 1200)
+            self.served["company_tickers.json"] = b"{}"
+            old = (config.cache("sec") / "tickers.json").stat().st_mtime - 3 * 86400
+            os.utime(config.cache("sec") / "tickers.json", (old, old))
+            self.assertEqual(len(sec._json(sec.TICKERS, "tickers.json", sec.is_company_list)), 1200)
+            self.assertEqual((config.cache("sec") / "tickers.json").read_bytes(), good)
+
     def test_failures_are_said(self):
         self.serve_lists()
         with self.assertRaisesRegex(StepError, "non elenca"):

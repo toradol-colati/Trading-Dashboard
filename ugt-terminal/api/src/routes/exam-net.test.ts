@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fastify, { type FastifyInstance } from 'fastify';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import examNetRoutes from './exam-net.js';
@@ -273,6 +273,24 @@ describe('values entered by hand', () => {
     const gone = await app.inject({ method: 'DELETE', url: `/api/exam/input/tokens/${a.json().item.id}` });
     expect(gone.statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: '/api/exam/input/tokens' })).json().items).toEqual([]);
+  });
+
+  it('never writes over a list it cannot read, and leaves no piece of a file behind', async () => {
+    expect((await post('/api/exam/input/positions', position)).statusCode).toBe(201);
+    const path = join(dir, 'input', 'positions.json');
+    const damaged = '{"version": 1, "items": [{"symb';
+    await writeFile(path, damaged);
+    const read = await app.inject({ method: 'GET', url: '/api/exam/input/positions' });
+    expect(read.statusCode).toBe(500);
+    expect(read.json()).toMatchObject({ error: 'unreadable' });
+    expect(read.json().message).toContain('positions.json illeggibile');
+    expect((await post('/api/exam/input/positions', position)).statusCode).toBe(500);
+    expect(await readFile(path, 'utf8')).toBe(damaged);        // what is there stays there: the history holds every change
+    const history = (await readFile(join(dir, 'input', 'history.jsonl'), 'utf8')).trim().split('\n');
+    expect(history.length).toBe(1);
+    // the other lists go on, and no temporary file is left beside them
+    expect((await post('/api/exam/input/candidates', { symbol: 'VWCE' })).statusCode).toBe(201);
+    expect((await readdir(join(dir, 'input'))).sort()).toEqual(['candidates.json', 'history.jsonl', 'positions.json']);
   });
 
   it('serialises concurrent changes', async () => {

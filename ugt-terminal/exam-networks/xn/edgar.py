@@ -56,7 +56,7 @@ def sec_ticker(ticker: str) -> str:
 
 def ciks() -> dict[str, int]:
     """Ticker (as the SEC writes it) -> CIK, for every company with a listed security."""
-    body = sec._json(sec.TICKERS, "tickers.json")
+    body = sec._json(sec.TICKERS, "tickers.json", sec.is_company_list)
     try:
         return {str(row["ticker"]).upper(): int(row["cik_str"]) for row in body.values()}
     except (KeyError, ValueError, TypeError, AttributeError):

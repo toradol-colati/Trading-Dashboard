@@ -35,7 +35,8 @@ def uploads() -> dict[str, dict]:
 
 
 def from_file(base: str, item: dict) -> Composition:
-    comp = funds.composition_from_file(inputs.file_path(item), base, str(item.get("filename") or ""))
+    name = str(item.get("filename") or "")
+    comp = funds.composition_from_rows(funds.read_rows(inputs.file_bytes(item), name or str(item.get("stored") or "")), base)
     comp.as_of = comp.as_of or str(item.get("created_at") or "")[:10]
     comp.filed = str(item.get("created_at") or "")[:10]
     comp.name = str(item.get("filename") or "")

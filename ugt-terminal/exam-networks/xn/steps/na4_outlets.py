@@ -14,7 +14,6 @@ from __future__ import annotations
 import csv
 import gzip
 import os
-import subprocess
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -22,7 +21,7 @@ from datetime import datetime, timedelta
 
 from .. import blocks as B
 from .. import cites as cite_rules
-from .. import config, gdelt
+from .. import config, gdelt, rscript
 from ..copies import group_by_keys, h64, keys_of, wire_of
 from ..util import StepError, UTC, finish, iso, fmt_num, fmt_pct, log, now, read_json, run_step, write_json
 
@@ -33,6 +32,10 @@ FIRST_RUN_DAYS = 7
 KEEP_DAYS = 14                     # measured: 1.8 GB of memory in R on 14 days, 1.2 GB on 7
 MAX_DAYS_PER_RUN = 10
 MIN_FILES = 150                    # of 192: below this the day is not counted
+# Measured on 16-22 December 2026: 304 to 492 thousand articles a day, 94 to 172 thousand in the two languages read.
+# Far below, the files are not what they were (fields renamed, another content): the day is not counted.
+MIN_ARTICLES = 50_000
+MIN_ARTICLES_LANG = 10_000
 
 # a signed copy of these agencies is a copy, not a citation of the brand with the same name
 WIRE_BRAND = {"Reuters": "Reuters", "AP": "AP", "AFP": "AFP", "Bloomberg": "Bloomberg", "CNN Newsource": "CNN", "ANSA": "ANSA",
@@ -83,7 +86,7 @@ class Batch:
         self.n_fin: Counter = Counter()
         self.cites: Counter = Counter()
         self.cites_fin: Counter = Counter()
-        self.files_ok = self.files_missing = self.total = self.kept = 0
+        self.files_ok = self.files_missing = self.files_bad = self.total = self.kept = 0
 
 
 def read_batch(day: str, keep_text: bool = False) -> Batch:
@@ -99,13 +102,22 @@ def read_batch(day: str, keep_text: bool = False) -> Batch:
             if raw is None:
                 b.files_missing += is_main
                 continue
-            b.files_ok += is_main
             c_hours = (gdelt.crawl_time(stamp) - d0).total_seconds() / 3600
             try:
                 rows = list(gdelt.parse(raw))
             except gdelt.BadFile as e:
-                gdelt.drop(stamp)                        # asked again at the next run: the day is not counted until it is whole
-                raise StepError(f"{e} ({stamp}): sarà scaricato di nuovo") from None
+                gdelt.drop(stamp)                        # a transfer damaged on the way: asked once more at once
+                try:
+                    again = gdelt.fetch_file(stamp, keep=True)
+                    rows = list(gdelt.parse(again)) if again else None
+                except gdelt.BadFile:
+                    rows = None
+                if rows is None:                         # damaged at the source: counted with the files GDELT skipped, never kept
+                    gdelt.drop(stamp)
+                    log(f"  {e} dopo due letture: {stamp}")
+                    b.files_bad += is_main
+                    continue
+            b.files_ok += is_main
             for r in rows:
                 b.total += is_main
                 if r.get("lang") not in LANGS:
@@ -195,7 +207,10 @@ def process_day(day: str) -> dict:
     t_start = time.time()
     b = read_batch(day)
     if b.files_ok < MIN_FILES:
-        raise StepError(f"GDELT ha pubblicato solo {b.files_ok} file su 192 per il {day}: giornata non conteggiata")
+        raise StepError(f"solo {b.files_ok} file leggibili su 192" + (f", {b.files_bad} illeggibili" if b.files_bad else ""))
+    if b.total < MIN_ARTICLES or b.kept < MIN_ARTICLES_LANG:
+        raise StepError(f"solo {fmt_num(b.total)} articoli nei file, {fmt_num(b.kept)} in inglese e italiano: "
+                        "i file di GDELT non sono più quelli di prima")
     groups, bad, uf_t, uf_o = groups_of(b)
     out = days_dir()
     members = 0
@@ -233,7 +248,8 @@ def process_day(day: str) -> dict:
             w.writerow([b.site_names[sid], brand, k, b.cites_fin.get((sid, brand), 0)])
     for kind in ("groups", "members", "sites", "cites"):
         os.replace(out / f"{day}.{kind}.csv.gz.tmp", out / f"{day}.{kind}.csv.gz")
-    meta = {"day": day, "files": b.files_ok, "missing": b.files_missing, "articles": b.total, "articles_lang": b.kept,
+    meta = {"day": day, "files": b.files_ok, "missing": b.files_missing, "unreadable": b.files_bad, "articles": b.total,
+            "articles_lang": b.kept,
             "sites": len(b.n_articles), "groups": len(groups), "members": members, "boilerplate": len(bad),
             "seconds": round(time.time() - t_start, 1), "done": iso(now())}
     write_json(out / f"{day}.meta.json", meta)
@@ -590,8 +606,8 @@ def main() -> None:
             m = process_day(d)
             log(f"{d}: {m['articles_lang']} articoli in inglese e italiano, {m['groups']} gruppi di copie, {m['seconds']} s")
         except StepError as e:
-            log(f"{d}: {e}")
-            failed.append(d)
+            log(f"{d}: giornata non conteggiata ({e})")
+            failed.append(f"{d} ({e})")
     keep = set(ready)
     for p in out.iterdir():                                 # tables older than the window
         if p.name[:10] not in keep:
@@ -603,11 +619,9 @@ def main() -> None:
     write_json(config.work("na4") / "outlets_days.json", {"days": days, "metas": [read_json(out / f"{d}.meta.json") for d in days]})
 
     log(f"analisi della rete su {len(days)} giorni ({days[0]} - {days[-1]})")
-    r = subprocess.run([config.RSCRIPT, "na4_outlets.R", str(config.work("na4"))], cwd=str(config.R_DIR))
-    if r.returncode != 0:
-        raise StepError("analisi della rete delle testate non riuscita (script R): vedere il registro del passo")
+    rscript.run("analisi della rete delle testate", "na4_outlets.R", config.work("na4"))
     publish(days)
-    warnings = [f"giornate non conteggiate: {', '.join(failed)}"] if failed else []
+    warnings = [f"giornate non conteggiate: {'; '.join(failed)}"] if failed else []
     finish(STEP, f"rete delle testate su {len(days)} giorni di GDELT", data_through=days[-1], warnings=warnings)
 
 

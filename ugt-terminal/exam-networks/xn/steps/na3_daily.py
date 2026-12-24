@@ -11,13 +11,12 @@ alarm; without a map the tab says that the map is being built.
 """
 from __future__ import annotations
 
-import subprocess
 from datetime import datetime
 
 from .. import blocks as B
-from .. import config, defi, inputs, na3
+from .. import config, defi, inputs, na3, rscript, shared
 from .. import na3_pages as pages
-from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, log, now, read_json, run_step, write_json
+from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, log, now, read_json, read_kept, run_step, write_json
 
 STEP = "na3_daily"
 MIN_CIRCULATING = 50e6        # dollars in circulation for a stablecoin to be followed
@@ -75,10 +74,10 @@ def run_scenarios(m: pages.Map, shocks: dict[str, dict[str, float]]) -> dict[str
     write_json(spec, {"tokens": [], "losses": [], "min_share": 0.001, "min_usd": 100_000.0,
                       "custom": [{"id": k, "shocks": v} for k, v in shocks.items()]}, digits=None)
     out.unlink(missing_ok=True)
-    r = subprocess.run([config.RSCRIPT, "na3_contagion.R", str(m.folder), "scenarios", str(spec), str(out)], cwd=str(config.R_DIR))
-    body = read_json(out, None) if r.returncode == 0 else None
-    if not body:
-        raise StepError("calcolo degli scenari non riuscito (script R): vedere il registro del passo")
+    rscript.run("calcolo degli scenari", "na3_contagion.R", m.folder, "scenarios", spec, out)
+    body = read_kept(out, None)
+    if not isinstance(body, dict) or not isinstance(body.get("scenarios"), list):
+        raise StepError("calcolo degli scenari: lo script R non ha scritto risultati")
     return {s["id"]: s for s in body["scenarios"]}
 
 
@@ -191,11 +190,7 @@ def tab_parita(m: pages.Map | None, coins: list[dict], scenarios: dict[str, dict
 def positions() -> list[dict]:
     """Crypto positions known to UGT: read from the brokers, or entered by hand."""
     out = []
-    try:
-        feed = read_json(config.work("feed") / "portfolio.json", None) or {}
-    except ValueError:
-        feed = {}
-    for p in feed.get("items", []):
+    for p in shared.table("portfolio.json", "items"):
         if str(p.get("asset_class") or "").lower() == "crypto" and p.get("symbol") and (p.get("quantity") or 0) > 0:
             out.append({"symbol": str(p["symbol"]).upper(), "where": p.get("broker_label") or p.get("broker_code") or "broker",
                         "amount": fmt_num(p["quantity"], 4 if p["quantity"] < 100 else 0)})

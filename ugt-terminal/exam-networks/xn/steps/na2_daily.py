@@ -22,7 +22,7 @@ from .. import config, funds, inputs, links, na2, na2_net, news
 from .. import na2_pages as pages
 from ..na1 import HOMONYMS, clean_name
 from ..names import Matcher
-from ..util import StepError, day as day_of, finish, fmt_num, iso, log, now, read_json, run_step
+from ..util import StepError, day as day_of, finish, fmt_num, iso, log, now, read_json, read_kept, run_step
 
 STEP = "na2_daily"
 NEWS_DAYS = 7
@@ -46,10 +46,7 @@ def portfolio(universe: dict[str, tuple[str, ...]]) -> tuple[dict[str, float], b
     The step na1_daily writes every company the portfolio holds, funds opened, with the names the reports
     give it. A company of the list is found by the name of its issuer (the first of its names: a brand is not
     the name of a security) or by a name UGT knows it by."""
-    try:
-        body = read_json(config.work("na1") / "exposure.json", None)
-    except ValueError:
-        body = None
+    body = read_kept(config.work("na1") / "exposure.json", None)
     issuers = [e for e in (body or {}).get("issuers") or [] if isinstance(e, dict) and e.get("share")]
     if not issuers:
         return {}, False
@@ -189,10 +186,7 @@ def main() -> None:
     extra, files = links.imported()
     every = links.all_links(stored, extra)
     partners = links.partners(every)
-    try:
-        summary = read_json(config.work("na2") / "summary.json", None)
-    except ValueError:
-        summary = None
+    summary = read_kept(config.work("na2") / "summary.json", None)
     last = max((str(r.get("filed")) for r in stored.values() if r.get("filed")), default=None)
     versions = {"inputs_version": {"files": inputs.version("files")}}
 
@@ -208,10 +202,7 @@ def main() -> None:
             measures[name] = read_json(config.RESULTS / "na2" / f"{name}.json", None)
         except ValueError:
             measures[name] = None
-    try:
-        study = read_json(config.work("na2") / "study.json", None)
-    except ValueError:
-        study = None
+    study = read_kept(config.work("na2") / "study.json", None)
     B.write_tab("na2", "verifica", pages.check_blocks(measures, summary, study, names, tickers), data_through=last, extra=versions)
 
     net = na2_net.network(every, universe, stored)          # a failure of R stops the step here, with the other tabs written

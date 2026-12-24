@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import gzip
 import io
+import itertools
 import json
 import re
 from dataclasses import asdict, dataclass, field, fields
@@ -69,10 +70,26 @@ def _get(url: str, name: str | None, max_age_hours: float = 0.0, valid=None) -> 
 # ------------------------------------------------------------------------------------------
 # who a fund is
 # ------------------------------------------------------------------------------------------
-def _json(url: str, name: str):
-    import json
+MIN_LIST_ROWS = 1000          # the two lists of the SEC hold some ten thousand rows each: a short one is something else
+
+
+def is_company_list(body: bytes) -> bool:
+    """The list of the companies with a listed security: {"0": {cik_str, ticker, title}, …}."""
+    rows = json.loads(body)
+    return (isinstance(rows, dict) and len(rows) >= MIN_LIST_ROWS
+            and all(isinstance(r, dict) and "ticker" in r and "cik_str" in r for r in itertools.islice(rows.values(), 50)))
+
+
+def is_fund_list(body: bytes) -> bool:
+    """The list of the classes of the funds: {fields: [cik, seriesId, classId, symbol], data: [[…], …]}."""
+    b = json.loads(body)
+    return (isinstance(b, dict) and isinstance(b.get("fields"), list) and {"cik", "seriesId", "classId", "symbol"} <= set(b["fields"])
+            and isinstance(b.get("data"), list) and len(b["data"]) >= MIN_LIST_ROWS)
+
+
+def _json(url: str, name: str, valid=_http.is_json):
     try:
-        return json.loads(_get(url, name, 24.0, valid=_http.is_json))
+        return json.loads(_get(url, name, 24.0, valid=valid))
     except ValueError:
         raise SecError(f"elenco della SEC illeggibile ({name})") from None
 
@@ -81,7 +98,7 @@ def fund_ids(ticker: str) -> dict | None:
     """{cik, series, klass} of the fund with this ticker; series is None for the funds registered as a
     single trust (SPY, DIA). None when the SEC does not list the ticker."""
     t = ticker.strip().upper()
-    body = _json(MF_TICKERS, "tickers_mf.json")
+    body = _json(MF_TICKERS, "tickers_mf.json", is_fund_list)
     try:
         f = body["fields"]
         ci, si, ki, yi = f.index("cik"), f.index("seriesId"), f.index("classId"), f.index("symbol")
@@ -90,7 +107,7 @@ def fund_ids(ticker: str) -> dict | None:
                 return {"cik": int(row[ci]), "series": str(row[si]), "klass": str(row[ki])}
     except (KeyError, ValueError, TypeError, IndexError):
         raise SecError("elenco dei fondi della SEC in un formato inatteso") from None
-    body = _json(TICKERS, "tickers.json")
+    body = _json(TICKERS, "tickers.json", is_company_list)
     try:
         for row in body.values():
             if str(row["ticker"]).upper() == t:

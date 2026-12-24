@@ -7,7 +7,7 @@ from typing import Any
 
 from . import blocks as B
 from . import config
-from .util import fmt_num, fmt_pct, fmt_usd, read_json
+from .util import fmt_num, fmt_pct, fmt_usd, read_kept
 
 MAIN, ALT = "clearing", "debtrank"
 MAIN_LABEL = "a conti fatti"            # Eisenberg-Noe: a debt loses only what its collateral no longer covers
@@ -45,10 +45,7 @@ class Map:
 
     def falls_with(self) -> dict[str, list[list[Any]]]:
         """Token -> [[token that drags it down, loss of the first when the second loses 25%], ...]."""
-        try:
-            body = read_json(self.folder / "falls.json", None)
-        except ValueError:
-            body = None
+        body = read_kept(self.folder / "falls.json", None)
         return body if isinstance(body, dict) else {}
 
     def name(self, slug: str) -> str:
@@ -62,14 +59,11 @@ class Map:
 
 
 def current() -> Map | None:
-    try:
-        ptr = read_json(config.work("na3") / "current.json", None)
-        if not isinstance(ptr, dict) or not ptr.get("dir"):
-            return None
-        folder = maps_dir() / str(ptr["dir"])
-        meta = read_json(folder / "map.json", None)
-    except ValueError:
+    ptr = read_kept(config.work("na3") / "current.json", None)
+    if not isinstance(ptr, dict) or not ptr.get("dir"):
         return None
+    folder = maps_dir() / str(ptr["dir"])
+    meta = read_kept(folder / "map.json", None)
     return Map(folder, meta) if isinstance(meta, dict) and meta.get("protocols") else None
 
 

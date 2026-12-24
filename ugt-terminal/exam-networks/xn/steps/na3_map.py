@@ -12,12 +12,11 @@ daily step writes, with prices and positions).
 from __future__ import annotations
 
 import shutil
-import subprocess
 import time
 from datetime import timedelta
 
 from .. import blocks as B
-from .. import config, defi, na3
+from .. import config, defi, na3, rscript
 from .. import na3_pages as pages
 from ..http import HttpError
 from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, iso, log, now, parse_ts, read_json, run_step, write_json
@@ -364,9 +363,7 @@ def _link_detail(note: str | None, source: str | None) -> list[dict]:
 # main
 # ------------------------------------------------------------------------------------------
 def run_r(folder, mode: str, *extra: str) -> None:
-    r = subprocess.run([config.RSCRIPT, "na3_contagion.R", str(folder), mode, *extra], cwd=str(config.R_DIR))
-    if r.returncode != 0:
-        raise StepError(f"calcolo della rete non riuscito (script R, {mode}): vedere il registro del passo")
+    rscript.run(f"calcolo della mappa ({mode})", "na3_contagion.R", folder, mode, *extra)
 
 
 def publish(folder, failed: list[dict]) -> tuple[pages.Map, dict, int]:

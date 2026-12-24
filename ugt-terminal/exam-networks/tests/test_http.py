@@ -78,10 +78,10 @@ class Client(DataCase):
         with self.assertRaisesRegex(HttpError, "risposta compressa illeggibile"):
             http.fetch("https://c.example/x", retries=1, quiet=True)
 
-    def test_a_host_that_does_not_answer_is_not_asked_again_for_a_while(self):
+    def test_a_host_that_cannot_be_connected_to_is_not_asked_again_for_a_while(self):
         refused = urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
         self.script = [refused] * 5
-        with self.assertRaisesRegex(HttpError, "non raggiungibile"):
+        with self.assertRaisesRegex(HttpError, r"non raggiungibile \("):
             http.fetch("https://a.example/one", quiet=True)
         self.assertEqual(len(self.asked), 5)
         with self.assertRaisesRegex(HttpError, "non raggiungibile poco fa .*richiesta non ripetuta"):
@@ -97,6 +97,38 @@ class Client(DataCase):
         self.script = [Answer(b"back")]
         self.assertEqual(http.fetch("https://a.example/two", quiet=True), b"back")
         self.assertNotIn("a.example", http._down)
+
+    def test_transfers_that_fail_say_something_about_the_host_only_twice_in_a_row(self):
+        self.script = [Answer(cut=True) for _ in range(4)]
+        with self.assertRaises(HttpError):
+            http.fetch("https://a.example/heavy", retries=1, quiet=True)          # a page too heavy for the line: that page alone
+        self.assertNotIn("a.example", http._down)
+        with self.assertRaises(HttpError):
+            http.fetch("https://a.example/heavy-too", retries=1, quiet=True)
+        self.assertEqual(self.script, [])
+        with self.assertRaisesRegex(HttpError, r"non raggiungibile poco fa \(trasferimento interrotto\)"):
+            http.fetch("https://a.example/light", retries=1, quiet=True)
+        # with an answer in between the count starts again
+        self.script = [Answer(cut=True), Answer(cut=True), Answer(b"ok"), Answer(cut=True), Answer(cut=True)]
+        for page, fails in (("one", True), ("two", False), ("three", True)):
+            if fails:
+                with self.assertRaises(HttpError):
+                    http.fetch(f"https://b.example/{page}", retries=1, quiet=True)
+            else:
+                self.assertEqual(http.fetch(f"https://b.example/{page}", retries=1, quiet=True), b"ok")
+        self.assertNotIn("b.example", http._down)
+
+    def test_a_request_left_without_an_answer_is_asked_once_more_only(self):
+        self.script = [socket.timeout("timed out"), urllib.error.URLError(TimeoutError("timed out")), Answer(b"never")]
+        with self.assertRaisesRegex(HttpError, r"non raggiungibile \(timed out\)"):
+            http.fetch("https://a.example/slow", retries=4, quiet=True)
+        self.assertEqual(len(self.asked), 2)                           # not five waits of a minute each
+        self.script = [socket.timeout("timed out"), status(503), Answer(b"ok")]
+        self.assertEqual(http.fetch("https://b.example/x", retries=4, quiet=True), b"ok")
+        self.script = [socket.timeout("timed out")] * 2
+        with self.assertRaises(HttpError):
+            http.download("https://c.example/big", config.DATA / "big.bin")
+        self.assertEqual(self.script, [])
 
     def test_one_failed_request_with_no_retries_says_nothing_about_the_host(self):
         self.script = [socket.timeout("timed out"), Answer(b"ok")]
@@ -121,6 +153,26 @@ class Client(DataCase):
         with self.assertRaises(HttpError):
             http.fetch("https://c.example/x", retries=2, quiet=True, break_on_429=False)
         self.assertEqual(http.fetch("https://c.example/y", retries=0, quiet=True), b"ok")
+
+    def test_a_server_that_fails_every_request_is_left_alone(self):
+        self.script = [status(503)] * 2 + [Answer(b"ok")] + [status(503)] * 4
+        with self.assertRaises(HttpError):
+            http.fetch("https://a.example/one", retries=1, quiet=True)
+        self.assertEqual(http.fetch("https://a.example/two", retries=1, quiet=True), b"ok")      # one page alone says nothing: asked, and it answers
+        for page in ("three", "four"):
+            with self.assertRaises(HttpError) as e:
+                http.fetch(f"https://a.example/{page}", retries=1, quiet=True)
+            self.assertEqual(e.exception.status, 503)
+        self.assertEqual(self.script, [])
+        with self.assertRaisesRegex(HttpError, r"non raggiungibile poco fa \(errore del server \(503\)\): richiesta non ripetuta"):
+            http.fetch("https://a.example/five", retries=1, quiet=True)
+        # a refusal of one request (404) between two errors is an answer of the host: the count starts again
+        self.script = [status(500)] * 2 + [status(404)] + [status(500)] * 2 + [Answer(b"ok")]
+        for page, code in (("one", 500), ("two", 404), ("three", 500)):
+            with self.assertRaises(HttpError) as e:
+                http.fetch(f"https://b.example/{page}", retries=1, quiet=True)
+            self.assertEqual(e.exception.status, code)
+        self.assertEqual(http.fetch("https://b.example/four", quiet=True), b"ok")
 
     def test_a_response_in_the_wrong_format_is_never_kept(self):
         page = b"<html><body>Back soon</body></html>"

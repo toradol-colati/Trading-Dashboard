@@ -19,15 +19,14 @@ from __future__ import annotations
 import csv
 import gzip
 import io
-import subprocess
 from array import array
 from datetime import date, timedelta
 
 from .. import blocks as B
-from .. import config, na1, prices, sec
+from .. import config, na1, prices, rscript, sec
 from .. import na1_pages as pages
 from .. import na1_study as S
-from ..util import StepError, finish, fmt_num, il_pct, iso, log, now, read_json, run_step, write_bytes_atomic, write_json
+from ..util import StepError, finish, fmt_num, il_pct, iso, log, now, read_json, read_kept, run_step, write_bytes_atomic, write_json
 
 STEP = "na1_study"
 MIN_FUNDS = 10
@@ -234,12 +233,10 @@ def main() -> None:
     write_json(work / "spec.json", {"alpha": S.ALPHA, "runs": S.RUNS, "sticks": list(S.STICKS), "base": S.BASE, "caps": caps}, digits=None)
     (work / "study_r.json").unlink(missing_ok=True)
     log(f"rete: {len(dates)} date dal {dates[0]} al {dates[-1]}, {len(last)} fondi all'ultima, {len(issuer_no)} società in tutto")
-    r = subprocess.run([config.RSCRIPT, "na1_funds.R", str(work)], cwd=str(config.R_DIR))
-    if r.returncode != 0:
-        raise StepError(f"il calcolo della rete in R è fallito (codice {r.returncode}): il motivo è nel registro del passo")
-    res = read_json(work / "study_r.json", None)
+    rscript.run("calcolo della rete dei fondi", "na1_funds.R", work)
+    res = read_kept(work / "study_r.json", None)
     if not isinstance(res, dict) or not res.get("funds"):
-        raise StepError("il calcolo della rete in R non ha scritto risultati")
+        raise StepError("calcolo della rete dei fondi: lo script R non ha scritto risultati")
 
     name = {str(n): registry.name(k) for k, n in issuer_no.items()}
     used = {str(c["issuer"]) for c in res.get("crowd") or []} | {str(t["issuer"]) for f in res.get("families") or [] for t in f.get("top") or []}

@@ -33,7 +33,7 @@ import numpy as np
 
 from tests.support import DataCase, assert_blocks
 from tests.test_edgar import submissions
-from xn import config, edgar, http, links, na2, na2_net, na2_pages, prices, sec
+from xn import config, edgar, http, links, na2, na2_net, na2_pages, prices, rscript, sec
 from xn import na2_study as S
 from xn.sec import SecError
 from xn.steps import na2_daily, na2_links, na2_study
@@ -481,7 +481,7 @@ class Daily(World):
         write_news()
 
     def run_r(self):
-        return mock.patch.object(na2_net.subprocess, "run", wraps=na2_net.subprocess.run)
+        return mock.patch.object(rscript.subprocess, "run", wraps=rscript.subprocess.run)
 
     @R
     def test_the_four_tabs(self):
@@ -654,8 +654,8 @@ class Daily(World):
         self.assertEqual(self.kpi(self.tab("na2", "legami"), "Legami"), "7")
 
     def test_when_r_fails_the_other_tabs_are_written_and_the_step_fails(self):
-        with mock.patch.object(na2_net.subprocess, "run", return_value=mock.Mock(returncode=1)):
-            with self.assertRaisesRegex(StepError, "il calcolo della rete in R è fallito"):
+        with mock.patch.object(rscript.subprocess, "run", return_value=mock.Mock(returncode=1)):
+            with self.assertRaisesRegex(StepError, r"calcolo della rete dei legami: lo script R è fallito \(codice 1\)"):
                 na2_daily.main()
         self.assertEqual(self.kpi(self.tab("na2", "legami"), "Legami"), "7")
         self.assertTrue((config.DATA / "out" / "na2" / "tab-verifica.json").exists())

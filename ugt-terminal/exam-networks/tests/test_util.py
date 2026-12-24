@@ -49,3 +49,23 @@ class Percentages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RScript(unittest.TestCase):
+    """What the page says when a calculation in R does not finish."""
+
+    def test_each_way_of_not_finishing_has_its_words(self):
+        from unittest import mock
+
+        from xn import config, rscript
+        from xn.util import StepError
+        with mock.patch.object(config, "RSCRIPT", "/nonexistent/Rscript"):
+            with self.assertRaisesRegex(StepError, "calcolo di prova: R non è nell'immagine del servizio"):
+                rscript.run("calcolo di prova", "lib.R")
+        for code, said in ((-9, r"R è stato terminato dal sistema \(segnale 9; memoria esaurita\?\)"), (1, r"lo script R è fallito \(codice 1\)")):
+            with mock.patch.object(rscript.subprocess, "run", return_value=mock.Mock(returncode=code)) as run:
+                with self.assertRaisesRegex(StepError, "calcolo di prova: " + said):
+                    rscript.run("calcolo di prova", "lib.R", 3, "x")
+            self.assertEqual(run.call_args[0][0][1:], ["lib.R", "3", "x"])
+        with mock.patch.object(rscript.subprocess, "run", return_value=mock.Mock(returncode=0)):
+            rscript.run("calcolo di prova", "lib.R")

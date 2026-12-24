@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from xn import config, http
+from xn import config, http, sec
 
 
 class DataCase(unittest.TestCase):
@@ -13,7 +13,9 @@ class DataCase(unittest.TestCase):
 
     def setUp(self):
         http._down.clear()                     # a host found unreachable by another test is asked again
-        self._old = (config.DATA, config.INPUT)
+        http._strikes.clear()
+        self._old = (config.DATA, config.INPUT, sec.MIN_LIST_ROWS)
+        sec.MIN_LIST_ROWS = 1                  # the lists of the SEC written by hand for the tests hold a few rows
         self.tmp = Path(tempfile.mkdtemp(prefix="xn-test-"))
         config.DATA = self.tmp / "data"
         config.INPUT = self.tmp / "input"
@@ -21,7 +23,7 @@ class DataCase(unittest.TestCase):
         config.INPUT.mkdir()
 
     def tearDown(self):
-        config.DATA, config.INPUT = self._old
+        config.DATA, config.INPUT, sec.MIN_LIST_ROWS = self._old
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def tab(self, project: str, tab: str) -> dict:

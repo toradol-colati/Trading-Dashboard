@@ -199,6 +199,23 @@ class Running(DataCase):
         self.assertIsNone(runner.is_due(SELF, st, runner.now(), runner.versions(runner.State().data)))
         self.assertEqual(self.run_mode("ok")["cut"], 0)
 
+    def test_a_disk_that_takes_no_write_is_said_in_words_and_stops_nothing(self):
+        import errno
+        full = OSError(errno.ENOSPC, "No space left on device")
+        self.assertEqual(runner.service_error(full), "scrittura sul disco del server non riuscita (spazio esaurito): il passo non è partito")
+        self.assertEqual(runner.service_error(RuntimeError("altro")), "errore del servizio: altro")
+        # a manual run goes on to the next steps and ends with a failure, without a trace of the program
+        with mock.patch.object(runner.State, "save", side_effect=full), mock.patch.object(runner, "BY_NAME", {"selftest": SELF}):
+            self.assertEqual(runner.once(["selftest", "selftest"]), 1)
+
+    def test_a_typed_list_in_an_odd_shape_never_stops_the_service(self):
+        state = runner.State()
+        for body in ('{"version": "abc"}', '{"version": null}', "[1, 2]", '{"version": 3, "items": [{"symb', "", '{"version": {"a": 1}}'):
+            (config.INPUT / "positions.json").write_text(body)
+            self.assertEqual(runner.versions(state.data)["positions"], 0, body)
+        (config.INPUT / "positions.json").write_text('{"version": 4, "items": []}')
+        self.assertEqual(runner.versions(state.data)["positions"], 4)
+
     def test_the_status_lists_what_each_step_follows(self):
         self.run_mode("ok")
         steps = {s["name"]: s for s in read_json(config.DATA / "status.json")["steps"]}

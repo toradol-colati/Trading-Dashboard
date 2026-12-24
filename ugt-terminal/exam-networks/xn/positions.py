@@ -2,8 +2,7 @@
 the ones UGT reads from the brokers."""
 from __future__ import annotations
 
-from . import config, funds, inputs
-from .util import read_json
+from . import funds, inputs, shared
 
 
 def _feed_kind(p: dict) -> str:
@@ -25,11 +24,7 @@ def load() -> list[dict]:
         out.append({"symbol": str(p["symbol"]).upper(), "kind": p.get("kind") or "other", "quantity": p.get("quantity"),
                     "value_eur": p.get("value_eur"), "broker": p.get("broker") or "", "name": p.get("name") or "",
                     "isin": p.get("isin") or "", "origin": "mano"})
-    try:
-        feed = read_json(config.work("feed") / "portfolio.json", None) or {}
-    except ValueError:
-        feed = {}
-    for p in feed.get("items", []):
+    for p in shared.table("portfolio.json", "items"):
         if p.get("symbol") and (p.get("quantity") or 0) > 0:
             out.append({"symbol": str(p["symbol"]).upper(), "kind": _feed_kind(p), "quantity": float(p["quantity"]), "value_eur": None,
                         "broker": p.get("broker_label") or p.get("broker_code") or "", "name": "", "isin": "", "origin": "broker"})

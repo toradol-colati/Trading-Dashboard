@@ -278,8 +278,8 @@ class Step(DataCase):
         self.assertEqual(m.asked, [])
 
     def test_no_token_followed(self):
-        (config.work("feed") / "watchlist.json").write_text("{}")
-        (config.work("feed") / "portfolio.json").write_text("{}")
+        (config.work("feed") / "watchlist.json").write_text('{"tickers": []}')      # what the common step writes when there is none
+        (config.work("feed") / "portfolio.json").write_text('{"items": []}')
         (config.INPUT / "positions.json").unlink()
         (config.INPUT / "tokens.json").unlink()
         m = Market()

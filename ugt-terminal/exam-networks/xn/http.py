@@ -1,11 +1,13 @@
 """HTTP client of the service (standard library only).
 
 Every request is throttled per host, retried with a growing pause on temporary failures
-(429, 5xx, timeouts, a transfer cut half-way) and never retried on a refusal (403, 404): a
-refusal is reported as it is. A host that did not answer after all the tries is not asked
-again for a few minutes: the other requests of the step fail at once instead of waiting each
-its own round of tries. Responses can be kept on disk for a given time, so that a step that
-stops half-way resumes without downloading again; a response in the wrong format is never kept.
+(429, 5xx, a transfer cut half-way) and never retried on a refusal (403, 404): a refusal is
+reported as it is. A request left without an answer within its time is asked once more only.
+A host that cannot be connected to, or that left two requests in a row without an answer or
+with an error of the server, is not asked again for a few minutes: the other requests of the
+step fail at once instead of waiting each its own round of tries, so that a step ends with its
+own message well before the time it is given. Responses can be kept on disk for a given time, so that a step that stops
+half-way resumes without downloading again; a response in the wrong format is never kept.
 """
 from __future__ import annotations
 
@@ -26,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from . import config, inputs
-from .util import StepError, log, write_bytes_atomic
+from .util import DISK_ERRORS, StepError, disk_message, log, write_bytes_atomic
 
 # Minimum pause between two requests to the same host, in seconds. The SEC allows 10 requests
 # a second; OpenFIGI without a key allows 25 a minute; DefiLlama answers 429 above a few a second.
@@ -51,10 +53,13 @@ TEMPORARY = (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionErro
              EOFError, zlib.error)
 DOWN_MEMORY = 300.0        # seconds during which a host that did not answer is not asked again
 DOWN_AFTER = 1             # retries a request must have had before its failure says something about the host
+STRIKES = 2                # requests in a row ended without an answer, or on an error of the server, after which the host is left alone
+TIMEOUT_TRIES = 2          # times a request is left to wait for an answer that does not come, whatever its retries
 
 _lock = threading.Lock()
 _last: dict[str, float] = {}
-_down: dict[str, tuple[float, str]] = {}      # host -> (when it failed, how), in this process
+_down: dict[str, tuple[float, str]] = {}      # host -> (when it was left alone, why), in this process
+_strikes: dict[str, int] = {}                 # host -> requests in a row that ended badly after their tries
 
 
 class HttpError(Exception):
@@ -74,12 +79,46 @@ def _check_up(host: str, url: str) -> None:
         return
     if time.monotonic() - was[0] < DOWN_MEMORY:
         raise HttpError(0, url, f"non raggiungibile poco fa ({was[1]}): richiesta non ripetuta")
-    _down.pop(host, None)
+    _down.pop(host, None)                    # asked again: one more request that ends badly and it is left alone again
 
 
 def _mark_down(host: str, how: str, retries: int) -> None:
     if retries >= DOWN_AFTER:
         _down[host] = (time.monotonic(), how)
+
+
+def _strike(host: str, how: str, retries: int) -> None:
+    """One request that ends badly after its tries may be that page alone (a heavy one, a broken one);
+    two in a row are the host."""
+    if retries >= DOWN_AFTER:
+        _strikes[host] = _strikes.get(host, 0) + 1
+        if _strikes[host] >= STRIKES:
+            _down[host] = (time.monotonic(), how)
+
+
+def _answered(host: str) -> None:
+    _strikes.pop(host, None)
+
+
+def _is_timeout(e: Exception) -> bool:
+    return isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError)
+
+
+def _no_connection(e: Exception) -> bool:
+    """The connection itself could not be made (refused, no route, name not found, certificate not accepted):
+    that is the host or the network, not one page."""
+    reason = getattr(e, "reason", None)
+    return isinstance(e, urllib.error.URLError) and isinstance(reason, OSError) and not isinstance(reason, TimeoutError)
+
+
+def _gave_up(host: str, e: Exception, retries: int) -> str:
+    """Records a request that ended without an answer after its tries; returns how, in a few words."""
+    how = _how(e)
+    if _no_connection(e):
+        _mark_down(host, how, retries)
+    else:
+        _strike(host, how, retries)
+    return how
 
 
 def _throttle(host: str) -> None:
@@ -162,12 +201,15 @@ def fetch(url: str, *, headers: dict[str, str] | None = None, data: bytes | None
     hdrs = {"User-Agent": config.USER_AGENT, "Accept-Encoding": "gzip"}
     hdrs.update(headers or {})
     last: Exception | None = None
+    timeouts = 0
     for attempt in range(retries + 1):
         _throttle(host)
         req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return _decode(r.read(), r.headers.get("Content-Encoding"))
+                body = _decode(r.read(), r.headers.get("Content-Encoding"))
+            _answered(host)
+            return body
         except urllib.error.HTTPError as e:
             status = e.code
             retry_after = e.headers.get("Retry-After") if e.headers else None
@@ -176,16 +218,20 @@ def fetch(url: str, *, headers: dict[str, str] | None = None, data: bytes | None
             except Exception:
                 detail = ""
             if status not in RETRY_STATUS or attempt == retries:
-                if status == 429 and break_on_429:      # still refused for the pace after all the pauses
-                    _mark_down(host, "troppe richieste (429)", retries)
+                if status == 429:                       # still refused for the pace after all the pauses
+                    if break_on_429:
+                        _mark_down(host, "troppe richieste (429)", retries)
+                elif status >= 500:
+                    _strike(host, f"errore del server ({status})", retries)
+                else:                                   # the host answers: what it refuses is this request
+                    _answered(host)
                 raise HttpError(status, url, detail) from None
             wait = min(120.0, float(retry_after)) if (retry_after or "").isdigit() else min(90.0, pause * growth ** attempt)
             last = HttpError(status, url, detail)
         except TEMPORARY as e:
-            if attempt == retries:
-                how = _how(e)
-                _mark_down(host, how, retries)
-                raise HttpError(0, url, f"non raggiungibile ({how})") from None
+            timeouts += _is_timeout(e)
+            if attempt == retries or timeouts >= TIMEOUT_TRIES:
+                raise HttpError(0, url, f"non raggiungibile ({_gave_up(host, e, retries)})") from None
             wait = min(90.0, pause * growth ** attempt)
             last = e
         if not quiet:
@@ -265,6 +311,7 @@ def download(url: str, dest: Path | str, *, headers: dict[str, str] | None = Non
     hdrs.update(headers or {})
     tmp = dest.with_name(f".{dest.name}.part")
     _check_up(host, url)
+    timeouts = 0
     for attempt in range(retries + 1):
         _throttle(host)
         try:
@@ -293,22 +340,33 @@ def download(url: str, dest: Path | str, *, headers: dict[str, str] | None = Non
                 declared = r.headers.get("Content-Length")
                 if declared and declared.isdigit() and int(declared) != wire:
                     raise ConnectionError(f"scaricati {wire} byte su {declared}")
+                f.flush()
+                os.fsync(f.fileno())
             os.replace(tmp, dest)
+            _answered(host)
             return n
         except urllib.error.HTTPError as e:
             if e.code not in RETRY_STATUS or attempt == retries:
                 _unlink(tmp)
+                if e.code == 429:
+                    _mark_down(host, "troppe richieste (429)", retries)
+                elif e.code >= 500:
+                    _strike(host, f"errore del server ({e.code})", retries)
+                else:
+                    _answered(host)
                 raise HttpError(e.code, url) from None
             pause = min(90.0, 3.0 * 3 ** attempt)
         except StepError:
             _unlink(tmp)
             raise
         except TEMPORARY as e:
-            if attempt == retries:
+            if isinstance(e, OSError) and e.errno in DISK_ERRORS:      # the disk of the server, not the source: asking again changes nothing
                 _unlink(tmp)
-                how = _how(e)
-                _mark_down(host, how, retries)
-                raise HttpError(0, url, f"non raggiungibile ({how})") from None
+                raise StepError(disk_message(e)) from None
+            timeouts += _is_timeout(e)
+            if attempt == retries or timeouts >= TIMEOUT_TRIES:
+                _unlink(tmp)
+                raise HttpError(0, url, f"non raggiungibile ({_gave_up(host, e, retries)})") from None
             pause = min(90.0, 3.0 * 3 ** attempt)
         log(f"  nuovo tentativo di scaricamento tra {pause:.0f} s da {host}")
         time.sleep(pause)

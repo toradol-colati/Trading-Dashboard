@@ -1,6 +1,7 @@
 """Small helpers shared by every step: time, JSON files written atomically, logging."""
 from __future__ import annotations
 
+import errno
 import json
 import math
 import os
@@ -232,6 +233,15 @@ class StepError(Exception):
     """A failure with a message meant for the UGT page (in Italian, no stack trace needed)."""
 
 
+# What the disk of the server answers when it cannot take a write: full, over a quota, mounted read-only, faulty.
+DISK_ERRORS = {errno.ENOSPC: "spazio esaurito", errno.EDQUOT: "spazio esaurito", errno.EROFS: "disco in sola lettura",
+               errno.EIO: "errore del disco"}
+
+
+def disk_message(e: OSError) -> str:
+    return f"scrittura sul disco del server non riuscita ({DISK_ERRORS.get(e.errno, e.strerror or type(e).__name__)}): il passo non ha salvato il suo lavoro"
+
+
 def finish(step: str, message: str, data_through: str | None = None, warnings: list[str] | None = None) -> None:
     """Outcome of a successful step, read by the runner and shown in the UGT page."""
     from . import config
@@ -254,6 +264,9 @@ def run_step(step: str, main) -> None:
         print(f"STEP_ERROR: lettura da una fonte non riuscita ({e})", flush=True)
         sys.exit(2)
     except Exception as e:
+        if isinstance(e, OSError) and e.errno in DISK_ERRORS:
+            print(f"STEP_ERROR: {disk_message(e)}", flush=True)
+            sys.exit(2)
         traceback.print_exc()
         sys.stderr.flush()
         what = " ".join(str(e).split())[:160]

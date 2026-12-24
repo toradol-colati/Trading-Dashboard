@@ -152,7 +152,7 @@ class Study(DataCase):
             rows = [[1100663, s, "C0000", t] for t, s in self.series.items()] + [[1100663, self.series["BIG1"], "C0001", "DUPE"]]
             return json.dumps({"fields": ["cik", "seriesId", "classId", "symbol"], "data": rows}).encode()
         if "company_tickers.json" in url:
-            return b"{}"
+            return json.dumps({"0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}}).encode()
         for series, body in self.lists.items():
             if f"CIK={series}&" in url:
                 return body.encode()

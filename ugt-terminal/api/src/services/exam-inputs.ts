@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { z } from 'zod';
@@ -98,6 +98,27 @@ export class InputError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
 
+/** Written under another name, flushed to the disk and then renamed: after a power cut the file is
+ *  the old one or the new one, never a piece of it. A disk that takes no write is said as such. */
+async function writeDurable(path: string, tmp: string, data: string | Buffer) {
+  try {
+    const fh = await open(tmp, 'w', 0o644);
+    try {
+      await fh.writeFile(data);
+      await fh.sync();
+    } finally {
+      await fh.close();
+    }
+    await rename(tmp, path);
+  } catch (err: any) {
+    await unlink(tmp).catch(() => undefined);
+    if (err?.code === 'ENOSPC' || err?.code === 'EDQUOT' || err?.code === 'EROFS') {
+      throw new InputError(507, 'disk', 'salvataggio non riuscito: il disco del server non accetta scritture (spazio esaurito o sola lettura)');
+    }
+    throw err;
+  }
+}
+
 const issues = (e: z.ZodError) => e.issues.map((i) => `${i.path.join('.') || 'valore'}: ${i.message}`).join('; ');
 
 export class InputStore {
@@ -126,9 +147,7 @@ export class InputStore {
   private async write(kind: string, body: ListFile | Record<string, unknown>) {
     await mkdir(this.dir, { recursive: true });
     const path = join(this.dir, `${kind}.json`);
-    const tmp = `${path}.${process.pid}.tmp`;
-    await writeFile(tmp, JSON.stringify(body), { mode: 0o644 });
-    await rename(tmp, path);
+    await writeDurable(path, `${path}.${process.pid}.tmp`, JSON.stringify(body));
   }
 
   private async history(entry: Record<string, unknown>) {
@@ -236,8 +255,7 @@ export class InputStore {
       await mkdir(join(this.dir, 'files'), { recursive: true });
       const stored = `${id}.${ext}`;
       const tmp = join(this.dir, 'files', `${stored}.tmp`);
-      await writeFile(tmp, bytes, { mode: 0o644 });
-      await rename(tmp, join(this.dir, 'files', stored));
+      await writeDurable(join(this.dir, 'files', stored), tmp, bytes);
       const item: Item = {
         id, purpose, target, filename: filename.replace(/[^\w.\- ()]/g, '_'), stored, size: bytes.length,
         sha256: createHash('sha256').update(bytes).digest('hex'), created_at: now, updated_at: now,

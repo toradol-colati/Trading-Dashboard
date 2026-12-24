@@ -139,6 +139,8 @@ services:
   exam-networks:
     build: ./exam-networks
     restart: unless-stopped
+    init: true                    # reaps what a killed step leaves behind
+    stop_grace_period: 30s        # time to stop the step in course and write its state
     environment:
       TZ: UTC
       XN_API: http://api:3001

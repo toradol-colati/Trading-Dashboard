@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from . import config
-from .util import StepError, now, parse_ts, read_json, read_jsonl
+from . import shared
+from .util import StepError, now, parse_ts
 
 # source codes of the UGT collector (worker-nlp) and the names shown in the pages
 SOURCE_LABEL = {
@@ -23,7 +23,7 @@ def label(source: str) -> str:
 
 
 def meta() -> dict:
-    m = read_json(config.work("feed") / "meta.json", None)
+    m = shared.read("meta.json")
     if not isinstance(m, dict):
         raise StepError("archivio delle notizie non ancora letto dalla UGT (passo «Notizie e posizioni»)")
     return m
@@ -36,7 +36,7 @@ def load(days: int | None = None, end: datetime | None = None) -> list[dict]:
     end = end or now()
     start = end - timedelta(days=days) if days else None
     rows = []
-    for r in read_jsonl(config.work("feed") / "news.jsonl"):
+    for r in shared.rows("news.jsonl"):
         t = parse_ts(r.get("first_seen"))
         if t is None or (start and t < start) or t > end + timedelta(hours=1):
             continue

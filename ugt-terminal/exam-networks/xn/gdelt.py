@@ -44,7 +44,7 @@ def fetch_file(stamp: str, keep: bool | None = None) -> bytes | None:
         try:
             raw = fetch(f"{base}{stamp}.gal.json.gz", timeout=90, retries=3, quiet=True,
                         headers={"Accept-Encoding": "identity"})
-            if keep:
+            if keep and raw:                 # an empty answer is not a file (and on disk it would say "GDELT skipped it")
                 write_bytes_atomic(path, raw)
             return raw
         except HttpError as e:
@@ -67,6 +67,8 @@ def drop(stamp: str) -> None:
 
 def parse(raw: bytes) -> Iterator[dict]:
     """The articles of one file. Raises BadFile when the content is not the compressed file it should be."""
+    if not raw:
+        raise BadFile("file di GDELT vuoto")
     try:
         with gzip.GzipFile(fileobj=io.BytesIO(raw)) as f:
             for line in f:

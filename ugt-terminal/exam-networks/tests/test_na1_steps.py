@@ -95,7 +95,7 @@ class Steps(DataCase):
             return json.dumps({"fields": ["cik", "seriesId", "classId", "symbol"],
                                "data": [[1100663, s, "C0000", t] for t, (s, _) in FUNDS.items()]}).encode()
         if "company_tickers.json" in url:
-            return b"{}"
+            return json.dumps({"0": {"cik_str": 320193, "ticker": "AAPL", "title": "Apple Inc."}}).encode()
         for n, (ticker, (series, rows)) in enumerate(FUNDS.items()):
             new, old = f"0001752724-26-0003{n:02d}", f"0001752724-26-0001{n:02d}"
             if f"CIK={series}" in url:

@@ -18,11 +18,11 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from .. import binance, config, inputs, pumps
+from .. import binance, config, inputs, pumps, shared
 from .. import blocks as B
 from .. import smwa3_pages as pages
 from ..http import HttpError
-from ..util import UTC, StepError, day as day_of, finish, fmt_num, iso, log, now, read_json, run_step, write_json
+from ..util import UTC, StepError, day as day_of, finish, fmt_num, iso, log, now, read_kept, run_step, write_json
 
 STEP = "smwa3_daily"
 DAYS = 30                                   # days in which the sudden jumps are listed
@@ -54,14 +54,9 @@ def followed() -> list[dict]:
         if 2 <= len(k) <= 15 and why not in out.setdefault(k, []):
             out[k].append(why)
 
-    try:
-        watch = read_json(config.work("feed") / "watchlist.json", None) or {}
-        feed = read_json(config.work("feed") / "portfolio.json", None) or {}
-    except ValueError:
-        watch, feed = {}, {}
-    for t in watch.get("tickers", []):
+    for t in shared.values("watchlist.json", "tickers"):
         add(t, "watchlist")
-    for p in feed.get("items", []):
+    for p in shared.table("portfolio.json", "items"):
         if str(p.get("asset_class") or "").lower() == "crypto" and (p.get("quantity") or 0) > 0:
             add(p.get("symbol"), "posizione")
     for p in inputs.items("positions"):
@@ -207,10 +202,7 @@ def main() -> None:
         raise StepError("manca il registro dei pump (xn/data/smwa3_pumps.csv): l'immagine del servizio va ricostruita")
     days = last_days(t, DAYS + 2)
     state_path = config.work("smwa3") / "pairs.json"
-    try:
-        known = read_json(state_path, None) or {}
-    except ValueError:
-        known = {}
+    known = read_kept(state_path, None) or {}
     tokens = followed()
     started = time.monotonic()
     for tok in tokens:

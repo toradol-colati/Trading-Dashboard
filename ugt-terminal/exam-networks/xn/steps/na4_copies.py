@@ -16,9 +16,9 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 
 from .. import blocks as B
-from .. import config, news
+from .. import news, shared
 from ..copies import NEAR, UnionFind, group, wire_of
-from ..util import finish, iso, fmt_num, fmt_pct, now, read_json, run_step
+from ..util import finish, iso, fmt_num, fmt_pct, now, run_step
 
 STEP = "na4_copies"
 WINDOW_DAYS = 14                 # groups listed in the tab
@@ -243,7 +243,7 @@ def main() -> None:
     cross = [g for g in groups if len(g["sources"]) > 1]
     extra = sum(len(g["members"]) - 1 for g in groups)
 
-    snapshots = {d: s for d in meta.get("ranking_days") or [] if (s := read_json(config.work("feed") / f"intelligence-{d}.json"))}
+    snapshots = {d: s for d in meta.get("ranking_days") or [] if (s := shared.read(f"intelligence-{d}.json"))}
     sim_rows: list[dict] = []
     counts: list[dict] = []
     for d in sorted(snapshots):

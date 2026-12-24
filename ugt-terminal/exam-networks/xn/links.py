@@ -15,7 +15,7 @@ import re
 
 from . import config, funds, inputs
 from .na2 import KINDS
-from .util import StepError, read_json, write_json
+from .util import StepError, read_kept, write_json
 
 MIRROR = {"customer": "supplier", "supplier": "customer", "competitor": "competitor"}
 # what the linked company is for the one in the news
@@ -50,10 +50,7 @@ def reports() -> dict[str, dict]:
     report again."""
     out: dict[str, dict] = {}
     for path in sorted(_folder().glob("*.json")):
-        try:
-            r = read_json(path, None)
-        except ValueError:
-            continue
+        r = read_kept(path, None)
         if isinstance(r, dict) and r.get("ticker") and isinstance(r.get("links"), list):
             out[str(r["ticker"])] = r
     return out
@@ -117,7 +114,7 @@ def imported() -> tuple[list[dict], list[dict]]:
         row = {"id": item.get("id"), "filename": str(item.get("filename") or ""), "created_at": str(item.get("created_at") or ""),
                "links": 0, "refused": [], "error": None}
         try:
-            links, row["refused"] = read_file(funds.read_rows(inputs.file_path(item).read_bytes(), row["filename"]))
+            links, row["refused"] = read_file(funds.read_rows(inputs.file_bytes(item), row["filename"]))
             row["links"] = len(links)
             for link in links:
                 out.append(dict(link, origin="file", file=row["filename"], filed=row["created_at"][:10]))

@@ -6,11 +6,22 @@ from pathlib import Path
 from typing import Any
 
 from . import config
-from .util import read_json
+from .util import StepError, read_json
+
+
+class Unreadable(StepError, ValueError):
+    """A list written by the API that cannot be read. The API refuses to write over it, so nothing is lost:
+    every change made in the pages is also in history.jsonl, beside the lists."""
 
 
 def _body(kind: str) -> dict:
-    body = read_json(config.INPUT / f"{kind}.json", None)
+    try:
+        body = read_json(config.INPUT / f"{kind}.json", None)
+    except ValueError:
+        raise Unreadable(f"inserimenti illeggibili: il file {kind}.json è danneggiato e le voci scritte nella pagina non si "
+                         "possono leggere (ogni modifica fatta resta in history.jsonl, nella stessa cartella)") from None
+    except OSError as e:
+        raise Unreadable(f"inserimenti illeggibili: il file {kind}.json non si lascia leggere ({e.strerror or type(e).__name__})") from None
     return body if isinstance(body, dict) else {}
 
 
@@ -34,3 +45,13 @@ def file_path(item: dict) -> Path:
     if "/" in stored or "\\" in stored or stored.startswith(".") or not stored:
         raise ValueError(f"nome di file non valido: {stored!r}")
     return config.INPUT / "files" / stored
+
+
+def file_bytes(item: dict) -> bytes:
+    """Content of an uploaded file; what goes wrong is said in words that can stand in a page."""
+    try:
+        return file_path(item).read_bytes()
+    except FileNotFoundError:
+        raise StepError("il file non è più tra quelli caricati: va caricato di nuovo") from None
+    except OSError as e:
+        raise StepError(f"il file non si lascia leggere ({e.strerror or type(e).__name__})") from None

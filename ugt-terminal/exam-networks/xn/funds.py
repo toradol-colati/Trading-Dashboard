@@ -293,11 +293,6 @@ def composition_from_rows(rows: list[list[str]], fund: str) -> Composition:
     return comp
 
 
-def composition_from_file(path: Path | str, fund: str, filename: str = "") -> Composition:
-    data = Path(path).read_bytes()
-    return composition_from_rows(read_rows(data, filename or str(path)), fund)
-
-
 # ------------------------------------------------------------------------------------------
 # compositions kept by the weekly step
 # ------------------------------------------------------------------------------------------

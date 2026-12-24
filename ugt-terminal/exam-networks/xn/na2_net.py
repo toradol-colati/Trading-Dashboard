@@ -8,11 +8,10 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
-import subprocess
 from collections import Counter
 
-from . import config, edgar
-from .util import StepError, read_json, write_bytes_atomic, write_json
+from . import config, edgar, rscript
+from .util import StepError, read_json, read_kept, write_bytes_atomic, write_json
 
 RUNS = 100                    # random networks for each comparison in R
 SEED = 1
@@ -77,11 +76,9 @@ def network(all_links: list[dict], universe: dict[str, tuple[str, ...]], stored:
     write_json(work / "spec.json", spec, digits=None)
     result.unlink(missing_ok=True)
     (work / "key.json").unlink(missing_ok=True)
-    r = subprocess.run([config.RSCRIPT, SCRIPTS[0], str(work)], cwd=str(config.R_DIR))
-    if r.returncode != 0:
-        raise StepError(f"il calcolo della rete in R è fallito (codice {r.returncode}): il motivo è nel registro del passo")
-    res = read_json(result, None)
+    rscript.run("calcolo della rete dei legami", SCRIPTS[0], work)
+    res = read_kept(result, None)
     if not isinstance(res, dict) or not res.get("nodes"):
-        raise StepError("il calcolo della rete in R non ha scritto risultati")
+        raise StepError("calcolo della rete dei legami: lo script R non ha scritto risultati")
     write_json(work / "key.json", {"key": key}, digits=None)
     return res

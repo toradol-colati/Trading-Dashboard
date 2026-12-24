@@ -33,7 +33,7 @@ from datetime import datetime, timedelta
 
 from . import config
 from .http import sec_user_agent
-from .util import UTC, iso, log, now, parse_ts, read_json, write_json
+from .util import DISK_ERRORS, UTC, iso, log, now, parse_ts, read_json, write_json
 
 RUN_HOUR, RUN_MINUTE = 2, 30          # UTC
 WEEKLY_WEEKDAY = 6                    # Sunday (Monday is 0)
@@ -124,9 +124,9 @@ def versions(state: dict) -> dict[str, int]:
     for kind in INPUT_KINDS:
         try:
             body = read_json(config.INPUT / f"{kind}.json", None)
-        except ValueError:
-            body = None
-        v[kind] = int(body.get("version", 0)) if isinstance(body, dict) else 0
+            v[kind] = int(body.get("version", 0) or 0) if isinstance(body, dict) else 0
+        except (ValueError, TypeError, OSError):       # unreadable: the steps that read it say so
+            v[kind] = 0
     for name, st in state.get("steps", {}).items():
         v[f"step:{name}"] = int(st.get("runs_ok", 0))
     v["sec_contact"] = 1 if sec_user_agent() else 0
@@ -321,6 +321,13 @@ def run_step(step: Step, state: State, reason: str) -> bool:
     return ok
 
 
+def service_error(e: Exception) -> str:
+    """What went wrong around a step (not inside it), in words for the page."""
+    if isinstance(e, OSError) and e.errno in DISK_ERRORS:
+        return f"scrittura sul disco del server non riuscita ({DISK_ERRORS[e.errno]}): il passo non è partito"
+    return f"errore del servizio: {e}"
+
+
 def _kill(proc: subprocess.Popen) -> None:
     for sig in (signal.SIGTERM, signal.SIGKILL):
         try:
@@ -339,13 +346,20 @@ def _kill(proc: subprocess.Popen) -> None:
 # ------------------------------------------------------------------------------------------
 def lane_loop(lane: str, state: State) -> None:
     steps = [s for s in STEPS if s.lane == lane]
+    said: dict[str, str] = {}
     while not _stop.is_set():
         ran = False
         for s in steps:
             if _stop.is_set():
                 break
-            with state.lock:
-                reason = is_due(s, state.step(s.name), now(), versions(state.data))
+            try:
+                with state.lock:
+                    reason = is_due(s, state.step(s.name), now(), versions(state.data))
+            except Exception as e:          # a state or an input in a shape nobody foresaw: said once, the lane goes on
+                reason = None
+                if said.get(s.name) != repr(e):
+                    said[s.name] = repr(e)
+                    log(f"[{s.name}] errore del servizio nel decidere se eseguirlo: {e!r}")
             if reason:
                 try:
                     run_step(s, state, reason)
@@ -353,7 +367,7 @@ def lane_loop(lane: str, state: State) -> None:
                     log(f"[{s.name}] errore del servizio: {e!r}")
                     with state.lock:
                         st = state.step(s.name)
-                        st.update(ok=False, end=iso(now()), message=f"errore del servizio: {e}",
+                        st.update(ok=False, end=iso(now()), message=service_error(e),
                                   fails=int(st.get("fails", 0)) + 1, cut=0)
                         state.running.pop(lane, None)
                         try:
@@ -371,7 +385,10 @@ def serve() -> None:
     # a step interrupted by a restart of the container is not "running" any more: it is recorded as cut and taken up again
     with state.lock:
         cut = state.mark_interrupted()
-        state.save()
+        try:
+            state.save()
+        except Exception as e:               # a disk that cannot be written must not stop the start: said, tried again every minute
+            log(f"stato non scritto: {e!r}")
     if cut:
         log("passi interrotti dallo spegnimento del servizio: " + ", ".join(cut))
 
@@ -405,8 +422,12 @@ def once(names: list[str]) -> int:
     todo = [BY_NAME[n] for n in names] if names else list(STEPS)
     bad = 0
     for s in todo:
-        if not run_step(s, state, "richiesta manuale"):
-            bad += 1
+        try:
+            ok = run_step(s, state, "richiesta manuale")
+        except Exception as e:               # around the step, not inside it: said in one line, the next steps are tried
+            log(f"[{s.name}] FALLITO: {service_error(e)}")
+            ok = False
+        bad += not ok
     return 1 if bad else 0
 
 
