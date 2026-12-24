@@ -17,7 +17,8 @@ MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio"
 SOURCES = ("Fonti. Messaggi: raccolta pubblica di StockTwits che accompagna «Comprehensive records of a financial social media "
            "platform» (archivio stocktwits-nyu), tabelle con l'ora e i simboli di ogni messaggio e con le sue tre parole più "
            "importanti; nessun testo e nessun autore è letto. Titoli: elenco degli articoli di GDELT (file GAL), testate "
-           "finanziarie classificate a mano. Le attività sono quelle che il riconoscitore della UGT assegna ai titoli.")
+           "finanziarie classificate a mano (una volta sola, dall'assistente AI che ha costruito il progetto). Le attività sono quelle che il "
+           "riconoscitore della UGT assegna ai titoli.")
 
 
 def study() -> dict | None:
