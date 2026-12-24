@@ -12,7 +12,8 @@ import { InputError, InputStore, LIST_KINDS, type ListKind } from '../services/e
 //   GET  /api/exam/feed/portfolio             positions known to UGT, per broker
 //   GET|POST|PUT|DELETE /api/exam/input/...   values entered by hand in the pages
 //
-// Missing results are reported as missing: there is no fallback data.
+// Missing results are reported as missing: there is no fallback data. Every route answers only the
+// UGT page and programs that are not browsers (see sameOrigin).
 
 export const NET_PROJECTS = ['na1', 'na2', 'na3', 'na4', 'smwa1', 'smwa2', 'smwa3'] as const;
 const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
@@ -35,8 +36,9 @@ function hostName(value: string | undefined) {
   return v.split(':')[0];
 }
 
-/** A page of another site must not be able to write here from the browser of who is on the
- *  tailnet: a change is accepted only when it comes from the UGT page itself. */
+/** A page of another site must not be able to read or write here from the browser of who is on
+ *  the tailnet (the API answers any origin): a request is accepted when it comes from the UGT
+ *  page itself, or from a program that is not a browser (the service, a script). */
 export function sameOrigin(request: FastifyRequest) {
   const origin = request.headers.origin;
   if (!origin) {
@@ -66,6 +68,14 @@ const examNetRoutes: FastifyPluginAsync<ExamNetOptions> = async (fastify: Fastif
       throw err;
     }
   };
+
+  // positions, forecasts and the results computed on them are personal: no route answers another site
+  fastify.addHook('onRequest', async (request, reply) => {
+    if (!sameOrigin(request)) {
+      return reply.status(403).send({ error: 'cross_origin', message: 'richiesta accettata solo dalla pagina di UGT' });
+    }
+    return undefined;
+  });
 
   const fail = (reply: FastifyReply, err: unknown) => {
     if (err instanceof InputError) return reply.status(err.status).send({ error: err.code, message: err.message });
@@ -150,9 +160,6 @@ const examNetRoutes: FastifyPluginAsync<ExamNetOptions> = async (fastify: Fastif
   // ---------------------------------------------------------------- values entered by hand
   let recent: number[] = [];
   const guard = async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!sameOrigin(request)) {
-      return reply.status(403).send({ error: 'cross_origin', message: 'richiesta accettata solo dalla pagina di UGT' });
-    }
     const now = Date.now();
     recent = recent.filter((t) => now - t < 60_000);
     if (recent.length >= 120) return reply.status(429).send({ error: 'too_many_requests', message: 'troppe modifiche in un minuto' });

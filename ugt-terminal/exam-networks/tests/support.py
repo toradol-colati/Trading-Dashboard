@@ -73,6 +73,7 @@ _SLIPS = (
     ("articolo plurale davanti a un numero", re.compile(r"\b(?:[Ii]|[Dd]ei|[Aa]i|[Dd]ai|[Nn]ei|[Ss]ui) (?:8[\d\u202f]*|11(?:\u202f\d{3})?)(?![\d.,%])"
                                                          r"|\b(?:[Gg]li|[Dd]egli|[Aa]gli|[Dd]agli|[Nn]egli|[Ss]ugli) (?:[2-79]|1[02-9]|10)[\d\u202f]*(?![\d.,%])")),
     ("preposizione senza articolo davanti alla percentuale", re.compile(r"\b(?:per|da|di|su|con|tra|fra|in|contro|sotto|sopra|oltre|entro|verso|circa) [\u2212-]?\d[\d.,\u202f]*%")),
+    ("meno scritto con il trattino", re.compile(r"(?:^|[\s(\u00ab:])-\d")),
     ("parola del programma", re.compile(r"\b(?:None|True|False|null|undefined|NaN|nan)\b")),
 )
 
@@ -104,6 +105,8 @@ def assert_blocks(case: unittest.TestCase, blocks: list) -> None:
                 assert_prose(case, k.get("sub"), f"kpi {k.get('label')!r}")
         for c in b.get("columns") or []:
             assert_prose(case, c.get("help"), f"column {c.get('label')!r}")
+        for x in b.get("x") or []:                 # the labels under a chart: a day as the files write it, or a number
+            case.assertFalse(isinstance(x, str) and x.startswith("-"), f"series {b.get('title')!r} x: meno scritto con il trattino: {x!r}")
         for r in b.get("rows") or []:
             for d in (r.get("_detail") or []) if isinstance(r, dict) else []:
                 assert_prose(case, d.get("text"), f"detail {d.get('label')!r}")

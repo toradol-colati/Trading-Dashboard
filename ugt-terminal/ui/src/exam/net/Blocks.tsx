@@ -14,15 +14,23 @@ import type {
 
 const SP = '\u202f';
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+// I numeri si scrivono come nelle frasi calcolate dal servizio: punto decimale, segno meno
+// tipografico, nessun segno davanti a uno zero.
+const MINUS = '\u2212';
+export const fixed = (x: number, d = 0) => {
+  const t = Math.abs(x).toFixed(d);
+  return `${x < 0 && Number(t) !== 0 ? MINUS : ''}${t}`;
+};
 export const grouped = (x: number, d = 0) => {
-  const [i, f] = Math.abs(x).toFixed(d).split('.');
-  return `${x < 0 ? '-' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, SP)}${f ? `.${f}` : ''}`;
+  const t = fixed(x, d);
+  const [i, f] = t.replace(MINUS, '').split('.');
+  return `${t.startsWith(MINUS) ? MINUS : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, SP)}${f ? `.${f}` : ''}`;
 };
 export const compact = (x: number) => {
   const a = Math.abs(x);
-  if (a >= 1e9) return `${(x / 1e9).toFixed(2)} mld`;
-  if (a >= 1e6) return `${(x / 1e6).toFixed(1)} mln`;
-  if (a >= 1e4) return `${(x / 1e3).toFixed(0)} mila`;
+  if (a >= 1e9) return `${fixed(x / 1e9, 2)} mld`;
+  if (a >= 1e6) return `${fixed(x / 1e6, 1)} mln`;
+  if (a >= 1e4) return `${fixed(x / 1e3, 0)} mila`;
   return grouped(x, a < 10 ? 2 : 0);
 };
 
@@ -68,8 +76,8 @@ const Cell = ({ c, v, max }: { c: Column; v: unknown; max: number }) => {
   if (v === null || v === undefined || v === '') return <span className="text-[#444]">—</span>;
   switch (c.kind) {
     case 'int': return <>{finite(v) ? grouped(v, 0) : plain(v)}</>;
-    case 'num': return <>{finite(v) ? v.toFixed(c.digits ?? 2) : plain(v)}</>;
-    case 'pct': return <>{finite(v) ? `${v.toFixed(c.digits ?? 1)}%` : plain(v)}</>;
+    case 'num': return <>{finite(v) ? fixed(v, c.digits ?? 2) : plain(v)}</>;
+    case 'pct': return <>{finite(v) ? `${fixed(v, c.digits ?? 1)}%` : plain(v)}</>;
     case 'eur': return <>{finite(v) ? `${grouped(v, c.digits ?? 0)}${SP}€` : plain(v)}</>;
     case 'usd': return <>{finite(v) ? `${compact(v)}${SP}$` : plain(v)}</>;
     case 'date': return <>{day(plain(v))}</>;
@@ -99,7 +107,7 @@ const Cell = ({ c, v, max }: { c: Column; v: unknown; max: number }) => {
       const share = max > 0 ? Math.max(0, Math.min(1, Math.abs(v) / max)) : 0;
       return (
         <span className="flex items-center gap-2 min-w-[7rem]">
-          <span className="w-14 text-right font-bold text-cyberBlue tabular-nums shrink-0">{v.toFixed(c.digits ?? 1)}%</span>
+          <span className="w-14 text-right font-bold text-cyberBlue tabular-nums shrink-0">{fixed(v, c.digits ?? 1)}%</span>
           <span className="flex-1 h-1.5 bg-white/5"><span className="block h-full bg-cyberBlue/60" style={{ width: `${share * 100}%` }} /></span>
         </span>
       );
@@ -270,7 +278,7 @@ const BarsView = ({ b }: { b: BarsBlock }) => {
                 <span className="block h-full" style={{ width: `${finite(r.value) ? Math.min(100, (Math.abs(r.value) / max) * 100) : 0}%`, backgroundColor: TONE_HEX[r.tone || 'info'], opacity: 0.7 }} />
               </span>
               <span className={clsx('tabular-nums font-bold text-right w-20', TONE_TEXT[r.tone || 'info'])}>
-                {finite(r.value) ? `${r.value.toFixed(b.digits ?? 1)}${b.unit ?? ''}` : '—'}
+                {finite(r.value) ? `${fixed(r.value, b.digits ?? 1)}${b.unit ?? ''}` : '—'}
               </span>
             </div>
           ))}
@@ -297,9 +305,9 @@ const SeriesView = ({ b }: { b: SeriesBlock }) => {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
                 <XAxis dataKey="x" {...axis} minTickGap={40} />
-                <YAxis {...axis} width={46} tickFormatter={(v: number) => `${Number(v).toFixed(Math.min(d, 2))}${b.unit ?? ''}`} domain={['auto', 'auto']} />
+                <YAxis {...axis} width={46} tickFormatter={(v: number) => `${fixed(Number(v), Math.min(d, 2))}${b.unit ?? ''}`} domain={['auto', 'auto']} />
                 {b.zero_line && <ReferenceLine y={0} stroke="#444" strokeDasharray="3 3" />}
-                <Tooltip {...chartTooltip} formatter={(v: number, name: string) => [`${Number(v).toFixed(d)}${b.unit ?? ''}`, name]} />
+                <Tooltip {...chartTooltip} formatter={(v: number, name: string) => [`${fixed(Number(v), d)}${b.unit ?? ''}`, name]} />
                 {lines.map((ln, k) => (
                   <Line key={k} type="linear" dataKey={`s${k}`} name={ln.name} stroke={color(k)} strokeWidth={1.5} dot={data.length <= 40 ? { r: 2 } : false}
                     isAnimationActive={false} connectNulls={false} />

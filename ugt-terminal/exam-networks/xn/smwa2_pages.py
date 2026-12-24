@@ -230,14 +230,14 @@ def rule_blocks(s: dict, topics_table: dict | None = None) -> list[dict]:
     out.append(type_table(s))
 
     h = m["histogram"]
-    out.append(B.series("Distanza tra la raffica di notizie e quella di messaggi", [str(x) for x in h["lead"]], [
+    out.append(B.series("Distanza tra la raffica di notizie e quella di messaggi", [fmt_num(x) for x in h["lead"]], [
         {"name": "osservate", "values": h["observed"]},
         {"name": "a orari spostati (media)", "values": [round(x, 2) for x in h["moved"]], "tone": "muted"}],
         note="Ore di anticipo dei messaggi sull'inizio delle notizie: a destra dello zero i messaggi arrivano prima, a sinistra dopo. "
              "Numero di raffiche di notizie per ogni distanza.", digits=1))
     p = m["profile"]["tutte"]
     if p.get("observed"):
-        out.append(B.series("Messaggi attorno all'inizio delle notizie, senza soglie", [str(x) for x in p["hour"]], [
+        out.append(B.series("Messaggi attorno all'inizio delle notizie, senza soglie", [fmt_num(x) for x in p["hour"]], [
             {"name": "osservati", "values": [round(x, 3) for x in p["observed"]]},
             {"name": "a orari spostati", "values": [round(x, 3) for x in p["moved"]], "tone": "muted"}],
             note=f"Messaggi di ogni ora, da 24 ore prima a 24 dopo l'inizio di una raffica di notizie, divisi per il livello solito di quell'ora; "

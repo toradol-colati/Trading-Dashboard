@@ -162,6 +162,26 @@ describe('values entered by hand', () => {
     expect((await app.inject({ method: 'GET', url: '/api/exam/input/positions' })).json().items.length).toBe(1);
   });
 
+  it('answers a reading only to the UGT page or to a program that is not a browser', async () => {
+    await mkdir(join(dir, 'net', 'out', 'na1'), { recursive: true });
+    await writeFile(join(dir, 'net', 'out', 'na1', 'tab-portafoglio.json'), '{"project":"na1","blocks":[]}');
+    await writeFile(join(dir, 'net', 'status.json'), '{"service":"exam-networks","steps":[]}');
+    const urls = ['/api/exam/input/positions', '/api/exam/input/settings', '/api/exam/input/files', '/api/exam/net/status',
+      '/api/exam/net/na1/tab-portafoglio', '/api/exam/feed/portfolio', '/api/exam/feed/news'];
+    const get = (url: string, headers: Record<string, string> = {}) => app.inject({ method: 'GET', url, headers });
+    for (const url of urls) {
+      expect((await get(url, { origin: 'https://evil.example', host: 'ugt-server' })).statusCode, url).toBe(403);
+      expect((await get(url, { 'sec-fetch-site': 'cross-site', host: 'ugt-server' })).statusCode, url).toBe(403);
+      expect((await get(url, { 'sec-fetch-site': 'same-site', host: 'ugt-server' })).statusCode, url).toBe(403);
+      expect((await get(url, { origin: 'null', host: 'ugt-server' })).statusCode, url).toBe(403);
+      // the page (through nginx, which passes the host without the port), the address bar, the service
+      expect((await get(url, { 'sec-fetch-site': 'same-origin', host: 'ugt-server' })).statusCode, url).toBe(200);
+      expect((await get(url, { origin: 'http://100.101.102.103:8080', host: '100.101.102.103' })).statusCode, url).toBe(200);
+      expect((await get(url, { 'sec-fetch-site': 'none', host: 'ugt-server:8080' })).statusCode, url).toBe(200);
+      expect((await get(url, { host: 'api:3001' })).statusCode, url).toBe(200);
+    }
+  });
+
   it('records when a forecast was written and keeps that moment on edits', async () => {
     const f = { author: 'Autore', platform: 'YouTube', asset: 'btc', direction: 'up', horizon_days: 5 };
     const added = (await post('/api/exam/input/forecasts', f)).json();
