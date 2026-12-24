@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ChevronRight, LayoutGrid, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ChevronRight, LayoutGrid, TriangleAlert } from 'lucide-react';
 import { Card, Empty, Failure, PageBar, cx } from '../components/ui';
 import { SectionBoundary } from '../components/SectionBoundary';
 import { dmHm, dmyHm } from '../lib/format';
@@ -40,7 +40,7 @@ const sideState = (on: boolean) => (on ? 'bg-accent-bg font-medium text-accent' 
 
 function Sidebar({ groups, current }: { groups: Group[]; current: string | null }) {
   return (
-    <nav aria-label="Progetti d'esame" className="flex w-[286px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-bg p-2.5 max-lg:w-[232px]">
+    <nav aria-label="Progetti d'esame" className="flex w-[286px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-bg p-2.5 max-[1099px]:hidden">
       <a href="#/esami" aria-current={current === null ? 'page' : undefined} className={cx(sideItem, sideState(current === null))}>
         <LayoutGrid size={16} className="shrink-0" aria-hidden />
         Tutti i progetti
@@ -278,10 +278,20 @@ export default function ExamSection({ route, go, phone }: Props) {
       </div>
     );
   }
+  // Tra il telefono e i 1100 px la barra laterale toglierebbe alle tabelle un terzo della larghezza: lì
+  // non c'è, e sopra il progetto sta il ritorno all'elenco, come sul telefono.
   return (
     <div className="flex min-h-0 flex-1">
       <Sidebar groups={down ? groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, state: 'loading' as const })) })) : groups} current={current} />
-      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">{page}</div>
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        {route.length > 0 ? (
+          <a href="#/esami" className="mx-5 mt-3 inline-flex h-8 w-fit shrink-0 items-center gap-2 rounded pr-2 text-14 font-medium text-t1 hover:text-accent min-[1100px]:hidden">
+            <ArrowLeft size={16} aria-hidden />
+            Tutti i progetti
+          </a>
+        ) : null}
+        {page}
+      </div>
     </div>
   );
 }

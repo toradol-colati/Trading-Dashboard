@@ -301,7 +301,7 @@ class Study(DataCase):
                 na1_study.main()
         self.assertFalse((config.out("na1") / "tab-rete.json").exists())
         config.SEC_USER_AGENT = ""
-        with self.assertRaisesRegex(StepError, "SEC_USER_AGENT"):
+        with self.assertRaisesRegex(StepError, "scheda Controllo di NA 1"):
             na1_study.main()
 
 

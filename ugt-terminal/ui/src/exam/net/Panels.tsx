@@ -316,7 +316,7 @@ const SecContactPanel = ({ onChanged, secContact }: PanelProps) => {
                 <RowActions busy={settings.busy} what="l'indirizzo" onRemove={() => set('')} />
               </>
             ) : secContact ? (
-              <span className="text-t2">Nessun indirizzo scritto qui: il servizio usa quello del file .env del server.</span>
+              <span className="text-t2">Nessun indirizzo scritto qui: il servizio usa quello impostato sul server.</span>
             ) : (
               <span className="text-warn">Non impostato: i passi che leggono la SEC si fermano e lo dicono.</span>
             )}

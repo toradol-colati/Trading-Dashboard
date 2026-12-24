@@ -180,8 +180,7 @@ def _throttle(host: str) -> None:
 # before it goes into a request header.
 CONTACT_EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,80}\.[A-Za-z]{2,24}")
 NO_CONTACT_SHORT = "contatto per la SEC non impostato"
-NO_CONTACT = (f"{NO_CONTACT_SHORT}: va scritto nella scheda Controllo di NA 1 "
-              "(oppure in SEC_USER_AGENT nel file .env del server)")
+NO_CONTACT = f"{NO_CONTACT_SHORT}: va scritto nella scheda Controllo di NA 1"
 
 
 def sec_user_agent() -> str:

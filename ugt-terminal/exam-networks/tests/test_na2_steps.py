@@ -272,7 +272,7 @@ class Weekly(World):
             rows, contact, pending = self.update()
         finally:
             self.patches[0].start()
-        self.assertIn("SEC_USER_AGENT", contact)
+        self.assertIn("scheda Controllo di NA 1", contact)
         self.assertEqual(pending, 0)
         self.assertEqual({t: r["state"] for t, r in rows.items()}, {"AAPL": "letto", "MSFT": "letto", "INTC": "letto", "TSM": "letto",
                                                                    "WMT": "non letto", "AMD": "non letto", "CAT": "non letto"})
@@ -340,7 +340,7 @@ class Weekly(World):
             self.patches[0].start()
         summary = read_json(config.work("na2") / "summary.json", None)
         self.assertEqual((summary["counts"]["links"], summary["counts"]["reports"]), (0, 0))
-        self.assertIn("SEC_USER_AGENT", summary["contact"])
+        self.assertIn("scheda Controllo di NA 1", summary["contact"])
         # the SEC answers, and for each company something else goes wrong: the first reason is the one given
         self.pages = {sec.TICKERS: self.pages[sec.TICKERS]}
         with self.assertRaisesRegex(StepError, "nessun bilancio letto: la SEC non ha il documento richiesto") as caught:
@@ -357,7 +357,7 @@ class Weekly(World):
             self.patches[0].start()
         res = self.result("na2_links")
         self.assertEqual(res["message"], "4 bilanci letti, 7 legami: 2 clienti, 2 fornitori, 3 concorrenti")
-        self.assertIn("SEC_USER_AGENT", res["warnings"][0])
+        self.assertIn("scheda Controllo di NA 1", res["warnings"][0])
         self.assertIn("nessun bilancio nuovo letto", res["warnings"][0])
 
     def test_sectors_are_the_major_groups_of_the_sic(self):

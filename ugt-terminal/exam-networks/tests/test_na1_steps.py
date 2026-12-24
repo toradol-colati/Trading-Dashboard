@@ -240,7 +240,7 @@ class Steps(DataCase):
         config.SEC_USER_AGENT = ""
         for p in (config.DATA / "cache" / "sec").glob("*"):
             p.unlink()
-        with self.assertRaisesRegex(Waiting, "SEC_USER_AGENT"):
+        with self.assertRaisesRegex(Waiting, "scheda Controllo di NA 1"):
             na1_funds.main()
 
     def test_without_the_sec_the_file_of_the_issuer_still_opens_its_fund(self):
@@ -248,7 +248,7 @@ class Steps(DataCase):
         na1_funds.main()
         r = self.result("na1_funds")
         self.assertIn("1 fondo aperto su 6", r["message"])
-        self.assertIn("SEC_USER_AGENT", r["warnings"][0])
+        self.assertIn("scheda Controllo di NA 1", r["warnings"][0])
         self.assertEqual(sum("contatto per la SEC" in w for w in r["warnings"]), 1)      # said once, not once for each fund
         na1_daily.main()
         exposure = {r["name"]: r for r in self.table(self.tab("na1", "portafoglio"), "Esposizione vera")["rows"]}
