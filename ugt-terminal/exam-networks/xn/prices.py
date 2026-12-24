@@ -1,0 +1,269 @@
+"""Daily closing prices, with a cache on disk (cache/prices/<source>/<name>.csv).
+
+Sources: the Yahoo chart API for shares, funds, indices and currencies; the DefiLlama coins API
+for tokens. A series is downloaded once from its first day and then extended by the missing
+days. When the source does not answer, the series on disk is returned with `stale` set, so
+that the page can say how old the prices are; a series never seen raises PriceError.
+
+Dates are those of the exchange for Yahoo (a session is one day) and UTC days for tokens (the
+close of a day is the price at 00:00 UTC of the next). `adj` holds closes adjusted for splits
+and dividends where the source gives them: returns over more than a few days must use it.
+"""
+from __future__ import annotations
+
+import bisect
+import csv
+import io
+import re
+import urllib.parse
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+
+from . import config
+from .http import HttpError, browser_headers, fetch_json
+from .util import UTC, iso, now, parse_ts, read_json, write_bytes_atomic, write_json
+
+YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/"
+LLAMA = "https://coins.llama.fi/chart/"
+LLAMA_SPAN = 450                       # points per request (the API refuses longer spans)
+
+# Codes used inside UGT (news watchlist, exam projects) and where their price comes from.
+UGT_ASSETS: dict[str, tuple[str, str]] = {
+    "BTC": ("llama", "coingecko:bitcoin"), "ETH": ("llama", "coingecko:ethereum"), "SOL": ("llama", "coingecko:solana"),
+    "SUI": ("llama", "coingecko:sui"),
+    "SPX": ("yahoo", "^GSPC"), "NASDAQ": ("yahoo", "^NDX"), "DXY": ("yahoo", "DX-Y.NYB"), "EURUSD": ("yahoo", "EURUSD=X"),
+    "GOLD": ("yahoo", "GC=F"),
+}
+_SAFE = re.compile(r"[^A-Za-z0-9._=^-]")
+
+
+class PriceError(Exception):
+    pass
+
+
+@dataclass
+class Series:
+    name: str
+    source: str
+    dates: list[str] = field(default_factory=list)       # YYYY-MM-DD, ascending
+    close: list[float] = field(default_factory=list)
+    adj: list[float] = field(default_factory=list)       # same length as close
+    currency: str | None = None
+    label: str | None = None
+    fetched: str | None = None
+    stale: bool = False
+    error: str | None = None
+
+    def __len__(self) -> int:
+        return len(self.dates)
+
+    @property
+    def last_day(self) -> str | None:
+        return self.dates[-1] if self.dates else None
+
+    def index_at_or_before(self, day: str) -> int | None:
+        i = bisect.bisect_right(self.dates, day) - 1
+        return i if i >= 0 else None
+
+    def index_at_or_after(self, day: str) -> int | None:
+        i = bisect.bisect_left(self.dates, day)
+        return i if i < len(self.dates) else None
+
+    def value(self, day: str, adjusted: bool = True) -> float | None:
+        """Close of the last session not after `day`."""
+        i = self.index_at_or_before(day)
+        if i is None:
+            return None
+        return (self.adj if adjusted else self.close)[i]
+
+    def change(self, i: int, j: int) -> float | None:
+        """Total return between two positions of the series (adjusted closes)."""
+        if i is None or j is None or not (0 <= i < len(self.adj)) or not (0 <= j < len(self.adj)):
+            return None
+        a, b = self.adj[i], self.adj[j]
+        return b / a - 1 if a and a > 0 else None
+
+
+def _path(source: str, name: str):
+    return config.cache("prices") / source / (_SAFE.sub("_", name) + ".csv")
+
+
+def _read(source: str, name: str) -> Series | None:
+    p = _path(source, name)
+    try:
+        text = p.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+    s = Series(name, source)
+    for row in csv.reader(io.StringIO(text)):
+        if len(row) < 3 or row[0] == "date":
+            continue
+        try:
+            c, a = float(row[1]), float(row[2])
+        except ValueError:
+            continue
+        s.dates.append(row[0])
+        s.close.append(c)
+        s.adj.append(a)
+    meta = read_json(p.with_suffix(".json"), {}) or {}
+    s.currency, s.label, s.fetched = meta.get("currency"), meta.get("label"), meta.get("fetched")
+    return s
+
+
+def _write(s: Series) -> None:
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(["date", "close", "adj"])
+    for d, c, a in zip(s.dates, s.close, s.adj):
+        w.writerow([d, repr(round(c, 8)), repr(round(a, 8))])
+    p = _path(s.source, s.name)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    write_bytes_atomic(p, buf.getvalue().encode("utf-8"))
+    write_json(p.with_suffix(".json"), {"name": s.name, "source": s.source, "currency": s.currency, "label": s.label, "fetched": s.fetched})
+
+
+def _fresh(s: Series | None, max_age_hours: float) -> bool:
+    t = parse_ts(s.fetched) if s else None
+    return t is not None and now() - t < timedelta(hours=max_age_hours)
+
+
+def _merge(old: Series | None, rows: list[tuple[str, float, float]], s: Series) -> None:
+    """New rows replace old ones on the same day (the last session can be revised)."""
+    by: dict[str, tuple[float, float]] = {}
+    if old:
+        by.update({d: (c, a) for d, c, a in zip(old.dates, old.close, old.adj)})
+    by.update({d: (c, a) for d, c, a in rows})
+    s.dates = sorted(by)
+    s.close = [by[d][0] for d in s.dates]
+    s.adj = [by[d][1] for d in s.dates]
+
+
+# ------------------------------------------------------------------------------------------
+# Yahoo
+# ------------------------------------------------------------------------------------------
+def _yahoo_rows(symbol: str, start: date, end: date) -> tuple[list[tuple[str, float, float]], dict]:
+    p1 = int(datetime(start.year, start.month, start.day, tzinfo=UTC).timestamp())
+    p2 = int(datetime(end.year, end.month, end.day, tzinfo=UTC).timestamp()) + 86400
+    url = f"{YAHOO}{urllib.parse.quote(symbol, safe='')}?period1={p1}&period2={p2}&interval=1d&events=div%2Csplit"
+    # the API answers 429 to a share of the requests whatever their pace: short pauses, many tries
+    body = fetch_json(url, headers=browser_headers(), timeout=40, retries=8, pause=2.0, growth=1.5, quiet=True)
+    chart = (body or {}).get("chart") or {}
+    if chart.get("error") or not chart.get("result"):
+        raise PriceError(f"Yahoo non conosce {symbol}")
+    res = chart["result"][0]
+    meta = res.get("meta") or {}
+    ts = res.get("timestamp") or []
+    quote = ((res.get("indicators") or {}).get("quote") or [{}])[0]
+    closes = quote.get("close") or []
+    adj = (((res.get("indicators") or {}).get("adjclose") or [{}])[0]).get("adjclose") or closes
+    offset = int(meta.get("gmtoffset") or 0)
+    rows: dict[str, tuple[float, float]] = {}
+    for i, t in enumerate(ts):
+        c = closes[i] if i < len(closes) else None
+        a = adj[i] if i < len(adj) else None
+        if c is None or not c > 0:
+            continue                                   # days without trading come as nulls
+        d = datetime.fromtimestamp(int(t) + offset, UTC).strftime("%Y-%m-%d")
+        rows[d] = (float(c), float(a) if a and a > 0 else float(c))
+    return [(d, c, a) for d, (c, a) in sorted(rows.items())], meta
+
+
+def yahoo(symbol: str, start: str = "2007-01-01", max_age_hours: float = 16.0) -> Series:
+    symbol = symbol.strip().upper()
+    old = _read("yahoo", symbol)
+    if _fresh(old, max_age_hours) and old.dates and old.dates[0] <= max(start, old.dates[0]):
+        return old
+    today = now().date()
+    s = Series(symbol, "yahoo", currency=old.currency if old else None, label=old.label if old else None)
+    try:
+        if old and old.dates:
+            since = date.fromisoformat(old.dates[-1]) - timedelta(days=10)
+            rows, meta = _yahoo_rows(symbol, since, today)
+            # a dividend or a split rewrites the adjusted history: if the overlap moved, read everything again
+            known = {d: a for d, a in zip(old.dates, old.adj)}
+            moved = [d for d, _, a in rows if d in known and d != rows[-1][0] and abs(a / known[d] - 1) > 1e-4]
+            if moved:
+                rows, meta = _yahoo_rows(symbol, date.fromisoformat(min(start, old.dates[0])), today)
+                old = None
+        else:
+            rows, meta = _yahoo_rows(symbol, date.fromisoformat(start), today)
+    except (HttpError, PriceError) as e:
+        if old and old.dates:
+            old.stale, old.error = True, str(e)
+            return old
+        raise PriceError(f"prezzi di {symbol} non disponibili ({e})") from None
+    _merge(old, rows, s)
+    if not s.dates:
+        raise PriceError(f"nessun prezzo per {symbol}")
+    s.currency = meta.get("currency") or s.currency
+    s.label = meta.get("longName") or meta.get("shortName") or s.label
+    s.fetched = iso(now())
+    _write(s)
+    return s
+
+
+# ------------------------------------------------------------------------------------------
+# DefiLlama
+# ------------------------------------------------------------------------------------------
+def _llama_rows(coin: str, start: date, end: date) -> tuple[list[tuple[str, float, float]], dict]:
+    rows: dict[str, tuple[float, float]] = {}
+    meta: dict = {}
+    d = start
+    while d <= end:
+        # the close of day D is the price at 00:00 UTC of D+1
+        t0 = int(datetime(d.year, d.month, d.day, tzinfo=UTC).timestamp()) + 86400
+        span = min(LLAMA_SPAN, (end - d).days + 1)
+        url = f"{LLAMA}{urllib.parse.quote(coin, safe=':')}?start={t0}&span={span}&period=1d"
+        body = fetch_json(url, timeout=60, retries=4)
+        c = ((body or {}).get("coins") or {}).get(coin)
+        if c:
+            meta = {"symbol": c.get("symbol"), "confidence": c.get("confidence")}
+            for p in c.get("prices") or []:
+                try:
+                    price, ts = float(p["price"]), int(p["timestamp"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if price > 0:
+                    day_ = datetime.fromtimestamp(ts - 43200, UTC).strftime("%Y-%m-%d")
+                    if start.isoformat() <= day_ <= end.isoformat():
+                        rows[day_] = (price, price)
+        d += timedelta(days=span)
+    return [(k, c, a) for k, (c, a) in sorted(rows.items())], meta
+
+
+def llama(coin: str, start: str = "2017-01-01", max_age_hours: float = 6.0) -> Series:
+    """coin: an identifier of the DefiLlama coins API, such as coingecko:bitcoin or ethereum:0x..."""
+    old = _read("llama", coin)
+    if _fresh(old, max_age_hours):
+        return old
+    last_full = now().date() - timedelta(days=1)           # yesterday is the last complete UTC day
+    s = Series(coin, "llama", currency="USD", label=old.label if old else None)
+    try:
+        since = date.fromisoformat(old.dates[-1]) - timedelta(days=3) if old and old.dates else date.fromisoformat(start)
+        rows, meta = _llama_rows(coin, since, last_full) if since <= last_full else ([], {})
+    except HttpError as e:
+        if old and old.dates:
+            old.stale, old.error = True, str(e)
+            return old
+        raise PriceError(f"prezzi di {coin} non disponibili ({e})") from None
+    _merge(old, rows, s)
+    if not s.dates:
+        raise PriceError(f"nessun prezzo per {coin}")
+    s.label = meta.get("symbol") or s.label
+    s.fetched = iso(now())
+    _write(s)
+    return s
+
+
+# ------------------------------------------------------------------------------------------
+def get(asset: str, start: str = "2015-01-01") -> Series:
+    """Price of an asset named as in UGT (BTC, SPX, GOLD...), as a DefiLlama identifier
+    (coingecko:..., chain:0x...) or as a Yahoo symbol (AAPL, VWCE.DE, EURUSD=X)."""
+    code = asset.strip()
+    key = code.upper()
+    if key in UGT_ASSETS:
+        source, name = UGT_ASSETS[key]
+        return llama(name, start=max(start, "2013-01-01")) if source == "llama" else yahoo(name, start=start)
+    if ":" in code:
+        return llama(code.lower() if code.lower().startswith("coingecko:") else code, start=max(start, "2013-01-01"))
+    return yahoo(key, start=start)
