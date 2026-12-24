@@ -11,6 +11,7 @@ towards the markets: it places no orders and it does not change the ranking of t
 | NA 3 | what falls if a token loses value: who holds it, who is hit at the second round, and whether the map would have told before two past crises | DefiLlama (protocols, stablecoins), links written by hand |
 | NA 4 | which outlets publish the same texts, and how much of a "widely covered" story is one text | GDELT article lists, UGT news |
 | SMWA 1 | whose forecasts read on social networks came true, and how much a record is worth | forecasts entered by hand, daily prices; StockTwits 2008-2022 for the rule |
+| SMWA 2 | when the press starts writing about an asset, whether StockTwits was already talking about the same thing, by type of news and by topic | StockTwits 2021-2023 (times, symbols, important words), GDELT article lists of the financial press; UGT news for today |
 | SMWA 3 | whether a token was the target of organised pumps, which groups announce together, and what the signs of a pump look like on the prices of the tokens followed today | announcements of 43 Telegram groups 2017-2023 (PumpSense), promotion campaigns on BitcoinTalk, minute prices of Binance |
 
 (The other three are added to this table as they enter the service.)
@@ -71,4 +72,4 @@ when it runs (the links of NA 3 written by hand; for SMWA 3 the registry of the 
 pumps and the table of the campaigns), with sources and licences in `xn/data/SOURCES.md`.
 
 Per-project notes, with definitions, data dictionary and how to reproduce the numbers:
-`docs/na3.md`, `docs/na4.md`, `docs/smwa1.md`, `docs/smwa3.md`.
+`docs/na3.md`, `docs/na4.md`, `docs/smwa1.md`, `docs/smwa2.md`, `docs/smwa3.md`.

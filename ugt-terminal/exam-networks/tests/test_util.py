@@ -1,0 +1,51 @@
+"""Formatting helpers of the pages."""
+import unittest
+
+from xn.util import fmt_num, fmt_pct, il_pct
+
+
+class Percentages(unittest.TestCase):
+    def test_article_follows_the_sound_of_the_number(self):
+        self.assertEqual(il_pct(0.46), "il 46%")
+        self.assertEqual(il_pct(0.08), "l'8%")
+        self.assertEqual(il_pct(0.11), "l'11%")
+        self.assertEqual(il_pct(0.01), "l'1%")
+        self.assertEqual(il_pct(0.853, 1), "l'85.3%")
+        self.assertEqual(il_pct(0.18), "il 18%")              # diciotto
+        self.assertEqual(il_pct(0.10), "il 10%")
+        self.assertEqual(il_pct(1.0), "il 100%")
+        self.assertEqual(il_pct(0.004, 1), "lo 0.4%")
+        self.assertEqual(il_pct(0.0), "lo 0%")
+
+    def test_the_article_is_chosen_on_the_number_as_written(self):
+        self.assertEqual(il_pct(0.0796), "l'8%")              # written 8, not 7.96
+        self.assertEqual(il_pct(0.0796, 1), "l'8.0%")
+        self.assertEqual(il_pct(0.0749, 1), "il 7.5%")
+        self.assertEqual(il_pct(0.0149), "l'1%")
+        self.assertEqual(il_pct(0.0049), "lo 0%")
+
+    def test_prepositions(self):
+        self.assertEqual(il_pct(0.46, prep="in"), "nel 46%")
+        self.assertEqual(il_pct(0.08, prep="in"), "nell'8%")
+        self.assertEqual(il_pct(0.005, 1, prep="in"), "nello 0.5%")
+        self.assertEqual(il_pct(0.8, prep="di"), "dell'80%")
+        self.assertEqual(il_pct(0.25, prep="di"), "del 25%")
+        self.assertEqual(il_pct(0.11, prep="a"), "all'11%")
+        self.assertEqual(il_pct(0.3, prep="da"), "dal 30%")
+        self.assertEqual(il_pct(0.3, prep="su"), "sul 30%")
+        self.assertEqual(il_pct(0.27, prep="contro"), "contro il 27%")
+        self.assertEqual(il_pct(0.08, prep="contro"), "contro l'8%")
+
+    def test_missing_and_large_values(self):
+        self.assertEqual(il_pct(None), "n.d.")
+        self.assertEqual(il_pct(float("nan")), "n.d.")
+        self.assertEqual(il_pct(12.5), "il 1\u202f250%")       # milleduecentocinquanta
+        self.assertEqual(il_pct(-0.08), "il −8%")                # meno otto
+
+    def test_plain_formats_are_unchanged(self):
+        self.assertEqual(fmt_pct(0.4578), "46%")
+        self.assertEqual(fmt_num(30682125), "30\u202f682\u202f125")
+
+
+if __name__ == "__main__":
+    unittest.main()

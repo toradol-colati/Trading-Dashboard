@@ -69,6 +69,27 @@ def fmt_pct(x: float | None, digits: int = 0) -> str:
     return fmt_num(100 * x, digits) + "%"
 
 
+_ARTICLE = {"": ("il ", "l'", "lo "), "di": ("del ", "dell'", "dello "), "a": ("al ", "all'", "allo "), "in": ("nel ", "nell'", "nello "),
+            "da": ("dal ", "dall'", "dallo "), "su": ("sul ", "sull'", "sullo ")}
+
+
+def il_pct(x: float | None, digits: int = 0, prep: str = "") -> str:
+    """Share in [0, 1] as a percentage with the article Italian wants before it: il 46%, l'8%, l'11%,
+    lo 0.5%; with a preposition: nel 46%, dell'80%, allo 0.4%. Other prepositions stay apart
+    (contro il 46%, per l'8%)."""
+    if x is None or (isinstance(x, float) and not math.isfinite(x)):
+        return "n.d."
+    text = fmt_num(abs(100 * x), digits)
+    whole = text.split(".")[0].replace("\u202f", "")
+    kind = 2 if whole == "0" else 1 if whole in ("1", "11") or whole.startswith("8") or (len(whole) == 5 and whole.startswith("11")) else 0
+    sign = "−" if x < 0 and float(text.replace("\u202f", "")) != 0 else ""
+    if sign:
+        kind = 0                                            # "meno otto"
+    if prep in _ARTICLE:
+        return _ARTICLE[prep][kind] + sign + text + "%"
+    return f"{prep} {_ARTICLE[''][kind]}{sign}{text}%"
+
+
 def fmt_usd(x: float | int | None) -> str:
     """Dollars as the tables of the page write them: 3.05 mld $, 12.3 mln $, 45 mila $, 820 $."""
     if x is None or (isinstance(x, float) and not math.isfinite(x)):

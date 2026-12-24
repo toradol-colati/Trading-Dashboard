@@ -61,6 +61,7 @@ STEPS: tuple[Step, ...] = (
     Step("na4_copies", "na4", "Copie tra le notizie della UGT", timeout=600, triggers=("step:feed",)),
     Step("smwa1_daily", "smwa1", "Registro delle previsioni e punteggi", timeout=600, triggers=("forecasts",)),
     Step("smwa3_daily", "smwa3", "Archivio dei pump e segni di oggi (Binance)", timeout=1200, triggers=("tokens", "positions", "step:feed")),
+    Step("smwa2_daily", "smwa2", "Notizie di oggi contro la regola misurata sullo storico", timeout=300, triggers=("step:feed",)),
 )
 BY_NAME = {s.name: s for s in STEPS}
 

@@ -2,7 +2,19 @@
 
 `na3_links.csv` is written by hand (docs/na3.md). The two tables of SMWA 3 are derived from
 published archives by `tools/smwa3_build.py` (docs/smwa3.md); no text of any message and no name
-of any person is in them.
+of any person is in them. `smwa2_outlets.csv` is a classification written by hand (docs/smwa2.md).
+
+## smwa2_outlets.csv
+
+The sites of the financial press among those read by GDELT, with the class given by hand to each
+(finance, crypto: kept by the study; press, mirror, auto, other: left out). Site names only.
+
+The summaries of SMWA 2 in `results/smwa2/` are counts and shares computed by `tools/smwa2_build.py`
+from two public sources: the StockTwits collection that accompanies "Comprehensive records of a
+financial social media platform" (bucket `stocktwits-nyu`: ids, times, symbols and "important
+words" of the messages; no text and no author is read) and the article lists of the GDELT Project
+(`gdeltv3/gal`; the GDELT Project asks to be cited as the source). `topics.json` holds words and
+pairs of words with their weights, never a title.
 
 ## smwa3_pumps.csv
 
