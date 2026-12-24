@@ -69,6 +69,22 @@ def fmt_pct(x: float | None, digits: int = 0) -> str:
     return fmt_num(100 * x, digits) + "%"
 
 
+def fmt_usd(x: float | int | None) -> str:
+    """Dollars as the tables of the page write them: 3.05 mld $, 12.3 mln $, 45 mila $, 820 $."""
+    if x is None or (isinstance(x, float) and not math.isfinite(x)):
+        return "n.d."
+    a = abs(x)
+    if a >= 1e9:
+        body = f"{x / 1e9:.2f} mld"
+    elif a >= 1e6:
+        body = f"{x / 1e6:.1f} mln"
+    elif a >= 1e4:
+        body = f"{x / 1e3:.0f} mila"
+    else:
+        body = fmt_num(x)
+    return body + "\u202f$"
+
+
 # ------------------------------------------------------------------------------------------
 # JSON
 # ------------------------------------------------------------------------------------------
@@ -192,9 +208,14 @@ def finish(step: str, message: str, data_through: str | None = None, warnings: l
 
 
 def run_step(step: str, main) -> None:
-    """Entry point of a step module: turns a StepError into a clean message and exit code 2."""
+    """Entry point of a step module: turns a StepError, or a source that does not answer, into a
+    clean message and exit code 2."""
+    from .http import HttpError
     try:
         main()
     except StepError as e:
         print(f"STEP_ERROR: {e}", flush=True)
+        sys.exit(2)
+    except HttpError as e:
+        print(f"STEP_ERROR: fonte non raggiungibile ({e})", flush=True)
         sys.exit(2)

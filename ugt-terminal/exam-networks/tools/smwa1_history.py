@@ -216,27 +216,56 @@ def universe() -> list[tuple[str, int]]:
     return pick
 
 
+# Yahoo counts the requests of an address and refuses (429) above a pace it does not publish. Measured on
+# 2026-12-24 from a cloud address shared with other machines: /v8/finance/chart and /v8/finance/spark refused
+# for hours; /v7/finance/spark answered thirteen requests in seven minutes (two symbols or twenty, up to
+# nineteen years of daily closes), then refused everything, also after seventeen minutes without a request.
+# From that address the share prices could not be collected: the study in results/smwa1 covers the tokens.
+# The v7 route ignores period1 and period2, gives monthly points with range=max and daily ones with a range
+# in days, and leaves out the symbols it does not know, delisted names among them. The pace below is
+# prudent, not measured: a request a minute, a quarter of an hour of silence after a refusal, and a stop
+# after MAX_REFUSALS refusals in a row (what was downloaded stays, and the next run goes on from there).
+SPARK = "https://query1.finance.yahoo.com/v7/finance/spark"
+FIRST_DAY = date(2007, 12, 1)
+BATCH_PAUSE = 60
+SILENCE = 900
+MAX_REFUSALS = 4
+
+
 def spark_path(symbol: str) -> Path:
     return config.cache("prices") / "spark" / (prices._SAFE.sub("_", symbol) + ".json")
 
 
-def fetch_spark(batch: list[str]) -> int:
-    """Daily closes of up to 20 symbols in one request (split-adjusted, not adjusted for dividends)."""
-    url = "https://query1.finance.yahoo.com/v8/finance/spark?symbols=" + ",".join(s.replace("^", "%5E") for s in batch) + "&range=max&interval=1d"
-    body = fetch_json(url, headers=browser_headers(), timeout=60, retries=0, quiet=True)
-    got = 0
-    for sym in batch:
-        r = (body or {}).get(sym) or {}
-        ts, cl = r.get("timestamp") or [], r.get("close") or []
+def spark_rows(body: dict) -> dict[str, dict[str, float]]:
+    """Closes by symbol and day from an answer of the v7 route; only daily series are accepted."""
+    out: dict[str, dict[str, float]] = {}
+    for r in ((body or {}).get("spark") or {}).get("result") or []:
+        resp = (r.get("response") or [{}])[0] or {}
+        if (resp.get("meta") or {}).get("dataGranularity") != "1d":
+            continue
+        ts = resp.get("timestamp") or []
+        cl = (((resp.get("indicators") or {}).get("quote") or [{}])[0] or {}).get("close") or []
         rows = {}
         for t_, c in zip(ts, cl):
             if c is not None and c > 0:
                 # the time of a daily bar is the opening of its session: five hours later is the same day
                 # for shares and futures, and the right day for currencies, whose session opens before midnight
                 rows[time.strftime("%Y-%m-%d", time.gmtime(int(t_) + 5 * 3600))] = float(c)
+        if rows:
+            out[str(r.get("symbol"))] = rows
+    return out
+
+
+def fetch_spark(batch: list[str]) -> int:
+    """Daily closes of up to 20 symbols in one request (split-adjusted, not adjusted for dividends).
+    A symbol missing from the answer gets an empty file: Yahoo does not know it (delisted, renamed)."""
+    days = (date.today() - FIRST_DAY).days
+    url = f"{SPARK}?symbols=" + ",".join(s.replace("^", "%5E") for s in batch) + f"&range={days}d&interval=1d"
+    got = spark_rows(fetch_json(url, headers=browser_headers(), timeout=90, retries=0, quiet=True))
+    for sym in batch:
+        rows = got.get(sym) or {}
         write_json(spark_path(sym), {"symbol": sym, "fetched": iso(now()), "dates": sorted(rows), "close": [rows[d] for d in sorted(rows)]}, digits=None)
-        got += bool(rows)
-    return got
+    return len(got)
 
 
 def get_prices(minutes: float) -> None:
@@ -262,22 +291,16 @@ def get_prices(minutes: float) -> None:
             pending = pending[20:]
             fails = 0
             log(f"  prezzi: {got} di {len(batch)} simboli, ne restano {len(pending)}")
-            time.sleep(10)
+            if pending:
+                time.sleep(BATCH_PAUSE)
         except HttpError as e:
             fails += 1
-            if e.status == 404 and len(batch) > 1:           # one unknown symbol refuses the whole request
-                for s in batch:
-                    try:
-                        fetch_spark([s])
-                    except HttpError:
-                        write_json(spark_path(s), {"symbol": s, "fetched": iso(now()), "dates": [], "close": []})
-                    time.sleep(2)
-                pending = pending[20:]
-                continue
-            if fails in (1, 10) or fails % 40 == 0:
-                log(f"  Yahoo rifiuta ({e.status}): tentativo {fails}, ne restano {len(pending)}")
-            time.sleep(45)                                   # refused by address: only patience helps
-    log(f"prezzi: restano {len(pending)} simboli" + ("" if pending else ", completi"))
+            if fails >= MAX_REFUSALS:
+                log(f"  Yahoo rifiuta ({e.status}) per la {fails}ª volta di seguito: da questo indirizzo non risponde, scaricamento interrotto")
+                break
+            log(f"  Yahoo rifiuta ({e.status}): rifiuto {fails}, ne restano {len(pending)}; silenzio per {SILENCE // 60} minuti")
+            time.sleep(SILENCE)
+    log(f"prezzi delle azioni: restano {len(pending)} simboli" + ("" if pending else ", completi"))
 
 
 def clean_series(days: np.ndarray, close: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

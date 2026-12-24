@@ -136,9 +136,10 @@ const ItemView = ({ project, prefix, id, version }: { project: string; prefix: s
   if (load.state === 'error') return <Notice tone="error" text={load.message} />;
   const variants = Array.isArray(load.data.variants) ? load.data.variants : [];
   if (variants.length) {
-    const active = variants.find((v) => v.id === variant) || variants[0];
+    const active = variants.find((v) => v.id === variant) || variants.find((v) => v.id === load.data.default_variant) || variants[0];
     return (
       <div className="space-y-4">
+        {Array.isArray(load.data.blocks) && load.data.blocks.length > 0 && <Blocks blocks={load.data.blocks} />}
         <div className="flex flex-wrap items-center gap-3">
           {load.data.variant_label && <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#606060]">{load.data.variant_label}</span>}
           <Chips items={variants.map((v) => ({ id: v.id, label: v.label }))} active={active.id} onChange={setVariant} />

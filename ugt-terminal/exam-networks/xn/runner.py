@@ -53,9 +53,11 @@ class Step:
 # Order matters inside a lane: a step comes after the steps whose output it reads.
 STEPS: tuple[Step, ...] = (
     Step("feed", "common", "Notizie e posizioni dalla UGT", timeout=300),
-    # weekly downloads and analyses (heavy lane): they never delay a recalculation
+    # weekly downloads and analyses (heavy lane): they never delay a recalculation; the quicker ones first
+    Step("na3_map", "na3", "Mappa dei protocolli e scenari (DefiLlama)", lane="heavy", period="weekly", timeout=2 * 3600),
     Step("na4_outlets", "na4", "Rete delle testate (GDELT)", lane="heavy", period="weekly", timeout=3 * 3600),
     # daily steps and reactions to a value entered in the page (light lane)
+    Step("na3_daily", "na3", "Parità delle stablecoin e posizioni", timeout=600, triggers=("positions", "step:feed", "step:na3_map")),
     Step("na4_copies", "na4", "Copie tra le notizie della UGT", timeout=600, triggers=("step:feed",)),
     Step("smwa1_daily", "smwa1", "Registro delle previsioni e punteggi", timeout=600, triggers=("forecasts",)),
 )

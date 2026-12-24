@@ -18,6 +18,6 @@ COPY tests/ tests/
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 TZ=UTC LC_ALL=C.UTF-8
 # an image that does not pass its own tests is never started
 RUN XN_DATA=/tmp/xn-test XN_INPUT=/tmp/xn-test python3 -m unittest discover -s tests -t . \
-    && Rscript tests/test_r.R && rm -rf /tmp/xn-test
+    && for f in tests/test_*.R; do Rscript "$f" || exit 1; done && rm -rf /tmp/xn-test
 USER xn
 CMD ["python3", "-m", "xn.runner"]

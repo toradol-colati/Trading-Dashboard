@@ -47,7 +47,8 @@ export type TabFile = {
   project: string; tab: string; generated: string; data_through?: string | null; blocks: Block[];
   picker?: Picker | null; inputs_version?: Record<string, number>;
 };
-export type ItemFile = { generated?: string; blocks?: Block[]; variants?: Variant[]; variant_label?: string };
+// Con le varianti, i blocchi comuni stanno sopra la scelta e la variante mostrata all'apertura è default_variant
+export type ItemFile = { generated?: string; blocks?: Block[]; variants?: Variant[]; variant_label?: string; default_variant?: string };
 
 export type StepStatus = {
   name: string; project: string; title: string; lane: 'light' | 'heavy'; period: 'daily' | 'weekly'; running: boolean;

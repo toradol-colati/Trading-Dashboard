@@ -167,31 +167,45 @@ def cached_json(url: str, source: str, max_age_hours: float, **kw: Any) -> Any:
 
 
 def download(url: str, dest: Path | str, *, headers: dict[str, str] | None = None, timeout: float = 120,
-             retries: int = 4, max_bytes: int | None = None) -> int:
-    """Streams a large file to disk (temporary name, then rename). Returns its size in bytes."""
+             retries: int = 4, max_bytes: int | None = None, compress: bool = False) -> int:
+    """Streams a large file to disk (temporary name, then rename). Returns its size in bytes.
+    compress: asks for a gzip transfer and writes the expanded bytes (JSON answers shrink ten times)."""
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     host = urllib.parse.urlsplit(url).netloc
     hdrs = {"User-Agent": config.USER_AGENT}
+    if compress:
+        hdrs["Accept-Encoding"] = "gzip"
     hdrs.update(headers or {})
     tmp = dest.with_name(f".{dest.name}.part")
     for attempt in range(retries + 1):
         _throttle(host)
         try:
             req = urllib.request.Request(url, headers=hdrs)
-            n = 0
+            n = wire = 0
             with urllib.request.urlopen(req, timeout=timeout) as r, open(tmp, "wb") as f:
+                packed = (r.headers.get("Content-Encoding") or "").lower() in ("gzip", "x-gzip")
+                unpack = zlib.decompressobj(16 + zlib.MAX_WBITS) if packed else None
                 while True:
                     chunk = r.read(1 << 20)
                     if not chunk:
                         break
+                    wire += len(chunk)
+                    if unpack is not None:
+                        chunk = unpack.decompress(chunk)
                     n += len(chunk)
                     if max_bytes is not None and n > max_bytes:
                         raise StepError(f"file più grande del previsto ({n} byte) da {host}")
                     f.write(chunk)
+                if unpack is not None:
+                    tail = unpack.flush()
+                    n += len(tail)
+                    f.write(tail)
+                    if not unpack.eof:
+                        raise ConnectionError("trasferimento compresso interrotto")
                 declared = r.headers.get("Content-Length")
-                if declared and declared.isdigit() and int(declared) != n and not r.headers.get("Content-Encoding"):
-                    raise ConnectionError(f"scaricati {n} byte su {declared}")
+                if declared and declared.isdigit() and int(declared) != wire:
+                    raise ConnectionError(f"scaricati {wire} byte su {declared}")
             os.replace(tmp, dest)
             return n
         except urllib.error.HTTPError as e:
@@ -202,7 +216,7 @@ def download(url: str, dest: Path | str, *, headers: dict[str, str] | None = Non
         except StepError:
             _unlink(tmp)
             raise
-        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError) as e:
+        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError, zlib.error) as e:
             if attempt == retries:
                 _unlink(tmp)
                 raise HttpError(0, url, f"non raggiungibile ({getattr(e, 'reason', e)})") from None
