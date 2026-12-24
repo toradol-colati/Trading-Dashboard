@@ -5,21 +5,23 @@ it sells to, buys from and competes with. This module reads the text of a report
 and keeps the sentences where a rule that can be read here says which of the three it is.
 
 A link is written "A -> B, kind": A is the company that files the report, B a company it names.
-    customer    A sells to B          ("sales to B accounted for 12% of net revenue")
-    supplier    A buys from B         ("we rely on B to manufacture our wafers")
-    competitor  A competes with B     ("our competitors include B and C")
+    customer    A sells to B, or B pays A   ("sales to B accounted for 12% of net revenue")
+    supplier    A buys from B or relies on B for something B does ("we rely on B to manufacture our wafers")
+    competitor  A competes with B           ("our competitors include B and C")
 Read the other way a link says something about B as well: who names B as a customer is a supplier of B.
+B is one of the companies of universe(): a table of large listed companies and the ones UGT recognises.
 
 Rules. A cue is a group of words that states one of the three relations. There are two families.
   Before the name (BEFORE): words that open a list ("our competitors include", "customers such as") and
   words that end with a preposition whose object is the name ("sales to", "we rely on", "competes with").
   A name takes the nearest cue before it, if the name is within reach: 200 characters for a list that the
-  cue opens itself or through a word like "including"; 30 for a preposition, 140 when such a word opens a
-  list in between; the names of a list pass the cue to each other. A noun alone ("customers", "suppliers") counts only for the name right after it. Other words
-  that tie a name to something (BLOCKERS: "agreement with", "investment in", "sold by") are searched in the
-  same way and give no link: the name belongs to them, not to a cue farther back. When cues of two kinds
-  reach a name and the nearest is not right before it (or a noun of another kind stands in between), the
-  sentence can be read in two ways and the name gets no link.
+  cue opens itself or that starts right after it; 30 for a preposition, 140 when a word like "including"
+  opens a list in between; the names of a list pass the cue to each other. A noun alone ("customers",
+  "suppliers") counts only for the name right after it. Other words that tie a name to something
+  (BLOCKERS: "agreement with", "investment in", "sold by") are searched in the same way and give no link:
+  the name belongs to them, not to a cue farther back. When cues of two kinds reach a name and the nearest
+  is not right before it (or a noun of another kind stands in between), the sentence can be read in two
+  ways and the name gets no link.
   After the name (AFTER): "X is our largest customer", "X, a competitor,", "X accounted for 18% of net
   sales", "X manufactures ... for us", "X, Y and other vendors". Between the name and these words there
   can only be other names of the same list.
@@ -29,12 +31,22 @@ acquisition, the group of companies used to compare a share price or a salary, t
 people) is skipped whole (NOT_A_LINK); so is a name that only describes something else ("issuers of Visa
 cards") or follows a word that turns the statement round ("unlike", "other than").
 
-The precision of the rules was measured by reading sentences by hand: see docs/na2.md.
+Every guard in this file answers a way of writing met while the rules were developed on half of the
+annual reports of 2020; their precision was then measured by hand on the other half, never read before
+(tools/na2_check.py, docs/na2.md).
 """
 from __future__ import annotations
 
+import csv
 import re
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from . import funds
+from .na1 import clean_name
+
+UNIVERSE = Path(__file__).resolve().parent / "data" / "na2_universe.csv"
 
 KINDS = ("customer", "supplier", "competitor")
 KIND_LABEL = {"customer": "cliente", "supplier": "fornitore", "competitor": "concorrente"}
@@ -45,6 +57,32 @@ REACH_PREP = 30               # from a cue that ends with a preposition to its o
 REACH_OPENED = 140            # the same, when a word like "including" opens a list in between
 CHAIN = 100                   # between two names of the same list
 REACH_AFTER = 100             # from a name to the words after it that state the relation
+
+
+@lru_cache(maxsize=1)
+def universe() -> dict[str, tuple[str, ...]]:
+    """The companies that can be named in a link: ticker -> names, the name of the issuer first, then brands and
+    other names under which a report writes it (Google, AWS, Hon Hai for Foxconn).
+
+    The table xn/data/na2_universe.csv (large listed companies, written by hand) and the companies UGT recognises
+    in the news (xn.funds.ugt_companies): a link is of use only between companies that a news item or the
+    portfolio can bring up. A name that the table gives to a company is not given by UGT to another one."""
+    out: dict[str, list[str]] = {}
+    owner: dict[str, str] = {}                      # cleaned name -> ticker
+    with open(UNIVERSE, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            names = [row["name"].strip()] + [a.strip() for a in row["aliases"].split("|") if a.strip()]
+            out[row["ticker"].strip()] = names
+            for n in names:
+                owner.setdefault(clean_name(n), row["ticker"].strip())
+    for ticker, names in funds.ugt_companies().items():
+        for n in names:
+            n = n.partition("|")[0]                 # "MERCK|US": the country only tells two companies of that name apart
+            c = clean_name(n)
+            if owner.setdefault(c, ticker) == ticker and c not in {clean_name(x) for x in out.get(ticker, [])}:
+                out.setdefault(ticker, []).append(n)
+    return {t: tuple(n) for t, n in sorted(out.items()) if n}
+
 
 # Words that end with a full stop without ending the sentence.
 _ABBREVIATIONS = frozenset("""
@@ -94,6 +132,11 @@ _HEAD = (r"(?=\s*(?:[,.;:(\u2013\u2014-]|$|(?:is|was|of|in|for|and|or|that|who|w
 _MID = r"(?:\s+(?!(?:with|to|of|for|from|in|on|by|at|and|or|that|which|who)\b)[\w-]+){0,3}?"        # "our merchant silicon vendors"
 _OF = r"(?:\s+(?:of|for|in)\s+[^.;,]{0,60}?\s+(?:include[sd]?|are|were|was|is|consist(?:s|ed)? of)\b)"   # "customers of our engines include"
 _SUBJECT = rf"(?:{_WE}|(?:our|the company's)(?:\s+[\w-]+){{1,3}}?)"                                     # we, our platform, the Company's operations
+# "we provide connectors to X", "access to X", "services related to X": the "to" belongs to the word before it
+_NOT_ITS_TO = "".join(rf"(?<!\b{w})" for w in """connector connectors connection connections access integration integrations link links
+    interface interfaces exposure alternative alternatives addition related relating according pursuant due prior subject up respect
+    compared similar relative ability order equivalent comparable complementary connected linked tied""".split())
+_NOT_NOW = r"(?!(?:not|never|previously|formerly|historically|longer)\b)"                                   # "we have previously relied on"
 BEFORE: list[tuple[str, str, str]] = [
     ("customer", "list", rf"\b(?:{_OUR}{_MID}|{_ADJ}(?:\s+{_ADJ})*)\s+(?:end[- ])?(?:customers\b|customer\b{_HEAD})"
                          rf"(?:{_OF}|\s*,|\s+{_OPEN}\b)?"),
@@ -101,7 +144,7 @@ BEFORE: list[tuple[str, str, str]] = [
     ("customer", "prep", r"\b(?:net\s+)?(?:sales|shipments)\s+(?:made\s+)?to\b"),              # "the sale to X" is the sale of a business
     ("customer", "tight", r"\b(?:revenues?|sales)\s+(?:attributable to|derived from|generated from|from)\b"),
     ("customer", "prep", rf"\b{_WE}\s+(?:{_ADV}\s+)?(?:sell|sells|supply|supplies|provide|provides|ship|ships|distributes?|licenses?|"
-                         r"delivers?|markets?)\b[^.;]{0,80}?\bto\b"),      # the present: "we sold X to" is the sale of a business
+                         rf"delivers?|markets?)\b[^.;]{{0,80}}?{_NOT_ITS_TO}\s+to\b"),   # the present: "we sold X to" is the sale of a business
     ("customer", "prep", r"\b(?:suppliers?|vendors?)\s+to\b"),                   # "we are a supplier to X": X buys
     ("customer", "weak", r"\bcustomers?\b"),
     ("supplier", "list", rf"\b{_OUR}{_MID}\s+(?:(?:suppliers|vendors|foundries|contract manufacturers|subcontractors|licensors)\b|"
@@ -110,12 +153,12 @@ BEFORE: list[tuple[str, str, str]] = [
                          rf"(?:supplier|foundry|contract manufacturer|subcontractor|licensor)\b{_HEAD})(?:{_OF}|\s*,|\s+{_OPEN}\b)?"),
     ("supplier", "list", rf"\b(?:suppliers?|foundr(?:y|ies)|contract manufacturers?|manufacturing partners?|subcontractors?)"
                          rf"(?:{_OF}|\s+{_OPEN}\b)"),
-    ("supplier", "prep", rf"\b{_SUBJECT}\s+(?:[\w-]+\s+){{0,3}}?(?:rel(?:y|ies|ied)|depend(?:s|ed)?|(?:is|are|were|was|be|been|become|remain)\s+"
+    ("supplier", "prep", rf"\b{_SUBJECT}\s+(?:{_NOT_NOW}[\w-]+\s+){{0,3}}?(?:rel(?:y|ies|ied)|depend(?:s|ed)?|(?:is|are|were|was|be|been|become|remain)\s+"
                          r"(?:[\w-]+\s+){0,2}?(?:dependent|reliant))(?:\s+[\w-]+){0,3}?\s+(?:up)?on\b"),
     ("supplier", "prep", r"\bour\s+(?:reliance|dependence)\s+(?:up)?on\b"),
-    ("supplier", "prep", rf"\b{_SUBJECT}\s+(?:[\w-]+\s+){{0,3}}?(?:purchase[sd]?|buy|buys|bought|source[sd]?|procure[sd]?|"
+    ("supplier", "prep", rf"\b{_SUBJECT}\s+(?:{_NOT_NOW}[\w-]+\s+){{0,3}}?(?:purchase[sd]?|buy|buys|bought|source[sd]?|procure[sd]?|"
                          r"license[sd]?|lease[sd]?)\b[^.;]{0,80}?\bfrom\b"),
-    ("supplier", "prep", r"\b(?:purchased|sourced|procured|bought)\s+(?:[\w-]+\s+){0,2}?from\b(?!\s+us\b)"),
+    ("supplier", "prep", r"(?<![(])\b(?:purchased|sourced|procured|bought)\s+(?:[\w-]+\s+){0,2}?from\b(?!\s+us\b)"),
     ("supplier", "prep", r"\b(?:our|the company's)\s+purchases\s+(?:of\s+[^.;]{0,40}?\s+)?from\b|\bpurchase commitments\s+(?:from|with)\b"),
     ("supplier", "prep", r"\b(?:our|the company's)\b[^.;]{0,120}?\b(?:is|are|were|was|be|being)\s+(?:[\w-]+\s+)?(?:manufactured|fabricated|"
                          r"assembled|supplied|produced|hosted|packaged)\s+(?:for us\s+)?(?:[\w-]+\s+)?by\b"),
@@ -133,23 +176,31 @@ BLOCKERS: list[str] = [
     r"\b(?:partner(?:ship|ships|ed|ing|s)?|collaborat(?:ion|ions|e|es|ed|ing)|alliances?|relationships?|arrangements?|contracts?|"
     r"joint ventures?|integrations?)\s+with\b",
     r"\b(?:investments?|interests?|stakes?|ownership)\s+in\b",
-    r"\b(?:acquired|owned|operated|issued|rated|sold|marketed|developed|made|offered|published|announced|led|managed)\s+by\b",
+    r"\b(?:acquired|owned|operated|issued|rated|sold|marketed|developed|made|offered|published|announced|led|managed|dominated|"
+    r"controlled)\s+by\b",
     r"\b(?:similar to|compared (?:to|with)|relative to|shares of|securities of|stock of|notes of|ratings? (?:from|by|of)|according to|"
-    r"data from|reports? (?:from|by))\b",
+    r"data from|reports? (?:from|by))\b|\(\s*(?:as\s+)?sourced\s+from\b|\bsource:\s",
+    r"\b(?:business|revenues?|loans|deposits|leads|traffic)\b[^.;]{0,40}?\bsourced\s+from\b",      # where the business comes from
+    r"\bthose\s+with\b(?=\s+(?-i:[A-Z]))",                                                          # "collaborations, including those with X"
 ]
 _BEFORE = [(kind, reach, re.compile(p, re.I)) for kind, reach, p in BEFORE] + [("", "prep", re.compile(p, re.I)) for p in BLOCKERS]
 _LIST_OPENER = re.compile(r"\b(?:including|such as|like|namely|primarily|principally|particularly|notably|e\.g\.|of which (?:is|are)|"
                           r"which includes?|consisting of)\s|:\s|\s[\u2013\u2014-]\s", re.I)
 # "competes with other security vendors including X": the noun is the one of the competitors
 _GOVERNED = re.compile(r"\bcompet\w*\b[^.;]{0,70}\b(?:with|against|from)\b[^.;,]{0,60}$", re.I)
+_OBJECT = re.compile(r"\b(?:to|for|by|with|from)\s+$", re.I)
+_COPULA = re.compile(r"\b(?:is|are|was|were)$", re.I)
+_OF_A_MARKET = re.compile(r"\b(?:industry|market|sector)\s+$", re.I)
 _POSSESSIVE = re.compile(rf"^{_OUR}\b", re.I)
 # "companies that compete with X": the competitors of X, not of who writes
 _THIRD = re.compile(r"\b(?:companies|customers|clients|parties|entities|firms|businesses|airlines|retailers|manufacturers|others|those)\s+"
                     r"(?:that|which|who)\s+(?:may\s+|also\s+|could\s+|currently\s+)?$", re.I)
 _MEANS = re.compile(r"\b(?:through|via|using|by means of|on behalf of)\b", re.I)
-_ENDS_OPEN = re.compile(rf"(?:,|\b{_OPEN})$", re.I)
+_ENDS_OPEN = re.compile(rf"\b{_OPEN}$", re.I)
 _STARTS_OPEN = re.compile(rf"\s*(?:[:(\u2013\u2014-]|(?:{_OPEN}|namely|primarily|principally)\b)", re.I)
 _JOINED = re.compile(r"[\s,]*(?:and|or|&|as well as)\b", re.I)
+_TAIL = re.compile(r"\s*,?\s*(?:and|or)\s+(?:a (?:variety|number) of\s+|many\s+|several\s+|various\s+|numerous\s+)?other\b", re.I)
+_US = re.compile(r"\b(?:we|our|us|the company(?:['\u2019]s)?)\b", re.I)
 _TIGHT = re.compile(r"\s*(?:the\s+)?")
 _ADJACENT = re.compile(r"[\s,:(\u2013\u2014-]*")
 
@@ -164,6 +215,9 @@ _CLOSED = r"(?=\s*(?:[,.;:)]|$|(?:of|in|for|and|to|with|that|who|which|as)\b))"
 _PLAIN_WORDS = r"(?:(?!\w+ing\b)[\w-]+\s+)"
 # (kind or "" when the noun of the match says it, pattern anchored at the end of the list the name is in, True when
 # the words must follow the list without a comma: a verb whose subject is the list)
+# "X provides us with updated cost estimates", "with the right to": information or a right, not a supply
+_NOT_A_SUPPLY = (r"(?!\s+with\s+(?:[\w-]+\s+){0,3}?(?:estimates?|information(?!\s+technology)|notices?|reports?|guidance|feedback|"
+                 r"updates?|(?:the|an?)\s+(?:right|option|opportunity|ability|flexibility))\b)")
 AFTER: list[tuple[str, str, bool]] = [
     ("", rf"\s*,?\s*(?:which\s+)?(?:is|are|was|were|remains?|remained|has been|have been|became|continue[sd]?\s+to\s+be)\s+{_NO}"
          rf"(?:also\s+|currently\s+|each\s+|both\s+)?(?:one of\s+|among\s+)?(?:our|the company's|its|a|an|the)?\s*{_PLAIN_WORDS}{{0,5}}?"
@@ -176,7 +230,8 @@ AFTER: list[tuple[str, str, bool]] = [
     ("supplier", rf"\s*,?\s*(?:each\s+|individually\s+)?(?:accounted for|represented|comprised|constituted)\s+{_SHARE}\s+of\s+"
                  r"(?:[\w'\u2019-]+\s+){0,6}?(?:purchases|cost of (?:goods sold|sales|revenues?)|merchandise|inventory)\b", False),
     ("supplier", r"\s+(?:also\s+|currently\s+)?(?:manufactures?|supplies|supply|provides?|hosts?|produces?|fabricates?|assembles?)\s+"
-                 r"(?:(?:substantially\s+)?(?:all|most|some|certain|a majority|the majority)\s+of\s+)?(?:us\b|our\b|[^.;,]{0,50}?\b(?:for us|to us)\b)", True),
+                 r"(?:(?:substantially\s+)?(?:all|most|some|certain|a majority|the majority)\s+of\s+)?"
+                 rf"(?:us\b{_NOT_A_SUPPLY}|our\b|[^.;,]{{0,50}}?\b(?:for us|to us)\b)", True),
     ("competitor", r"\s*,?\s*(?:(?:also|each|all|both|currently|now)\s+)*(?:(?:have|has|offer|offers|sell|sells|provide|provides|market|"
                    r"markets)\s+(?:[\w-]+\s+){0,3}?(?:that|which)\s+)?compet(?:es|e|ed)\s+(?:directly\s+)?(?:with|against)\s+"
                    r"(?:us|our|(?:certain|some|many)\s+of\s+our)\b", False),
@@ -242,6 +297,10 @@ def _cues(sentence: str) -> list[_Cue]:
         noun = c.kind in ("customer", "supplier") and c.reach in ("list", "weak") and not _POSSESSIVE.match(sentence[c.start:c.end])
         if noun and _GOVERNED.search(back):
             c = _Cue(c.start, c.end, "competitor", "list")        # "competes with other vendors including X"
+        elif noun and c.kind == "supplier" and _OF_A_MARKET.search(back):
+            c = _Cue(c.start, c.end, "", c.reach)                 # "key industry suppliers such as X"
+        elif c.reach == "list" and _OBJECT.search(back) and _COPULA.search(sentence[c.start:c.end]):
+            c = _Cue(c.start, c.end, c.kind, "weak")              # "cards issued to our customers are part of ..."
         elif noun and c.reach == "list" and any(k.kind == "competitor" for k in kept):
             c = _Cue(c.start, c.end, "", "list")                  # a list of kinds of competitors, too long to tell
         elif c.kind == "competitor" and c.reach == "prep" and _THIRD.search(back):
@@ -257,8 +316,9 @@ def _reaches(sentence: str, cue: _Cue, start: int) -> bool:
     if cue.reach in ("weak", "tight"):               # the name right after: "five suppliers - X", "revenue from the X"
         return bool((_ADJACENT if cue.reach == "weak" else _TIGHT).fullmatch(gap))
     if cue.reach == "list":
-        # the noun opens the list itself ("customers include", "our key customers, including") or the list starts
-        # right after it ("our largest customers: X", "our end customer X"; not "our customers and X"). Between
+        # the noun opens the list itself ("customers include") or the list starts right after it ("our largest
+        # customers, X and Y", "our key customers, including X", "our end customer X"; not "our customers and X",
+        # not "important to our customers, as both X and Y change their rules"). Between
         # "competitors" and the word that opens the list there can be more ("competitors who ..., such as X"):
         # the others are too often the subject of a sentence about something else ("our customers may also
         # reach us through social media, including X").
@@ -288,13 +348,16 @@ def _before(sentence: str, cues: list[_Cue], start: int, last: tuple[_Cue, int] 
             return cue if not cue.kind or not others or attached else None
     if prior:
         cue = max(prior, key=lambda c: c.end)
-        if cue.reach == "weak" and _reaches(sentence, cue, start):
+        # a supplier named alone is ours when the sentence has spoken of us: "our systems are built on products from
+        # premier vendors X and Y", not "the market is dominated by one supplier, X, with a broader range than ours"
+        if cue.reach == "weak" and _reaches(sentence, cue, start) and (cue.kind != "supplier" or _US.search(sentence[:cue.start])):
             return cue
     return None
 
 
-def _after(sentence: str, end: int) -> tuple[str, int, int, int] | None:
-    """(kind, start of the cue, end, characters between the name and the cue) for the words after a name."""
+def _after(sentence: str, end: int) -> tuple[str, int, int, int, bool] | None:
+    """(kind, start of the cue, end, characters between the name and the cue, whether the cue is a verb whose
+    subject is the name) for the words after a name."""
     rest = sentence[end:end + REACH_AFTER + 160]
     best = None
     for kind, pat, verb in _AFTER:
@@ -305,7 +368,7 @@ def _after(sentence: str, end: int) -> tuple[str, int, int, int] | None:
             kind = _KIND_OF_NOUN[m.group("noun").lower().rstrip("s")]
         gap = len(m.group("gap").strip(" ,"))
         if best is None or gap < best[3]:
-            best = (kind, end + m.start("cue"), end + m.end("cue"), gap)
+            best = (kind, end + m.start("cue"), end + m.end("cue"), gap, verb)
     return best
 
 
@@ -350,6 +413,10 @@ def links_in(sentence: str, source: str, matcher, not_names: frozenset[str] = fr
         before = _before(sentence, cues, a, last)
         last = (before, b) if before else None
         after = _after(sentence, b)
+        if after and after[4] and before and not before.kind:
+            after = None                               # "our collaboration with X provides us": the subject is the collaboration
+        if after and before and before.kind and _TAIL.match(sentence, after[1]):
+            after = None                               # "competition from X, Y and other vendors": the end of the same list
         kinds: list[tuple[str, str]] = []
         if before and before.kind and not (after and after[3] < len(sentence[before.end:a].strip(" ,"))):
             kinds.append((before.kind, sentence[before.start:before.end]))

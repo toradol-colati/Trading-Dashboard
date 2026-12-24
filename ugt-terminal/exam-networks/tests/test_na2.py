@@ -3,9 +3,11 @@
 The sentences are written for the tests on the model of the ones met while the rules were developed on the
 reports of 2020 (docs/na2.md): each case is a way of writing that the rules read well or a trap they fell into.
 """
+import csv
 import unittest
 
-from xn import na2, names
+from xn import funds, na2, names
+from xn.na1 import clean_name
 
 COMPANIES = {
     "AAPL": ["Apple Inc"], "AMZN": ["Amazon.com Inc", "Amazon", "Amazon Web Services", "AWS"], "GOOGL": ["Alphabet Inc", "Google", "Google Cloud"],
@@ -61,6 +63,13 @@ class Customers(unittest.TestCase):
         self.assertEqual(found("In 2020, Apple, Samsung and Sony accounted for approximately 31%, 22% and 15% of our total revenues, respectively."),
                          [("AAPL", "customer"), ("SONY", "customer"), ("SSNLF", "customer")])
 
+    def test_a_noun_closed_by_a_comma_opens_only_the_list_right_after_it(self):
+        self.assertEqual(found("Our largest customers, Walmart and Target, accounted for 31% and 22% of net sales."),
+                         [("TGT", "customer"), ("WMT", "customer")])
+        self.assertEqual(found("Push notifications matter more and more to our customers, as both Apple and Google manage power more strictly."), [])
+        self.assertEqual(found("We rely on Amazon Web Services to deliver our platform to our customers, and any disruption in service from "
+                               "Amazon Web Services would harm our business."), [("AMZN", "supplier")])
+
     def test_we_sell_to(self):
         self.assertEqual(found("We sell our engines to makers of farm equipment, including Kubota and Toyota."), [("TM", "customer")])
         self.assertEqual(found("We have been an engine supplier to PACCAR for 76 years."), [("PCAR", "customer")])
@@ -80,6 +89,15 @@ class Customers(unittest.TestCase):
         self.assertEqual(found("We market and sell these scanners through distributors and directly to end users via Amazon."), [])
         self.assertEqual(found("We provide health cover to our staff through a network of carriers including UnitedHealthcare."), [])
         self.assertEqual(found("Our customers may also reach us through social media websites, including Facebook."), [])
+
+    def test_a_noun_that_is_not_the_subject_of_the_verb_after_it(self):
+        self.assertEqual(found("Debit cards issued to our customers are part of global payment networks (such as Visa)."), [])
+        self.assertEqual(found("Our customers are large retailers (such as Walmart)."), [("WMT", "customer")])
+
+    def test_a_to_that_belongs_to_the_word_before_it(self):
+        self.assertEqual(found("We provide over 100 connectors to enterprise applications such as IBM and Cisco."), [])
+        self.assertEqual(found("We provide services related to Microsoft products."), [])
+        self.assertEqual(found("We provide access to our platform to retailers such as Walmart."), [("WMT", "customer")])
 
     def test_the_sale_of_a_business_is_not_a_customer(self):
         self.assertEqual(found("Following our 2017 sale to Cardinal Health of all the assets of that business, we have no such revenue."), [])
@@ -108,6 +126,17 @@ class Suppliers(unittest.TestCase):
         self.assertEqual(found("The Company sources branded and generic drugs from Cardinal Health."), [("CAH", "supplier")])
         self.assertEqual(found("We have licensed our core intellectual property from Pfizer."), [("PFE", "supplier")])
 
+    def test_what_was_done_once_or_is_not_done_is_not_a_link_of_today(self):
+        self.assertEqual(found("We rely on collaborators, such as Pfizer, to develop our product candidates."), [("PFE", "supplier")])
+        self.assertEqual(found("We have previously relied on collaborators, such as Pfizer, to develop our product candidates."), [])
+        self.assertEqual(found("We do not depend on Intel for any component."), [])
+        self.assertEqual(found("We no longer purchase wafers from TSMC."), [])
+
+    def test_the_source_of_a_figure_is_not_a_supplier(self):
+        self.assertEqual(found("Traffic on the internet keeps growing, as shown in the graph below (sourced from Cisco in 2019)."), [])
+        self.assertEqual(found("Routers sourced from Cisco are installed in each of our data centres."), [("CSCO", "supplier")])
+        self.assertEqual(found("The segment holds run-off insurance business initially sourced from Cisco."), [])
+
     def test_made_or_hosted_by(self):
         self.assertEqual(found("Our products are manufactured by Samsung and our platform is hosted by Amazon Web Services."),
                          [("AMZN", "supplier"), ("SSNLF", "supplier")])
@@ -129,10 +158,23 @@ class Suppliers(unittest.TestCase):
                          [("SSNLF", "supplier"), ("TSM", "supplier")])
         self.assertEqual(found("We have integrations with Stripe, Twilio, third-party offerings such as Google Maps and AWS, and a variety of other vendors."),
                          [("AMZN", "supplier"), ("GOOGL", "supplier")])
+        self.assertEqual(found("IBM provides us with mainframe support and Microsoft provides us with information technology services."),
+                         [("IBM", "supplier"), ("MSFT", "supplier")])
+        # information is not a supply
+        self.assertEqual(found("Cisco provides us with updated annual cost estimates for the site."), [])
         # the subject of "provide" is the partnerships, not the companies
+        self.assertEqual(found("Our collaboration with Pfizer provides us with access to many potential combination drugs."), [])
+        self.assertEqual(found("Our results depend in part on our ability to execute on existing collaborations, including those with Pfizer and Sanofi."), [])
+        self.assertEqual(found("Our agreement with Walmart, our largest customer, expires in 2022."), [("WMT", "customer")])
         self.assertEqual(found("Our partnerships, including with Pfizer, Sanofi and Gilead, provide us with the ability to move faster."), [])
 
+    def test_a_supplier_named_alone_is_ours_when_the_sentence_speaks_of_us(self):
+        self.assertEqual(found("Our physical infrastructure is built on products from the vendor Cisco."), [("CSCO", "supplier")])
+        self.assertEqual(found("Presently, the market is dominated by one supplier, Cisco, which offers a broader range of products than we do."), [])
+        self.assertEqual(found("In that market the supplier Cisco offers a broader range of products than we do."), [])
+
     def test_the_vendors_of_a_market_are_not_ours(self):
+        self.assertEqual(found("Our marketing staff regularly meets with other key industry suppliers such as Intel and AMD."), [])
         self.assertEqual(found("Only two vendors have instruments approved for sale in the United States - Abbott and Ortho."), [])
         self.assertEqual(found("Our sales force leverages our relationships with technology vendors such as IBM and Cisco."), [])
         self.assertEqual(found("Customers may also reach our products through certain cloud providers such as Amazon Web Services and Microsoft Azure."), [])
@@ -164,6 +206,10 @@ class Competitors(unittest.TestCase):
         self.assertEqual(found("Cloud providers, such as Alphabet Inc. (GCP), Amazon.com, Inc. (AWS), and Microsoft Corporation (Azure), have offerings "
                                "that compete with certain of our products."),
                          [("AMZN", "competitor"), ("GOOGL", "competitor"), ("MSFT", "competitor")])
+
+    def test_the_tail_of_a_list_of_competitors_is_not_a_list_of_suppliers(self):
+        self.assertEqual(found("Our storage systems primarily face competition from IBM, Cisco and other enterprise storage vendors in the markets we serve."),
+                         [("CSCO", "competitor"), ("IBM", "competitor")])
 
     def test_a_noun_governed_by_the_competition_is_a_competitor(self):
         self.assertEqual(found("In that market our subsidiary competes with other network security vendors including Cisco, DarkTrace and ExtraHop."),
@@ -228,6 +274,66 @@ class NamesInASentence(unittest.TestCase):
         report = "We ship with United Parcel Service (\u201cUPS\u201d). Our suppliers include UPS."
         self.assertEqual(na2.own_acronyms(report, MATCHER), frozenset())
         self.assertEqual([(link.target, link.kind) for link in na2.links_of(report, "XYZ", MATCHER)], [("UPS", "supplier")])
+
+
+class Universe(unittest.TestCase):
+    """The companies that can be named: the table written by hand and the ones UGT recognises in the news."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(na2.UNIVERSE, encoding="utf-8", newline="") as f:
+            cls.rows = list(csv.DictReader(f))
+        cls.universe = na2.universe()
+        cls.matcher = names.Matcher({t: list(n) for t, n in cls.universe.items()})
+
+    def test_the_table_has_one_row_per_company_and_one_company_per_name(self):
+        self.assertEqual(list(self.rows[0]), ["ticker", "name", "aliases"])
+        self.assertGreater(len(self.rows), 300)
+        tickers = [r["ticker"] for r in self.rows]
+        self.assertEqual(len(tickers), len(set(tickers)))
+        self.assertEqual(tickers, sorted(tickers))
+        owner: dict[str, str] = {}
+        for r in self.rows:
+            self.assertRegex(r["ticker"], r"^[A-Z0-9.]{1,8}$")
+            self.assertTrue(r["name"].strip())
+            written = [r["name"]] + [a for a in r["aliases"].split("|") if a]
+            self.assertEqual(len(written), len(set(written)), r["ticker"])    # "Apple" beside "Apple Inc" is not a repetition:
+            #                                                                   it says that the short name is in use by itself
+            for n in written:
+                self.assertEqual(n, n.strip())
+                self.assertEqual(owner.setdefault(clean_name(n), r["ticker"]), r["ticker"], n)
+
+    def test_every_company_ugt_recognises_keeps_its_ticker_and_its_names(self):
+        ugt = funds.ugt_companies()
+        self.assertGreater(len(ugt), 100)
+        for ticker, written in ugt.items():
+            known = {clean_name(n) for n in self.universe[ticker]}
+            for n in written:
+                self.assertIn(clean_name(n.partition("|")[0]), known, ticker)
+        for ticker, written in self.universe.items():
+            self.assertTrue(all("|" not in n for n in written), ticker)
+
+    def test_a_name_belongs_to_one_company(self):
+        owner: dict[str, str] = {}
+        for ticker, written in self.universe.items():
+            for n in written:
+                self.assertEqual(owner.setdefault(clean_name(n), ticker), ticker, n)
+
+    def test_a_ticker_is_not_a_name_and_a_word_of_the_language_is_not_enough(self):
+        one_word = {words[0]: (rule, key) for rows in self.matcher.first.values() for words, rule, key in rows if len(words) == 1}
+        for letter in ("o", "b", "k", "t", "c", "v", "f", "on", "all", "key", "now", "it", "low", "cat", "hd"):
+            self.assertNotIn(letter, one_word)
+        common = names.common_words()
+        self.assertEqual([w for w, (rule, _) in one_word.items() if rule == "free" and w in common], [])
+
+    def test_names_met_in_the_reports(self):
+        def named(sentence):
+            return sorted({key for key, _, _ in self.matcher.locate(sentence, prose=True)})
+        self.assertEqual(named("Our suppliers include Altria Group, Inc. (the parent company of Philip Morris USA, Inc.)."), ["MO"])
+        self.assertEqual(named("We compete with Philip Morris International."), ["PM"])
+        self.assertEqual(named("Our platform runs on Amazon Web Services and on Microsoft Azure."), ["AMZN", "MSFT"])
+        self.assertEqual(named("Our customers include Fiat Chrysler, Hewlett-Packard and Wal-Mart."), ["HPQ", "STLA", "WMT"])
+        self.assertEqual(named("Our products are made by Hon Hai Precision Industry and by TSMC."), ["HNHPF", "TSM"])
 
 
 class Report(unittest.TestCase):

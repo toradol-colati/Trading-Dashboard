@@ -1,0 +1,344 @@
+ticker,name,aliases
+AAL,American Airlines Group Inc,
+AAPL,Apple Inc,Apple
+ABBV,AbbVie Inc,AbbVie
+ABT,Abbott Laboratories,Abbott
+ACI,Albertsons Cos Inc,Albertsons
+ACN,Accenture PLC,
+ADBE,Adobe Inc,Adobe
+ADI,Analog Devices Inc,
+ADM,Archer-Daniels-Midland Co,
+ADP,Automatic Data Processing Inc,
+ADSK,Autodesk Inc,
+AFL,Aflac Inc,
+AIG,American International Group Inc,
+ALIZY,Allianz SE,
+ALL,Allstate Corp/The,
+AMAT,Applied Materials Inc,Applied Materials
+AMD,Advanced Micro Devices Inc,AMD
+AMGN,Amgen Inc,
+AMT,American Tower Corp,
+AMZN,Amazon.com Inc,Amazon|Amazon.com|Amazon Web Services|AWS
+ANET,Arista Networks Inc,
+AON,Aon PLC,
+APD,Air Products and Chemicals Inc,
+APH,Amphenol Corp,
+ARW,Arrow Electronics Inc,
+ASML,ASML Holding NV,ASML
+AVGO,Broadcom Inc,Broadcom
+AVT,Avnet Inc,
+AZN,AstraZeneca PLC,
+AZO,AutoZone Inc,
+B,Barrick Gold Corp,Barrick Mining
+BA,Boeing Co/The,Boeing
+BABA,Alibaba Group Holding Ltd,Alibaba
+BAC,Bank of America Corp,Bank of America|Merrill Lynch
+BAX,Baxter International Inc,Baxter
+BAYRY,Bayer AG,Bayer
+BBY,Best Buy Co Inc,
+BCS,Barclays PLC,
+BDX,Becton Dickinson and Co,Becton Dickinson
+BHP,BHP Group Ltd,
+BIIB,Biogen Inc,
+BKNG,Booking Holdings Inc,
+BKR,Baker Hughes Co,
+BMWYY,Bayerische Motoren Werke AG,BMW
+BNPQY,BNP Paribas SA,
+BP,BP PLC,
+BSX,Boston Scientific Corp,
+BTI,British American Tobacco PLC,
+C,Citigroup Inc,Citigroup|Citibank|Citi
+CAH,Cardinal Health Inc,Cardinal Health
+CARR,Carrier Global Corp,
+CAT,Caterpillar Inc,Caterpillar
+CB,Chubb Ltd,
+CCL,Carnival Corp,
+CDNS,Cadence Design Systems Inc,
+CHD,Church & Dwight Co Inc,
+CHTR,Charter Communications Inc,
+CI,Cigna Group/The,Cigna|Express Scripts
+CL,Colgate-Palmolive Co,
+CLX,Clorox Co/The,
+CMCSA,Comcast Corp,Comcast|NBCUniversal
+CME,CME Group Inc,
+CMG,Chipotle Mexican Grill Inc,
+CMI,Cummins Inc,
+CMWAY,Commonwealth Bank of Australia,
+CNC,Centene Corp,
+CNI,Canadian National Railway Co,
+COF,Capital One Financial Corp,Capital One
+COP,ConocoPhillips,
+COR,Cencora Inc,Cencora|AmerisourceBergen
+COST,Costco Wholesale Corp,Costco
+CRM,Salesforce Inc,Salesforce|salesforce.com
+CSCO,Cisco Systems Inc,Cisco
+CSX,CSX Corp,
+CTAS,Cintas Corp,
+CVS,CVS Health Corp,CVS|CVS Health|CVS Caremark|Aetna
+CVX,Chevron Corp,Chevron
+DAL,Delta Air Lines Inc,
+DASH,DoorDash Inc,
+DB,Deutsche Bank AG,
+DD,DuPont de Nemours Inc,
+DDOG,Datadog Inc,
+DE,Deere & Co,Deere|John Deere
+DELL,Dell Technologies Inc,Dell|Dell Technologies
+DEO,Diageo PLC,
+DFS,Discover Financial Services,
+DG,Dollar General Corp,
+DHR,Danaher Corp,
+DIS,Walt Disney Co/The,Disney|Walt Disney
+DLR,Digital Realty Trust Inc,
+DLTR,Dollar Tree Inc,
+DOV,Dover Corp,
+DOW,Dow Inc,
+DTEGY,Deutsche Telekom AG,
+DUK,Duke Energy Corp,
+EA,Electronic Arts Inc,
+EADSY,Airbus SE,
+EBAY,eBay Inc,
+ECL,Ecolab Inc,
+EL,Estee Lauder Cos Inc/The,Estée Lauder
+ELV,Elevance Health Inc,
+EMR,Emerson Electric Co,
+ENB,Enbridge Inc,
+EQIX,Equinix Inc,
+ERIC,Telefonaktiebolaget LM Ericsson,Ericsson
+ETN,Eaton Corp PLC,
+ETSY,Etsy Inc,
+EXPE,Expedia Group Inc,Expedia
+F,Ford Motor Co,Ford|Ford Motor
+FAST,Fastenal Co,
+FCX,Freeport-McMoRan Inc,
+FDX,FedEx Corp,FedEx
+FISV,Fiserv Inc,
+FITB,Fifth Third Bancorp,
+FLEX,Flex Ltd,
+FOXA,Fox Corp,
+FTNT,Fortinet Inc,
+GD,General Dynamics Corp,
+GE,General Electric Co,General Electric|GE
+GFS,GlobalFoundries Inc,
+GILD,Gilead Sciences Inc,Gilead
+GIS,General Mills Inc,
+GLNCY,Glencore PLC,
+GLW,Corning Inc,
+GM,General Motors Co,General Motors|GM
+GOOGL,Alphabet Inc,Alphabet|Google|Google Cloud|YouTube
+GPN,Global Payments Inc,
+GRMN,Garmin Ltd,
+GS,Goldman Sachs Group Inc/The,Goldman Sachs
+GSK,GSK PLC,
+HAL,Halliburton Co,
+HBAN,Huntington Bancshares Inc/OH,
+HD,Home Depot Inc/The,Home Depot
+HES,Hess Corp,
+HIG,Hartford Financial Services Group Inc/The,
+HLT,Hilton Worldwide Holdings Inc,
+HMC,Honda Motor Co Ltd,Honda
+HNHPF,Hon Hai Precision Industry Co Ltd,Foxconn|Hon Hai
+HON,Honeywell International Inc,Honeywell
+HPE,Hewlett Packard Enterprise Co,Hewlett Packard Enterprise|HPE
+HPQ,HP Inc,Hewlett-Packard
+HSBC,HSBC Holdings PLC,
+HSY,Hershey Co/The,
+HTHIY,Hitachi Ltd,
+HUM,Humana Inc,
+HYMTF,Hyundai Motor Co,Hyundai
+IBDRY,Iberdrola SA,
+IBM,International Business Machines Corp,IBM|Red Hat
+ICE,Intercontinental Exchange Inc,
+IFNNY,Infineon Technologies AG,Infineon
+INFY,Infosys Ltd,
+INTC,Intel Corp,Intel
+INTU,Intuit Inc,
+ISRG,Intuitive Surgical Inc,
+ITW,Illinois Tool Works Inc,
+JBL,Jabil Inc,
+JCI,Johnson Controls International plc,
+JNJ,Johnson & Johnson,J&J|Janssen
+JPM,JPMorgan Chase & Co,JPMorgan|JPMorgan Chase|J.P. Morgan|Chase
+K,Kellanova,Kellogg
+KDP,Keurig Dr Pepper Inc,
+KEY,KeyCorp,
+KHC,Kraft Heinz Co/The,
+KLAC,KLA Corp,
+KMB,Kimberly-Clark Corp,
+KMI,Kinder Morgan Inc,
+KO,Coca-Cola Co/The,Coca-Cola
+KR,Kroger Co/The,Kroger
+KSS,Kohl's Corp,
+LCID,Lucid Group Inc,
+LIN,Linde PLC,
+LLY,Eli Lilly & Co,Eli Lilly|Lilly
+LMT,Lockheed Martin Corp,Lockheed Martin
+LNVGY,Lenovo Group Ltd,Lenovo
+LOW,Lowe's Cos Inc,Lowe's
+LRCX,Lam Research Corp,
+LRLCY,L'Oreal SA,L'Oréal
+LULU,Lululemon Athletica Inc,
+LUV,Southwest Airlines Co,
+LVMUY,LVMH Moet Hennessy Louis Vuitton SE,LVMH
+LVS,Las Vegas Sands Corp,
+LYFT,Lyft Inc,
+LYG,Lloyds Banking Group PLC,
+M,Macy's Inc,
+MA,Mastercard Inc,Mastercard|MasterCard
+MAR,Marriott International Inc/MD,
+MBGYY,Mercedes-Benz Group AG,Mercedes-Benz
+MCD,McDonald's Corp,McDonald's
+MCHP,Microchip Technology Inc,
+MCK,McKesson Corp,McKesson
+MCO,Moody's Corp,
+MDLZ,Mondelez International Inc,Mondelēz International
+MDT,Medtronic PLC,Medtronic
+MET,MetLife Inc,
+META,Meta Platforms Inc,Meta|Facebook|Instagram|WhatsApp
+MMC,Marsh & McLennan Cos Inc,
+MMM,3M Co,3M
+MNST,Monster Beverage Corp,
+MO,Altria Group Inc,Altria|Philip Morris USA
+MPC,Marathon Petroleum Corp,
+MRK,Merck & Co Inc,Merck
+MRNA,Moderna Inc,
+MRVL,Marvell Technology Inc,Marvell
+MS,Morgan Stanley,
+MSFT,Microsoft Corp,Microsoft|Microsoft Azure|LinkedIn
+MSI,Motorola Solutions Inc,
+MTCH,Match Group Inc,
+MU,Micron Technology Inc,Micron
+MUFG,Mitsubishi UFJ Financial Group Inc,
+NEE,NextEra Energy Inc,
+NEM,Newmont Corp,
+NFLX,Netflix Inc,Netflix
+NKE,Nike Inc,Nike
+NOC,Northrop Grumman Corp,
+NOK,Nokia Oyj,Nokia
+NOW,ServiceNow Inc,
+NSANY,Nissan Motor Co Ltd,Nissan
+NSC,Norfolk Southern Corp,
+NSRGY,Nestle SA,Nestlé
+NTAP,NetApp Inc,
+NTDOY,Nintendo Co Ltd,
+NTR,Nutrien Ltd,
+NUE,Nucor Corp,
+NVDA,NVIDIA Corp,NVIDIA|Nvidia
+NVS,Novartis AG,
+NWSA,News Corp,
+NXPI,NXP Semiconductors NV,NXP
+O,Realty Income Corp,
+ODFL,Old Dominion Freight Line Inc,
+OKE,ONEOK Inc,
+ON,ON Semiconductor Corp,onsemi
+ORCL,Oracle Corp,Oracle
+ORLY,O'Reilly Automotive Inc,
+OTIS,Otis Worldwide Corp,
+OXY,Occidental Petroleum Corp,
+PANW,Palo Alto Networks Inc,
+PAYX,Paychex Inc,
+PBR,Petroleo Brasileiro SA,Petrobras
+PCAR,PACCAR Inc,
+PEP,PepsiCo Inc,PepsiCo|Pepsi|Frito-Lay
+PFE,Pfizer Inc,Pfizer
+PG,Procter & Gamble Co/The,Procter & Gamble|P&G
+PGR,Progressive Corp/The,
+PH,Parker-Hannifin Corp,
+PHG,Koninklijke Philips NV,Philips
+PINS,Pinterest Inc,
+PLD,Prologis Inc,
+PNC,PNC Financial Services Group Inc/The,
+PRU,Prudential Financial Inc,
+PSA,Public Storage,
+PSKY,Paramount Global,Paramount Skydance
+PSX,Phillips 66,
+PYPL,PayPal Holdings Inc,PayPal
+QCOM,Qualcomm Inc,Qualcomm
+QRVO,Qorvo Inc,
+RCL,Royal Caribbean Cruises Ltd,
+REGN,Regeneron Pharmaceuticals Inc,
+RELIANCE,Reliance Industries Ltd,
+RF,Regions Financial Corp,
+RHHBY,Roche Holding AG,
+RIO,Rio Tinto PLC,
+RIVN,Rivian Automotive Inc,
+ROKU,Roku Inc,
+ROST,Ross Stores Inc,
+RSG,Republic Services Inc,
+RTX,RTX Corp,RTX|Raytheon|Raytheon Technologies|Pratt & Whitney|Collins Aerospace
+RY,Royal Bank of Canada,
+SAN,Banco Santander SA,
+SAP,SAP SE,SAP
+SBGSY,Schneider Electric SE,
+SBUX,Starbucks Corp,Starbucks
+SFTBY,SoftBank Group Corp,
+SHEL,Shell PLC,
+SHW,Sherwin-Williams Co/The,
+SIEGY,Siemens AG,
+SLB,Schlumberger NV,
+SMNEY,Siemens Energy AG,
+SNAP,Snap Inc,
+SNOW,Snowflake Inc,
+SNPS,Synopsys Inc,
+SNX,TD Synnex Corp,Synnex
+SNY,Sanofi SA,
+SO,Southern Co/The,
+SONY,Sony Group Corp,Sony
+SPGI,S&P Global Inc,
+SSNLF,Samsung Electronics Co Ltd,Samsung|Samsung Electronics
+STLA,Stellantis NV,Stellantis|Fiat Chrysler Automobiles|Fiat Chrysler|Chrysler
+STM,STMicroelectronics NV,
+STT,State Street Corp,
+STX,Seagate Technology Holdings PLC,
+STZ,Constellation Brands Inc,
+SWKS,Skyworks Solutions Inc,Skyworks
+SYF,Synchrony Financial,
+SYK,Stryker Corp,
+SYY,Sysco Corp,
+T,AT&T Inc,AT&T
+TAK,Takeda Pharmaceutical Co Ltd,Takeda
+TCEHY,Tencent Holdings Ltd,
+TFC,Truist Financial Corp,
+TGT,Target Corp,Target
+TJX,TJX Cos Inc/The,
+TM,Toyota Motor Corp,Toyota
+TMUS,T-Mobile US Inc,T-Mobile
+TRV,Travelers Cos Inc/The,
+TSCO,Tractor Supply Co,
+TSLA,Tesla Inc,Tesla
+TSM,Taiwan Semiconductor Manufacturing Co Ltd,TSMC|Taiwan Semiconductor
+TSN,Tyson Foods Inc,
+TT,Trane Technologies PLC,
+TTE,TotalEnergies SE,
+TTWO,Take-Two Interactive Software Inc,
+TXN,Texas Instruments Inc,Texas Instruments
+UAL,United Airlines Holdings Inc,
+UBS,UBS Group AG,
+UL,Unilever PLC,
+UNH,UnitedHealth Group Inc,UnitedHealth|UnitedHealthcare|Optum|OptumRx
+UNP,Union Pacific Corp,Union Pacific Railroad
+UPS,United Parcel Service Inc,UPS|United Parcel Service
+USB,US Bancorp,
+V,Visa Inc,Visa
+VALE,Vale SA,
+VLO,Valero Energy Corp,
+VOD,Vodafone Group PLC,
+VRTX,Vertex Pharmaceuticals Inc,
+VWAGY,Volkswagen AG,
+VZ,Verizon Communications Inc,Verizon|Verizon Wireless
+WBA,Walgreens Boots Alliance Inc,Walgreens
+WBD,Warner Bros Discovery Inc,
+WDAY,Workday Inc,
+WDC,Western Digital Corp,
+WELL,Welltower Inc,
+WFC,Wells Fargo & Co,Wells Fargo
+WM,Waste Management Inc,
+WMB,Williams Cos Inc/The,
+WMT,Walmart Inc,Walmart|Wal-Mart|Sam's Club
+XOM,Exxon Mobil Corp,ExxonMobil|Exxon Mobil|Exxon
+XYL,Xylem Inc,
+XYZ,Block Inc,
+YUM,Yum! Brands Inc,
+ZM,Zoom Video Communications Inc,
+ZS,Zscaler Inc,
+ZTS,Zoetis Inc,
+ZURVY,Zurich Insurance Group AG,
