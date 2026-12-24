@@ -183,7 +183,8 @@ def _yahoo_json(url: str):
     except FileNotFoundError:
         patient = True
     try:
-        return fetch_json(url, headers=browser_headers(), timeout=40, retries=8 if patient else 0, pause=2.0, growth=1.5, quiet=True)
+        return fetch_json(url, headers=browser_headers(), timeout=40, retries=8 if patient else 0, pause=2.0, growth=1.5, quiet=True,
+                          break_on_429=False)
     except HttpError as e:
         if e.status == 429:
             mark.parent.mkdir(parents=True, exist_ok=True)

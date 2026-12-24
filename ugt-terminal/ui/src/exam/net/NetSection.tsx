@@ -21,8 +21,15 @@ export type Pending = { kind: string; version: number; since: number };
 // --------------------------------------------------------------------------------------------
 // stato
 // --------------------------------------------------------------------------------------------
-export const stepsOf = (status: Load<NetStatus>, projects: readonly string[]) =>
-  (status.state === 'ok' && Array.isArray(status.data.steps) ? status.data.steps.filter((s) => projects.includes(s.project)) : []);
+// I passi di un progetto, più i passi comuni che uno di essi segue (la lettura di notizie e posizioni
+// dalla UGT): un loro guasto lascia il progetto sui dati vecchi, e va detto nella sua pagina.
+export const stepsOf = (status: Load<NetStatus>, projects: readonly string[]) => {
+  if (status.state !== 'ok' || !Array.isArray(status.data.steps)) return [];
+  const all = status.data.steps;
+  const followed = new Set(all.filter((s) => projects.includes(s.project))
+    .flatMap((s) => (s.triggers || []).filter((t) => t.startsWith('step:')).map((t) => t.slice(5))));
+  return all.filter((s) => projects.includes(s.project) || (s.project === 'common' && followed.has(s.name)));
+};
 
 export const serviceStopped = (status: Load<NetStatus>) => {
   if (status.state !== 'ok') return false;
@@ -256,7 +263,9 @@ export const NetSection = ({ course, route, go, status }: {
       )}
       {failed.map((s) => (
         <Notice key={s.name} tone="error" text={<>Il passo «{s.title}» è fallito il {when(s.end)}: {s.message}.{' '}
-          {s.last_ok ? `Le schede mostrano il risultato valido del ${when(s.last_ok)}.` : 'Non c\'è ancora un risultato valido.'}</>} />
+          {s.project !== project.id
+            ? (s.last_ok ? `Il progetto lavora sui dati della sua ultima esecuzione riuscita, del ${when(s.last_ok)}.` : 'Non è ancora riuscito una volta: i dati che fornisce al progetto mancano.')
+            : s.last_ok ? `Le schede mostrano il risultato valido del ${when(s.last_ok)}.` : 'Non c\'è ancora un risultato valido.'}</>} />
       ))}
       {pending && (
         <div className="flex items-center gap-2 border border-cyberBlue/30 bg-cyberBlue/5 px-4 py-2 text-[11px] text-[#9fdcec]">

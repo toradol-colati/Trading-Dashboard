@@ -40,13 +40,14 @@ class SecError(StepError):
     pass
 
 
-def _get(url: str, name: str | None, max_age_hours: float = 0.0) -> bytes:
+def _get(url: str, name: str | None, max_age_hours: float = 0.0, valid=None) -> bytes:
     """Body of a page of the SEC; kept under cache/sec/<name> when a name is given. When the SEC does not
-    answer, a list already on disk is used as it is, however old (a refusal is never hidden)."""
+    answer, or answers with something that is not the list asked for (valid), a list already on disk is used
+    as it is, however old (a refusal is never hidden)."""
     try:
         if name is None:
             return _http.fetch(url, headers=sec_headers(), timeout=300, retries=3)
-        return cached(url, "sec", max_age_hours, name=name, headers=sec_headers(), timeout=120, retries=3)
+        return cached(url, "sec", max_age_hours, name=name, valid=valid, headers=sec_headers(), timeout=120, retries=3)
     except HttpError as e:
         if e.status == 403:
             raise SecError("la SEC rifiuta la richiesta (403): il contatto dichiarato (scheda Controllo di NA 1, oppure "
@@ -71,7 +72,7 @@ def _get(url: str, name: str | None, max_age_hours: float = 0.0) -> bytes:
 def _json(url: str, name: str):
     import json
     try:
-        return json.loads(_get(url, name, 24.0))
+        return json.loads(_get(url, name, 24.0, valid=_http.is_json))
     except ValueError:
         raise SecError(f"elenco della SEC illeggibile ({name})") from None
 
@@ -99,6 +100,14 @@ def fund_ids(ticker: str) -> dict | None:
     return None
 
 
+def _is_xml(body: bytes) -> bool:
+    try:
+        ElementTree.fromstring(body)
+    except ElementTree.ParseError:
+        return False
+    return True
+
+
 _ACCESSION = re.compile(r"/data/(\d+)/(\d{18})/(\d{10}-\d{2}-\d{6})")
 
 
@@ -107,7 +116,7 @@ def filings(ids: dict, count: int = 12) -> list[dict]:
     are listed too, each with its own accession."""
     key = ids["series"] or f"{int(ids['cik']):010d}"
     page = next((n for n in PAGE_SIZES if n >= count), PAGE_SIZES[-1])
-    xml = _get(BROWSE.format(id=key, count=page), f"filings-{key}-{page}.xml", 24.0)
+    xml = _get(BROWSE.format(id=key, count=page), f"filings-{key}-{page}.xml", 24.0, valid=_is_xml)
     try:
         root = ElementTree.fromstring(xml)
     except ElementTree.ParseError:

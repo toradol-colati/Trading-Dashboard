@@ -54,6 +54,7 @@ export type StepStatus = {
   name: string; project: string; title: string; lane: 'light' | 'heavy'; period: 'daily' | 'weekly' | 'after'; running: boolean;
   start?: string | null; end?: string | null; ok?: boolean | null; seconds?: number | null; message?: string | null;
   last_ok?: string | null; data_through?: string | null; warnings?: string[]; seen?: Record<string, number>; next?: string | null;
+  triggers?: string[];                   // ciò che il passo segue: "positions", "step:feed", …
 };
 export type NetStatus = {
   service: string; updated: string; started: string; inputs: Record<string, number>; sec_contact: boolean; steps: StepStatus[];

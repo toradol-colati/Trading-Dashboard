@@ -11,13 +11,14 @@ import gzip
 import io
 import json
 import os
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Iterator
 
 from . import config
 from .http import HttpError, fetch
-from .util import UTC, log, write_bytes_atomic
+from .util import UTC, StepError, log, write_bytes_atomic
 
 BASES = ("https://storage.googleapis.com/data.gdeltproject.org/gdeltv3/gal/",
          "https://data.gdeltproject.org/gdeltv3/gal/")
@@ -55,15 +56,28 @@ def fetch_file(stamp: str, keep: bool | None = None) -> bytes | None:
     raise last if last else RuntimeError("GDELT non raggiungibile")
 
 
+class BadFile(StepError):
+    """A file that does not open: a transfer damaged on the way, or a page served in its place."""
+
+
+def drop(stamp: str) -> None:
+    """Forgets the copy on disk of a file, so that the next reading asks for it again."""
+    (config.cache("gdelt") / f"{stamp}.gal.json.gz").unlink(missing_ok=True)
+
+
 def parse(raw: bytes) -> Iterator[dict]:
-    with gzip.GzipFile(fileobj=io.BytesIO(raw)) as f:
-        for line in f:
-            try:
-                r = json.loads(line)
-            except (json.JSONDecodeError, UnicodeDecodeError):
-                continue
-            if isinstance(r, dict) and r.get("title") and r.get("domain"):
-                yield r
+    """The articles of one file. Raises BadFile when the content is not the compressed file it should be."""
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    continue
+                if isinstance(r, dict) and r.get("title") and r.get("domain"):
+                    yield r
+    except (OSError, EOFError, zlib.error):
+        raise BadFile("file di GDELT illeggibile") from None
 
 
 def declared_time(r: dict) -> datetime | None:

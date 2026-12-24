@@ -23,6 +23,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from . import config, sec
+from .http import is_json
 from .sec import SecError
 from .util import write_bytes_atomic
 
@@ -33,6 +34,7 @@ ANNUAL = ("10-K", "10-K405", "10-KT", "20-F")      # 40-F (Canada) is a cover: t
 LIST_HOURS = 6 * 24.0
 GROUPS = Path(__file__).resolve().parent / "data" / "sic_groups.csv"
 MAX_PAGES = 15                # older pages of the list read to find the report of who files thousands of documents a year
+MIN_REPORT_CHARS = 5000       # an annual report has hundreds of thousands of characters; a page of apologies a few hundred
 _PAGE_NAME = re.compile(r"CIK\d{10}-submissions-\d{3}\.json")
 _DOC_NAME = re.compile(r"[\w.\-]+\.html?", re.I)
 
@@ -85,7 +87,7 @@ def _latest(rows: list[dict]) -> dict | None:
 
 def _list(url: str, name: str) -> dict:
     try:
-        body = json.loads(sec._get(url, name, LIST_HOURS))
+        body = json.loads(sec._get(url, name, LIST_HOURS, valid=is_json))
     except ValueError:
         raise SecError(f"elenco della SEC illeggibile ({name})") from None
     if not isinstance(body, dict):
@@ -199,5 +201,8 @@ def text(filing: dict) -> str:
     except (OSError, EOFError, UnicodeDecodeError):
         path.unlink(missing_ok=True)                  # a broken copy: read again
     body = html_text(sec._get(filing["url"], None))
+    if len(body) < MIN_REPORT_CHARS:
+        # a page of apologies served in place of the document: not kept, so that it is asked again
+        raise SecError(f"il documento ricevuto dalla SEC ha solo {len(body)} caratteri: non è un bilancio")
     write_bytes_atomic(path, gzip.compress(body.encode("utf-8"), 6))
     return body

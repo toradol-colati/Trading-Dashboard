@@ -66,6 +66,27 @@ class Schedule(DataCase):
         heavy = runner.Step("x", "na4", "x", lane="heavy", period="weekly")
         self.assertEqual([runner.retry_wait(heavy, n) for n in (1, 2, 3)], [timedelta(hours=3), timedelta(hours=3), None])
 
+    def test_a_step_cut_by_a_stop_of_the_service_is_taken_up_again(self):
+        t = at(2026, 12, 24, 12, 0)
+        heavy = runner.Step("x", "na2", "x", lane="heavy", period="weekly", timeout=4 * 3600)
+        # the machine lost power one hour into the first run: the state holds a start and nothing else
+        write_json(config.DATA / "state.json", {"steps": {"x": {"start": iso(at(2026, 12, 24, 9, 0)), "seen": {}},
+                                                           "y": {"start": iso(at(2026, 12, 24, 2, 31)), "end": iso(at(2026, 12, 24, 2, 40)), "ok": True}}})
+        state = runner.State()
+        self.assertIsNone(runner.is_due(heavy, state.step("x"), t, {}))                  # before: nothing said it had to run again
+        self.assertEqual(state.mark_interrupted(), ["x"])
+        st = state.step("x")
+        self.assertEqual((st["ok"], st["cut"], st["fails"], st["message"]), (False, 1, 1, "interrotto dallo spegnimento del servizio"))
+        self.assertEqual(runner.is_due(heavy, st, t, {}), "ripresa dopo un'interruzione")
+        self.assertEqual(state.mark_interrupted(), [])                                   # the end is written: not counted twice
+        self.assertNotIn("cut", state.step("y"))
+        # cut again and again: twice it is taken up at once, then it waits like a failed step (a heavy one: until its next time)
+        for cut, due in ((2, "ripresa dopo un'interruzione"), (3, None)):
+            st["end"], st["start"] = iso(at(2026, 12, 24, 9 + cut, 0)), iso(at(2026, 12, 24, 9 + cut, 1))      # taken up, and cut again
+            state.mark_interrupted()
+            self.assertEqual((st["cut"], runner.is_due(heavy, st, at(2026, 12, 24, 20, 0), {})), (cut, due))
+        self.assertEqual(runner.is_due(heavy, st, at(2026, 12, 27, 2, 30), {}), "esecuzione programmata")
+
     def test_a_step_that_reads_the_sec_runs_again_when_the_contact_appears(self):
         t = at(2026, 12, 24, 12, 0)
         reader = runner.Step("x", "na2", "x", lane="heavy", period="weekly", sec=True)
@@ -152,10 +173,11 @@ class Running(DataCase):
         self.assertEqual(st["message"], "dato mancante")
         self.assertEqual(st["fails"], 1)
 
-    def test_crash_shows_last_line(self):
+    def test_a_crash_is_said_with_its_cause(self):
         st = self.run_mode("crash")
         self.assertFalse(st["ok"])
-        self.assertIn("guasto imprevisto", st["message"])
+        self.assertEqual(st["message"], "errore inatteso (RuntimeError: guasto imprevisto); i dettagli sono nel registro del passo")
+        self.assertIn("Traceback", (config.logs() / "selftest.log").read_text(encoding="utf-8"))
 
     def test_timeout_kills_the_step(self):
         quick = runner.Step("selftest", "common", "Prova", timeout=1)
@@ -163,6 +185,26 @@ class Running(DataCase):
         self.assertFalse(st["ok"])
         self.assertIn("tempo massimo superato", st["message"])
         self.assertLess(st["seconds"], 20)
+
+    def test_a_stop_of_the_service_is_not_a_failure_of_the_step(self):
+        runner._stop.set()
+        try:
+            st = self.run_mode("sleep")
+        finally:
+            runner._stop.clear()
+        self.assertEqual((st["ok"], st["cut"], st["message"]), (False, 1, "interrotto dall'arresto del servizio"))
+        self.assertEqual(runner.is_due(SELF, st, runner.now(), runner.versions(runner.State().data)), "ripresa dopo un'interruzione")
+        st = self.run_mode("fail")                                   # a failure of its own: no more taken up at once
+        self.assertEqual(st["cut"], 0)
+        self.assertIsNone(runner.is_due(SELF, st, runner.now(), runner.versions(runner.State().data)))
+        self.assertEqual(self.run_mode("ok")["cut"], 0)
+
+    def test_the_status_lists_what_each_step_follows(self):
+        self.run_mode("ok")
+        steps = {s["name"]: s for s in read_json(config.DATA / "status.json")["steps"]}
+        self.assertEqual(steps["feed"]["triggers"], [])
+        self.assertIn("step:feed", steps["na4_copies"]["triggers"])
+        self.assertEqual(steps["na1_study"]["triggers"], ["step:na1_daily"])
 
     def test_failure_keeps_previous_valid_date(self):
         self.run_mode("ok")

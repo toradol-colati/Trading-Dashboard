@@ -12,6 +12,10 @@ Schedule: daily steps at 02:30 UTC (two hours after the exam-projects service), 
 on Sunday at 02:30 UTC. A step that has never run is due at once. A step with period "after" has no
 time of its own: it runs each time one of the steps or inputs it follows changes.
 
+A step that was running when the service stopped (the machine lost power, the container was
+restarted) is taken up again as soon as the service is back, twice in a row at most: what it had
+already downloaded is on disk. After that it waits like any failed step.
+
     python3 -m xn.runner                 service loop
     python3 -m xn.runner --once [steps]  run the given steps (default: all) once, in order
     python3 -m xn.runner --list          list of the steps
@@ -34,6 +38,7 @@ from .util import UTC, iso, log, now, parse_ts, read_json, write_json
 RUN_HOUR, RUN_MINUTE = 2, 30          # UTC
 WEEKLY_WEEKDAY = 6                    # Sunday (Monday is 0)
 POLL_SECONDS = 15
+MAX_RESUMES = 2                       # times in a row a step interrupted by a stop of the service is taken up again at once
 INPUT_KINDS = ("positions", "forecasts", "candidates", "tokens", "files", "settings")
 
 
@@ -142,6 +147,8 @@ def is_due(step: Step, st: dict, t: datetime, v: dict[str, int]) -> str | None:
     if step.sec and st.get("contact") is False and v.get("sec_contact"):
         return "contatto per la SEC inserito"
     if st.get("ok") is False:
+        if 0 < int(st.get("cut", 0)) <= MAX_RESUMES:
+            return "ripresa dopo un'interruzione"
         wait = retry_wait(step, int(st.get("fails", 1)))
         end = parse_ts(st.get("end")) or start
         if wait is not None and t >= end + wait:
@@ -158,7 +165,11 @@ class State:
         self.lock = threading.Lock()
         try:
             self.data = read_json(self.path, None) or {}
-        except ValueError:
+        except ValueError as e:                    # every step runs again: what is on disk makes most of them short
+            log(f"stato illeggibile, i passi ripartono da capo: {e}")
+            self.data = {}
+        if not isinstance(self.data, dict) or not isinstance(self.data.get("steps", {}), dict):
+            log("stato in un formato inatteso, i passi ripartono da capo")
             self.data = {}
         self.data.setdefault("steps", {})
         self.running: dict[str, str] = {}          # lane -> step name
@@ -166,6 +177,20 @@ class State:
 
     def step(self, name: str) -> dict:
         return self.data["steps"].setdefault(name, {})
+
+    def mark_interrupted(self) -> list[str]:
+        """Called when the service starts: a run that began and never ended was cut by the stop of the
+        service (a power cut leaves no time to write anything). It becomes a failed run with its reason,
+        so that the page says it and the step is taken up again. Returns the names of the steps."""
+        cut = []
+        t = iso(now())
+        for name, st in self.data["steps"].items():
+            start, end = parse_ts(st.get("start")), parse_ts(st.get("end"))
+            if start is not None and (end is None or end < start):
+                st.update(ok=False, end=t, seconds=None, message="interrotto dallo spegnimento del servizio",
+                          cut=int(st.get("cut", 0)) + 1, fails=int(st.get("fails", 0)) + 1)
+                cut.append(name)
+        return cut
 
     def save(self) -> None:
         """State of the runner and the status file read by the API (both written atomically)."""
@@ -180,7 +205,7 @@ class State:
                 "running": s.name in self.running.values(),
                 "start": st.get("start"), "end": st.get("end"), "ok": st.get("ok"), "seconds": st.get("seconds"),
                 "message": st.get("message"), "last_ok": st.get("last_ok"), "data_through": st.get("data_through"),
-                "warnings": st.get("warnings", []), "seen": st.get("seen", {}),
+                "warnings": st.get("warnings", []), "seen": st.get("seen", {}), "triggers": list(s.triggers),
                 "next": iso(next_boundary(s.period, t)),
             })
         write_json(config.DATA / "status.json", {
@@ -275,9 +300,11 @@ def run_step(step: Step, state: State, reason: str) -> bool:
             st["warnings"] = res.get("warnings") or []
             st["last_ok"] = iso(t1)
             st["fails"] = 0
+            st["cut"] = 0
             st["runs_ok"] = int(st.get("runs_ok", 0)) + 1
         else:
             st["fails"] = int(st.get("fails", 0)) + 1
+            st["cut"] = int(st.get("cut", 0)) + 1 if _stop.is_set() else 0
             if _stop.is_set():
                 st["message"] = "interrotto dall'arresto del servizio"
             elif timed_out:
@@ -327,9 +354,12 @@ def lane_loop(lane: str, state: State) -> None:
                     with state.lock:
                         st = state.step(s.name)
                         st.update(ok=False, end=iso(now()), message=f"errore del servizio: {e}",
-                                  fails=int(st.get("fails", 0)) + 1)
+                                  fails=int(st.get("fails", 0)) + 1, cut=0)
                         state.running.pop(lane, None)
-                        state.save()
+                        try:
+                            state.save()
+                        except Exception as e2:      # a disk that cannot be written: said in the log, tried again at the next change
+                            log(f"stato non scritto: {e2!r}")
                 ran = True
                 break                        # re-evaluate from the top: order and triggers may have changed
         if not ran:
@@ -338,9 +368,12 @@ def lane_loop(lane: str, state: State) -> None:
 
 def serve() -> None:
     state = State()
-    # a step interrupted by a restart of the container is not "running" any more
+    # a step interrupted by a restart of the container is not "running" any more: it is recorded as cut and taken up again
     with state.lock:
+        cut = state.mark_interrupted()
         state.save()
+    if cut:
+        log("passi interrotti dallo spegnimento del servizio: " + ", ".join(cut))
 
     def stop(signum, frame):
         log(f"arresto richiesto (segnale {signum})")
@@ -358,7 +391,10 @@ def serve() -> None:
     while not _stop.is_set():
         _stop.wait(60)
         with state.lock:                     # keeps "updated" fresh: the page tells a stopped service
-            state.save()
+            try:
+                state.save()
+            except Exception as e:           # the page will say that the state is old; the lanes go on
+                log(f"stato non scritto: {e!r}")
     for th in lanes:
         th.join(timeout=30)
     log("exam-networks fermo")

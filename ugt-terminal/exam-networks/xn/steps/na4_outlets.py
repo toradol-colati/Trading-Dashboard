@@ -101,7 +101,12 @@ def read_batch(day: str, keep_text: bool = False) -> Batch:
                 continue
             b.files_ok += is_main
             c_hours = (gdelt.crawl_time(stamp) - d0).total_seconds() / 3600
-            for r in gdelt.parse(raw):
+            try:
+                rows = list(gdelt.parse(raw))
+            except gdelt.BadFile as e:
+                gdelt.drop(stamp)                        # asked again at the next run: the day is not counted until it is whole
+                raise StepError(f"{e} ({stamp}): sarà scaricato di nuovo") from None
+            for r in rows:
                 b.total += is_main
                 if r.get("lang") not in LANGS:
                     continue

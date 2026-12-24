@@ -52,7 +52,7 @@ class Lists(DataCase):
     def fake(self, pages: dict[str, bytes]):
         self.asked: list[str] = []
 
-        def get(url, name, max_age_hours=0.0):
+        def get(url, name, max_age_hours=0.0, valid=None):
             self.asked.append(url)
             if url not in pages:
                 raise SecError(f"la SEC non ha il documento richiesto ({url})")
@@ -111,7 +111,7 @@ class Lists(DataCase):
 
     def test_the_text_is_read_once_and_kept(self):
         filing = {"cik": 1234, "accession": "0001234-27-000005", "url": "https://www.sec.gov/Archives/edgar/data/1234/000123427000005/acme-20261231.htm"}
-        with self.fake({filing["url"]: PAGE.encode()}):
+        with self.fake({filing["url"]: PAGE.encode()}), mock.patch.object(edgar, "MIN_REPORT_CHARS", 0):
             first = edgar.text(filing)
             second = edgar.text(filing)
         self.assertEqual(first, second)
@@ -119,9 +119,24 @@ class Lists(DataCase):
         self.assertEqual(len(self.asked), 1)
         # a broken copy on disk is read again from the SEC
         edgar._path(filing).write_bytes(b"not gzip")
-        with self.fake({filing["url"]: PAGE.encode()}):
+        with self.fake({filing["url"]: PAGE.encode()}), mock.patch.object(edgar, "MIN_REPORT_CHARS", 0):
             self.assertEqual(edgar.text(filing), first)
         self.assertEqual(len(self.asked), 1)
+
+    def test_a_page_served_in_place_of_the_report_is_not_kept(self):
+        filing = {"cik": 1234, "accession": "0001234-27-000005", "url": "https://www.sec.gov/Archives/edgar/data/1234/000123427000005/acme-20261231.htm"}
+        sorry = b"<html><body><h1>Request Rate Threshold Exceeded</h1><p>Please come back later.</p></body></html>"
+        with self.fake({filing["url"]: sorry}):
+            with self.assertRaisesRegex(SecError, "non è un bilancio"):
+                edgar.text(filing)
+            self.assertFalse(edgar.on_disk(filing))
+            with self.assertRaises(SecError):
+                edgar.text(filing)
+        self.assertEqual(len(self.asked), 2)                         # asked again: nothing was kept
+        long = ("<html><body>" + "<p>Our competitors include Caterpillar and many others in every market we serve.</p>" * 80 + "</body></html>").encode()
+        with self.fake({filing["url"]: long}):
+            self.assertGreater(len(edgar.text(filing)), edgar.MIN_REPORT_CHARS)
+        self.assertTrue(edgar.on_disk(filing))
 
 
 if __name__ == "__main__":

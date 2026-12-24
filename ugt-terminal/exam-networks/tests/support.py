@@ -5,13 +5,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from xn import config
+from xn import config, http
 
 
 class DataCase(unittest.TestCase):
     """A test with its own /data and /input."""
 
     def setUp(self):
+        http._down.clear()                     # a host found unreachable by another test is asked again
         self._old = (config.DATA, config.INPUT)
         self.tmp = Path(tempfile.mkdtemp(prefix="xn-test-"))
         config.DATA = self.tmp / "data"

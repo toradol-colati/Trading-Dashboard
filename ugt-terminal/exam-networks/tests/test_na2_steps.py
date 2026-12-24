@@ -85,7 +85,7 @@ class World(DataCase):
         self.asked: list[str] = []
         self.down = False                                # True: the SEC answers nothing
 
-        def get(url, name, max_age_hours=0.0):
+        def get(url, name, max_age_hours=0.0, valid=None):
             self.asked.append(url)
             if self.down:
                 raise SecError("la SEC non risponde (HTTP 0)")
@@ -93,7 +93,8 @@ class World(DataCase):
                 raise SecError(f"la SEC non ha il documento richiesto ({url.rsplit('/', 2)[-2]})")
             return self.pages[url]
         self.patches = [mock.patch.object(sec, "_get", side_effect=get), mock.patch.object(na2, "universe", return_value=self.universe),
-                        mock.patch.object(http, "fetch", side_effect=AssertionError("nessuna richiesta vera nei test"))]
+                        mock.patch.object(http, "fetch", side_effect=AssertionError("nessuna richiesta vera nei test")),
+                        mock.patch.object(edgar, "MIN_REPORT_CHARS", 0)]            # the reports of this world are a few sentences
         for p in self.patches:
             p.start()
 
@@ -297,7 +298,7 @@ class Weekly(World):
     def test_an_sec_that_stops_answering_is_left_alone(self):
         self.pages = {sec.TICKERS: self.pages[sec.TICKERS]}
 
-        def get(url, name, max_age_hours=0.0):
+        def get(url, name, max_age_hours=0.0, valid=None):
             self.asked.append(url)
             if url == sec.TICKERS:
                 return self.pages[url]

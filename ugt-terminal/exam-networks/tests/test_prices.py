@@ -108,6 +108,35 @@ class Yahoo(DataCase):
                 prices.yahoo("CCC", start="2026-12-01")
         self.assertEqual(f.call_args.kwargs["retries"], 8)
 
+    def test_a_refusal_of_yahoo_does_not_stop_the_next_requests_in_the_client(self):
+        """Through the real client: after a 429 that outlasted the tries, the second symbol reaches Yahoo once."""
+        import io
+        import json
+        import urllib.error
+        asked = []
+
+        class Answer(io.BytesIO):
+            headers = {}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def urlopen(req, timeout=None):
+            asked.append(req.full_url)
+            if "/AAA?" in req.full_url:
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, io.BytesIO(b""))
+            return Answer(json.dumps(chart(["2026-12-14"], [10.0])).encode())
+
+        with mock.patch("urllib.request.urlopen", urlopen), mock.patch("time.sleep", lambda s: None):
+            with self.assertRaises(prices.PriceError):
+                prices.yahoo("AAA", start="2026-12-01")
+            self.assertEqual(len(asked), 9)                       # the first try and eight more
+            self.assertEqual(prices.yahoo("BBB", start="2026-12-01").dates, ["2026-12-14"])
+        self.assertEqual(len(asked), 10)
+
     def test_unknown_symbol(self):
         with mock.patch.object(prices, "fetch_json", return_value={"chart": {"error": {"code": "Not Found"}, "result": None}}):
             with self.assertRaisesRegex(prices.PriceError, "non conosce"):

@@ -6,6 +6,7 @@ import math
 import os
 import sys
 import tempfile
+import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator
@@ -230,7 +231,8 @@ def finish(step: str, message: str, data_through: str | None = None, warnings: l
 
 def run_step(step: str, main) -> None:
     """Entry point of a step module: turns a StepError, or a source that does not answer, into a
-    clean message and exit code 2."""
+    clean message and exit code 2. A failure nobody foresaw leaves its trace in the log of the step and
+    one line for the page, exit code 1."""
     from .http import HttpError
     try:
         main()
@@ -240,3 +242,9 @@ def run_step(step: str, main) -> None:
     except HttpError as e:
         print(f"STEP_ERROR: fonte non raggiungibile ({e})", flush=True)
         sys.exit(2)
+    except Exception as e:
+        traceback.print_exc()
+        sys.stderr.flush()
+        what = " ".join(str(e).split())[:160]
+        print(f"STEP_ERROR: errore inatteso ({type(e).__name__}{': ' + what if what else ''}); i dettagli sono nel registro del passo", flush=True)
+        sys.exit(1)

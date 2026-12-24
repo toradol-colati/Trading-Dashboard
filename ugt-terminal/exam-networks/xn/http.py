@@ -1,14 +1,17 @@
 """HTTP client of the service (standard library only).
 
 Every request is throttled per host, retried with a growing pause on temporary failures
-(429, 5xx, timeouts) and never retried on a refusal (403, 404): a refusal is reported as it is.
-Responses can be kept on disk for a given time, so that a step that stops half-way resumes
-without downloading again.
+(429, 5xx, timeouts, a transfer cut half-way) and never retried on a refusal (403, 404): a
+refusal is reported as it is. A host that did not answer after all the tries is not asked
+again for a few minutes: the other requests of the step fail at once instead of waiting each
+its own round of tries. Responses can be kept on disk for a given time, so that a step that
+stops half-way resumes without downloading again; a response in the wrong format is never kept.
 """
 from __future__ import annotations
 
 import gzip
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -42,8 +45,16 @@ MIN_INTERVAL = {
 DEFAULT_INTERVAL = 0.05
 RETRY_STATUS = {408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 524}
 
+# Failures of the transfer itself, to be tried again: the connection, a body cut before its end, a
+# compressed body that does not open.
+TEMPORARY = (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError, http.client.HTTPException,
+             EOFError, zlib.error)
+DOWN_MEMORY = 300.0        # seconds during which a host that did not answer is not asked again
+DOWN_AFTER = 1             # retries a request must have had before its failure says something about the host
+
 _lock = threading.Lock()
 _last: dict[str, float] = {}
+_down: dict[str, tuple[float, str]] = {}      # host -> (when it failed, how), in this process
 
 
 class HttpError(Exception):
@@ -51,6 +62,20 @@ class HttpError(Exception):
         super().__init__(f"HTTP {status} da {urllib.parse.urlsplit(url).netloc}{(': ' + detail) if detail else ''}")
         self.status = status
         self.url = url
+
+
+def _check_up(host: str, url: str) -> None:
+    was = _down.get(host)
+    if was is None:
+        return
+    if time.monotonic() - was[0] < DOWN_MEMORY:
+        raise HttpError(0, url, f"non raggiungibile poco fa ({was[1]}): richiesta non ripetuta")
+    _down.pop(host, None)
+
+
+def _mark_down(host: str, how: str, retries: int) -> None:
+    if retries >= DOWN_AFTER:
+        _down[host] = (time.monotonic(), how)
 
 
 def _throttle(host: str) -> None:
@@ -100,6 +125,15 @@ def browser_headers() -> dict[str, str]:
             "Accept": "application/json,text/plain,*/*"}
 
 
+def _how(e: Exception) -> str:
+    """A transfer failure in a few words."""
+    if isinstance(e, http.client.IncompleteRead):
+        return "trasferimento interrotto"
+    if isinstance(e, (EOFError, zlib.error, gzip.BadGzipFile)):
+        return "risposta compressa illeggibile"
+    return str(getattr(e, "reason", e)) or type(e).__name__
+
+
 def _decode(body: bytes, encoding: str | None) -> bytes:
     enc = (encoding or "").lower()
     if enc == "gzip":
@@ -113,10 +147,14 @@ def _decode(body: bytes, encoding: str | None) -> bytes:
 
 
 def fetch(url: str, *, headers: dict[str, str] | None = None, data: bytes | None = None, method: str | None = None,
-          timeout: float = 60, retries: int = 4, quiet: bool = False, pause: float = 3.0, growth: float = 3.0) -> bytes:
+          timeout: float = 60, retries: int = 4, quiet: bool = False, pause: float = 3.0, growth: float = 3.0,
+          break_on_429: bool = True) -> bytes:
     """Body of the response. Raises HttpError on a refusal and after the last failed retry.
-    The wait before retry number k is pause * growth ** k seconds, at most 90."""
+    The wait before retry number k is pause * growth ** k seconds, at most 90.
+    break_on_429=False: a 429 that outlasts the tries does not stop the next requests to the host (Yahoo
+    refuses a share of the requests whatever their pace, and its caller keeps its own memory of it)."""
     host = urllib.parse.urlsplit(url).netloc
+    _check_up(host, url)
     hdrs = {"User-Agent": config.USER_AGENT, "Accept-Encoding": "gzip"}
     hdrs.update(headers or {})
     last: Exception | None = None
@@ -134,12 +172,16 @@ def fetch(url: str, *, headers: dict[str, str] | None = None, data: bytes | None
             except Exception:
                 detail = ""
             if status not in RETRY_STATUS or attempt == retries:
+                if status == 429 and break_on_429:      # still refused for the pace after all the pauses
+                    _mark_down(host, "troppe richieste (429)", retries)
                 raise HttpError(status, url, detail) from None
             wait = min(120.0, float(retry_after)) if (retry_after or "").isdigit() else min(90.0, pause * growth ** attempt)
             last = HttpError(status, url, detail)
-        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError) as e:
+        except TEMPORARY as e:
             if attempt == retries:
-                raise HttpError(0, url, f"non raggiungibile ({getattr(e, 'reason', e)})") from None
+                how = _how(e)
+                _mark_down(host, how, retries)
+                raise HttpError(0, url, f"non raggiungibile ({how})") from None
             wait = min(90.0, pause * growth ** attempt)
             last = e
         if not quiet:
@@ -171,8 +213,10 @@ def cache_path(source: str, url: str, suffix: str = "") -> Path:
     return config.cache(source) / f"{key}{suffix}"
 
 
-def cached(url: str, source: str, max_age_hours: float, *, name: str | None = None, **kw: Any) -> bytes:
-    """Response kept on disk under cache/<source>/ and reused while younger than max_age_hours."""
+def cached(url: str, source: str, max_age_hours: float, *, name: str | None = None, valid=None, **kw: Any) -> bytes:
+    """Response kept on disk under cache/<source>/ and reused while younger than max_age_hours.
+    valid: a function of the body; when it says no (or raises ValueError) the response is not kept and the
+    request fails, so that a page of apologies served in place of the data is asked again the next time."""
     path = config.cache(source) / name if name else cache_path(source, url)
     try:
         if time.time() - path.stat().st_mtime < max_age_hours * 3600:
@@ -180,15 +224,27 @@ def cached(url: str, source: str, max_age_hours: float, *, name: str | None = No
     except FileNotFoundError:
         pass
     body = fetch(url, **kw)
+    if valid is not None:
+        try:
+            ok = valid(body)
+        except ValueError:
+            ok = False
+        if not ok:
+            raise HttpError(0, url, "risposta in un formato inatteso")
     write_bytes_atomic(path, body)
     return body
 
 
+def is_json(body: bytes) -> bool:
+    json.loads(body)            # a ValueError says no
+    return True
+
+
 def cached_json(url: str, source: str, max_age_hours: float, **kw: Any) -> Any:
-    body = cached(url, source, max_age_hours, **kw)
+    body = cached(url, source, max_age_hours, valid=is_json, **kw)
     try:
         return json.loads(body)
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except (json.JSONDecodeError, UnicodeDecodeError):          # a file on disk damaged afterwards
         raise HttpError(0, url, "risposta non in formato JSON") from None
 
 
@@ -204,6 +260,7 @@ def download(url: str, dest: Path | str, *, headers: dict[str, str] | None = Non
         hdrs["Accept-Encoding"] = "gzip"
     hdrs.update(headers or {})
     tmp = dest.with_name(f".{dest.name}.part")
+    _check_up(host, url)
     for attempt in range(retries + 1):
         _throttle(host)
         try:
@@ -242,10 +299,12 @@ def download(url: str, dest: Path | str, *, headers: dict[str, str] | None = Non
         except StepError:
             _unlink(tmp)
             raise
-        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError, zlib.error) as e:
+        except TEMPORARY as e:
             if attempt == retries:
                 _unlink(tmp)
-                raise HttpError(0, url, f"non raggiungibile ({getattr(e, 'reason', e)})") from None
+                how = _how(e)
+                _mark_down(host, how, retries)
+                raise HttpError(0, url, f"non raggiungibile ({how})") from None
             pause = min(90.0, 3.0 * 3 ** attempt)
         log(f"  nuovo tentativo di scaricamento tra {pause:.0f} s da {host}")
         time.sleep(pause)
