@@ -300,6 +300,12 @@ class StepError(Exception):
     """A failure with a message meant for the UGT page (in Italian, no stack trace needed)."""
 
 
+class Waiting(StepError):
+    """The step cannot work yet because something it needs has not arrived: a value typed in the page, the
+    result of another step. Not a malfunction: the page says the step is waiting, and the runner tries it
+    again at its schedule or when what it follows changes, not after a pause."""
+
+
 # What the disk of the server answers when it cannot take a write: full, over a quota, mounted read-only, faulty.
 DISK_ERRORS = {errno.ENOSPC: "spazio esaurito", errno.EDQUOT: "spazio esaurito", errno.EROFS: "disco in sola lettura",
                errno.EIO: "errore del disco"}
@@ -319,11 +325,14 @@ def finish(step: str, message: str, data_through: str | None = None, warnings: l
 
 def run_step(step: str, main) -> None:
     """Entry point of a step module: turns a StepError, or a source that does not answer, into a
-    clean message and exit code 2. A failure nobody foresaw leaves its trace in the log of the step and
-    one line for the page, exit code 1."""
+    clean message and exit code 2 (3 for a step that is only waiting for something). A failure nobody
+    foresaw leaves its trace in the log of the step and one line for the page, exit code 1."""
     from .http import HttpError
     try:
         main()
+    except Waiting as e:
+        print(f"STEP_WAITS: {e}", flush=True)
+        sys.exit(3)
     except StepError as e:
         print(f"STEP_ERROR: {e}", flush=True)
         sys.exit(2)

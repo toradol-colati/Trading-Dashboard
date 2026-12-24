@@ -351,7 +351,7 @@ def main() -> None:
         c = funds.load(base) if f.get("as_of") else None
         frows.append(dict(f, open=pages.source_text(c) if c else None, update=updates.get(base)))
     checks = {"overlap": overlap_check(), "unknown_ugt": unknown_ugt(),
-              "missing": None if body else "Le composizioni dei fondi non sono ancora state lette (passo «Composizione dei fondi»)."}
+              "missing": None if body else "Le composizioni dei fondi non sono ancora state lette (passo «Composizione dei fondi (SEC, file caricati)»)."}
     B.write_tab("na1", "controllo", pages.check_blocks(frows, checks, tolerance), data_through=through, extra={"inputs_version": versions})
 
     unvalued = len(look["unvalued"])

@@ -12,6 +12,16 @@ Schedule: daily steps at 02:30 UTC (two hours after the exam-projects service), 
 on Sunday at 02:30 UTC. A step that has never run is due at once. A step with period "after" has no
 time of its own: it runs each time one of the steps or inputs it follows changes.
 
+A failed step is tried again after a pause: a daily one after 30 minutes, then 1, 2 and 4 hours;
+a heavy one twice, three hours apart. When the pauses are over a daily step waits for its next night,
+and a weekly one is tried once a night until it succeeds (a source down for a day must not leave a
+project empty for a week).
+
+A step can also end "waiting" (xn.util.Waiting, exit code 3): it lacks something it cannot get by
+itself, such as the contact for the SEC typed in the page or the result of another step. That is not
+a failure: the page says what is missing, and the step runs again at its schedule or as soon as what
+it follows changes, without the pauses above.
+
 A step that was running when the service stopped (the machine lost power, the container was
 restarted) is taken up again as soon as the service is back, twice in a row at most: what it had
 already downloaded is on disk. After that it waits like any failed step.
@@ -146,14 +156,32 @@ def is_due(step: Step, st: dict, t: datetime, v: dict[str, int]) -> str | None:
         return "aggiornamento di " + ", ".join(changed)
     if step.sec and st.get("contact") is False and v.get("sec_contact"):
         return "contatto per la SEC inserito"
-    if st.get("ok") is False:
+    if st.get("ok") is False and not st.get("waits"):   # a step that waits for something follows its schedule and its triggers
         if 0 < int(st.get("cut", 0)) <= MAX_RESUMES:
             return "ripresa dopo un'interruzione"
         wait = retry_wait(step, int(st.get("fails", 1)))
         end = parse_ts(st.get("end")) or start
         if wait is not None and t >= end + wait:
             return "nuovo tentativo"
+        waits_for_contact = step.sec and st.get("contact") is False and not v.get("sec_contact")
+        if step.period == "weekly" and start < last_boundary("daily", t) and not waits_for_contact:
+            return "nuovo tentativo notturno"       # not a week later: a source down for a day would leave the project empty for seven
     return None
+
+
+def next_try(step: Step, st: dict, t: datetime) -> datetime | None:
+    """When the step is tried next: at its schedule, or sooner after a failure."""
+    b = next_boundary(step.period, t)
+    if st.get("ok") is not False or st.get("waits"):
+        return b
+    times = [b] if b is not None else []
+    wait = retry_wait(step, int(st.get("fails", 1)))
+    end = parse_ts(st.get("end")) or parse_ts(st.get("start"))
+    if wait is not None and end is not None:
+        times.append(max(end + wait, t))
+    if step.period == "weekly" and not (step.sec and st.get("contact") is False and not sec_user_agent()):
+        times.append(next_boundary("daily", t))
+    return min(times) if times else None
 
 
 # ------------------------------------------------------------------------------------------
@@ -187,7 +215,7 @@ class State:
         for name, st in self.data["steps"].items():
             start, end = parse_ts(st.get("start")), parse_ts(st.get("end"))
             if start is not None and (end is None or end < start):
-                st.update(ok=False, end=t, seconds=None, message="interrotto dallo spegnimento del servizio",
+                st.update(ok=False, waits=False, end=t, seconds=None, message="interrotto dallo spegnimento del servizio",
                           cut=int(st.get("cut", 0)) + 1, fails=int(st.get("fails", 0)) + 1)
                 cut.append(name)
         return cut
@@ -204,9 +232,10 @@ class State:
                 "name": s.name, "project": s.project, "title": s.title, "lane": s.lane, "period": s.period,
                 "running": s.name in self.running.values(),
                 "start": st.get("start"), "end": st.get("end"), "ok": st.get("ok"), "seconds": st.get("seconds"),
+                "waits": st.get("ok") is False and bool(st.get("waits")),
                 "message": st.get("message"), "last_ok": st.get("last_ok"), "data_through": st.get("data_through"),
                 "warnings": st.get("warnings", []), "seen": st.get("seen", {}), "triggers": list(s.triggers),
-                "next": iso(next_boundary(s.period, t)),
+                "next": iso(next_try(s, st, t)),
             })
         write_json(config.DATA / "status.json", {
             "service": "exam-networks", "updated": iso(t), "started": self.started,
@@ -284,6 +313,7 @@ def run_step(step: Step, state: State, reason: str) -> bool:
         logf.close()
     t1 = now()
     ok = rc == 0 and not timed_out
+    waits = rc == 3 and not timed_out and not _stop.is_set()       # the step says it lacks something it cannot get by itself
     with state.lock:
         st = state.step(step.name)
         st["end"] = iso(t1)
@@ -295,6 +325,7 @@ def run_step(step: Step, state: State, reason: str) -> bool:
                 res = read_json(result_path, None) or {}
             except ValueError:
                 pass
+            st["waits"] = False
             st["message"] = res.get("message") or "eseguito"
             st["data_through"] = res.get("data_through") or st.get("data_through")
             st["warnings"] = res.get("warnings") or []
@@ -303,7 +334,8 @@ def run_step(step: Step, state: State, reason: str) -> bool:
             st["cut"] = 0
             st["runs_ok"] = int(st.get("runs_ok", 0)) + 1
         else:
-            st["fails"] = int(st.get("fails", 0)) + 1
+            st["waits"] = waits
+            st["fails"] = 0 if waits else int(st.get("fails", 0)) + 1
             st["cut"] = int(st.get("cut", 0)) + 1 if _stop.is_set() else 0
             if _stop.is_set():
                 st["message"] = "interrotto dall'arresto del servizio"
@@ -311,13 +343,14 @@ def run_step(step: Step, state: State, reason: str) -> bool:
                 st["message"] = f"tempo massimo superato ({step.timeout // 60} min)"
             else:
                 tail = _tail(config.logs() / f"{step.name}.log")
-                err = [ln for ln in tail if ln.startswith("STEP_ERROR: ")]
+                mark = "STEP_WAITS: " if waits else "STEP_ERROR: "
+                err = [ln for ln in tail if ln.startswith(mark)]
                 last = next((ln for ln in reversed(tail) if ln.strip()), "")
-                st["message"] = err[-1][len("STEP_ERROR: "):] if err else (
+                st["message"] = err[-1][len(mark):] if err else (
                     "terminato dal sistema (memoria esaurita?)" if rc < 0 else f"errore: {last.strip()[:200]}")
         state.running.pop(step.lane, None)
         state.save()
-    log(f"[{step.name}] {'riuscito' if ok else 'FALLITO'} in {st['seconds']} s: {st['message']}")
+    log(f"[{step.name}] {'riuscito' if ok else 'in attesa' if waits else 'FALLITO'} in {st['seconds']} s: {st['message']}")
     return ok
 
 

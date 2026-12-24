@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from . import config, inputs
-from .util import DISK_ERRORS, StepError, disk_message, log, write_bytes_atomic
+from .util import DISK_ERRORS, StepError, Waiting, disk_message, log, write_bytes_atomic
 
 # Minimum pause between two requests to the same host, in seconds. The SEC allows 10 requests
 # a second; OpenFIGI without a key allows 25 a minute; DefiLlama answers 429 above a few a second.
@@ -204,7 +204,7 @@ def sec_headers() -> dict[str, str]:
     """Headers for sec.gov. Without a declared contact the SEC answers 403: better to stop here."""
     ua = sec_user_agent()
     if not ua:
-        raise StepError(NO_CONTACT)
+        raise Waiting(NO_CONTACT)
     return {"User-Agent": ua, "Accept-Encoding": "gzip, deflate"}
 
 

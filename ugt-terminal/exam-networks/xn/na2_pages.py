@@ -89,7 +89,7 @@ def links_blocks(every: list[dict], stored: dict[str, dict], summary: dict | Non
         B.kpi("Aggiunti da file", fmt_num(sum(1 for x in every if x["origin"] == "file")), times(len(files), "file caricato", "file caricati")),
     ])]
     if summary is None:
-        out.append(B.notice("I bilanci non sono ancora stati letti (passo «Legami dai bilanci»)" + (": la tabella mostra solo i legami dei file caricati." if every else "."), "warn"))
+        out.append(B.notice("I bilanci non sono ancora stati letti (passo «Legami dai bilanci (SEC)»)" + (": la tabella mostra solo i legami dei file caricati." if every else "."), "warn"))
     elif summary.get("contact"):
         new = (summary.get("counts") or {}).get("new")
         out.append(B.notice(("Lettura dei bilanci interrotta: " if new else "Nessun bilancio nuovo letto: ") + f"{summary['contact']}.", "warn"))
@@ -298,7 +298,7 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
                  "chi è uscito dal listino nel frattempo non c'è. Lo stesso giorno dice che due società si muovono insieme, non chi si è mossa per prima."))
     else:
         out.append(B.notice("La prova sui prezzi (quando una società si muove molto, le collegate la seguono?) non è ancora stata eseguita: "
-                            "la fa il passo «Legami e prezzi» dopo la lettura dei bilanci.", "info"))
+                            "la fa il passo «Legami e prezzi (Yahoo)» dopo la lettura dei bilanci.", "info"))
 
     if summary:
         crows = []
@@ -321,7 +321,7 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
 def network_blocks(net: dict | None, names: dict[str, str], sector_label: dict[str, str]) -> list[dict]:
     """net: what r/na2_links.R writes (None when the links are too few)."""
     if not net:
-        return [B.notice("Troppo pochi legami per misurare una rete: servono i bilanci letti dal passo «Legami dai bilanci» o un file caricato nella scheda Legami.", "info")]
+        return [B.notice("Troppo pochi legami per misurare una rete: servono i bilanci letti dal passo «Legami dai bilanci (SEC)» o un file caricato nella scheda Legami.", "info")]
     f = net["facts"]
     name = lambda t: names.get(t, t)                                               # noqa: E731
     rec = {r["kind"]: r for r in net["reciprocity"]}

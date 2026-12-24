@@ -15,7 +15,7 @@ from tests.test_prices import chart, spark_body
 from tests.test_sec import ATOM, ENTRY, nport
 from xn import config, figi, http, prices
 from xn.steps import na1_daily, na1_funds
-from xn.util import StepError, day, iso, now, write_json, write_jsonl
+from xn.util import Waiting, day, iso, now, write_json, write_jsonl
 
 APPLE = {"name": "Apple Inc", "lei": "HWUPKR0MPOU8FGXBT394", "cusip": "037833100", "ids": {"isin": "US0378331005"}}
 NVDA = {"name": "NVIDIA Corp", "cusip": "67066G104", "ids": {"isin": "US67066G1040"}}
@@ -240,7 +240,7 @@ class Steps(DataCase):
         config.SEC_USER_AGENT = ""
         for p in (config.DATA / "cache" / "sec").glob("*"):
             p.unlink()
-        with self.assertRaisesRegex(StepError, "SEC_USER_AGENT"):
+        with self.assertRaisesRegex(Waiting, "SEC_USER_AGENT"):
             na1_funds.main()
 
     def test_without_the_sec_the_file_of_the_issuer_still_opens_its_fund(self):

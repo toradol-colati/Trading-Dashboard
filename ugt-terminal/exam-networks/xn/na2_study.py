@@ -50,6 +50,7 @@ import math
 import numpy as np
 
 from .na2 import KINDS
+from .util import il_pct
 
 THRESHOLD = 3.0               # standard deviations of the excess return that make a day an event
 RUNS = 1000                   # random draws for each comparison
@@ -92,9 +93,9 @@ def panel(closes: dict[str, dict[str, float]]) -> tuple[list[str], list[str], np
         valid = np.isfinite(r[:, j])
         moving = float((r[valid, j] != 0).mean()) if valid.sum() >= 2 else 0.0
         if have < MIN_HAVE:
-            left[t] = f"prezzo in {round(100 * have)}% dei giorni"
+            left[t] = f"prezzo {il_pct(have, 0, 'in')} dei giorni"
         elif moving < MIN_MOVING:
-            left[t] = f"prezzo fermo in {round(100 * (1 - moving))}% delle sedute"
+            left[t] = f"prezzo fermo {il_pct(1 - moving, 0, 'in')} delle sedute"
         else:
             keep.append(j)
     r = r[:, keep]

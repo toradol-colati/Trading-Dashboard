@@ -37,7 +37,7 @@ from xn import config, edgar, http, links, na2, na2_net, na2_pages, prices, rscr
 from xn import na2_study as S
 from xn.sec import SecError
 from xn.steps import na2_daily, na2_links, na2_study
-from xn.util import StepError, clean, il_day, iso, now, read_json, write_json, write_jsonl
+from xn.util import StepError, Waiting, clean, il_day, iso, now, read_json, write_json, write_jsonl
 
 TICKERS = ("AAPL", "AMD", "CAT", "INTC", "MSFT", "TSM", "WMT")
 CIK = {"AAPL": 320193, "AMD": 2488, "INTC": 50863, "MSFT": 789019, "TSM": 1046179, "WMT": 104169}
@@ -334,7 +334,7 @@ class Weekly(World):
         config.SEC_USER_AGENT = ""
         self.patches[0].stop()
         try:
-            with self.assertRaisesRegex(StepError, "nessun bilancio letto: contatto per la SEC non impostato: va scritto nella scheda Controllo"):
+            with self.assertRaisesRegex(Waiting, "nessun bilancio letto: contatto per la SEC non impostato: va scritto nella scheda Controllo"):
                 na2_links.main()
         finally:
             self.patches[0].start()
@@ -343,8 +343,9 @@ class Weekly(World):
         self.assertIn("SEC_USER_AGENT", summary["contact"])
         # the SEC answers, and for each company something else goes wrong: the first reason is the one given
         self.pages = {sec.TICKERS: self.pages[sec.TICKERS]}
-        with self.assertRaisesRegex(StepError, "nessun bilancio letto: la SEC non ha il documento richiesto"):
+        with self.assertRaisesRegex(StepError, "nessun bilancio letto: la SEC non ha il documento richiesto") as caught:
             na2_links.main()
+        self.assertNotIsInstance(caught.exception, Waiting)             # this one is a failure: the contact is there
 
     def test_with_reports_on_disk_a_missing_contact_is_a_warning(self):
         na2_links.main()
@@ -621,7 +622,7 @@ class Daily(World):
         self.upload("source,target,type,note\nAAPL,TSM,supplier,\nINTC,TSM,supplier,\nAAPL,MSFT,competitor,letto altrove\nNVDA,AMD,competitor,\n")
         write_portfolio()
         na2_daily.main()
-        self.assertEqual(self.result("na2_daily")["message"], "4 legami tra 6 società; oggi 3 notizie su società con legami, 0 toccano il portafoglio solo per un legame")
+        self.assertEqual(self.result("na2_daily")["message"], "4 legami tra 6 società; oggi 3 notizie su società con legami, nessuna tocca il portafoglio solo per un legame")
         tab = self.tab("na2", "legami")
         self.assertEqual((self.kpi(tab, "Bilanci letti"), tab["data_through"]), ("0", None))
         self.assertIn("I bilanci non sono ancora stati letti", self.blocks(tab, "notice")[0]["text"])
@@ -761,11 +762,11 @@ class Prices(World):
         res = self.result("na2_study")
         self.assertRegex(res["message"], r"^6 società, 300 sedute")
         self.assertEqual(res["warnings"], ["1 società fuori dal confronto per serie incompleta o prezzo fermo: WMT"])
-        self.assertEqual(read_json(config.work("na2") / "study.json", None)["left_out"], [{"ticker": "WMT", "why": "prezzo fermo in 100% delle sedute"}])
+        self.assertEqual(read_json(config.work("na2") / "study.json", None)["left_out"], [{"ticker": "WMT", "why": "prezzo fermo nel 100% delle sedute"}])
 
     def test_without_links_there_is_nothing_to_test(self):
         shutil.rmtree(config.work("na2"))
-        with self.assertRaisesRegex(StepError, "nessun legame su cui fare la prova"):
+        with self.assertRaisesRegex(Waiting, "nessun legame su cui fare la prova"):
             na2_study.main()
 
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from .. import config, figi, links, na2, na2_net, prices
 from .. import na2_study as S
-from ..util import StepError, finish, fmt_num, i_num, iso, log, now, run_step, write_json
+from ..util import StepError, Waiting, finish, fmt_num, i_num, iso, log, now, run_step, write_json
 
 STEP = "na2_study"
 SPAN = "2y"
@@ -37,7 +37,7 @@ def main() -> None:
     stored = links.reports()
     every = links.all_links(stored)
     if not every:
-        raise StepError("nessun legame su cui fare la prova: servono i bilanci letti dal passo «Legami dai bilanci» o un file caricato")
+        raise Waiting("nessun legame su cui fare la prova: servono i bilanci letti dal passo «Legami dai bilanci (SEC)» o un file caricato")
     found, note = closes(universe)
     if not found:
         raise StepError("prezzi non disponibili: " + (note["error"] if note.get("error") else f"Yahoo non ha dato nessuno {i_num(note.get('asked', 0), 'di')} titoli chiesti"))

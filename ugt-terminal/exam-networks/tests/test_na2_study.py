@@ -65,7 +65,7 @@ class Panel(unittest.TestCase):
         got_days, tickers, e, left = S.panel(closes)
         self.assertEqual(got_days, days[1:])
         self.assertEqual(tickers, ["M0", "M1", "M2", "M3", "SPLIT"])
-        self.assertEqual(left, {"RARE": "prezzo in 50% dei giorni", "STILL": "prezzo fermo in 95% delle sedute", "ZERO": "prezzo in 0% dei giorni"})
+        self.assertEqual(left, {"RARE": "prezzo nel 50% dei giorni", "STILL": "prezzo fermo nel 95% delle sedute", "ZERO": "prezzo nello 0% dei giorni"})
         split = tickers.index("SPLIT")
         self.assertTrue(math.isnan(e[9, split]) and math.isnan(e[10, split]))            # the fall and the way back, both left out
         self.assertEqual(int(np.isnan(e).sum()), 2)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
@@ -66,6 +67,38 @@ class Schedule(DataCase):
         heavy = runner.Step("x", "na4", "x", lane="heavy", period="weekly")
         self.assertEqual([runner.retry_wait(heavy, n) for n in (1, 2, 3)], [timedelta(hours=3), timedelta(hours=3), None])
 
+    def test_a_weekly_step_that_failed_is_tried_every_night(self):
+        heavy = runner.Step("x", "na4", "x", lane="heavy", period="weekly")
+        failed = {"start": iso(at(2026, 12, 24, 3, 0)), "end": iso(at(2026, 12, 24, 3, 2)), "ok": False, "fails": 3, "seen": {}}   # a Thursday, retries over
+        self.assertIsNone(runner.is_due(heavy, failed, at(2026, 12, 24, 23, 0), {}))
+        self.assertIsNone(runner.is_due(heavy, failed, at(2026, 12, 25, 2, 29), {}))
+        self.assertEqual(runner.is_due(heavy, failed, at(2026, 12, 25, 2, 30), {}), "nuovo tentativo notturno")
+        again = dict(failed, start=iso(at(2026, 12, 25, 2, 30)), end=iso(at(2026, 12, 25, 2, 33)), fails=4)
+        self.assertIsNone(runner.is_due(heavy, again, at(2026, 12, 25, 23, 0), {}))                # once a night
+        self.assertEqual(runner.is_due(heavy, again, at(2026, 12, 26, 2, 30), {}), "nuovo tentativo notturno")
+        good = dict(again, ok=True, fails=0)
+        self.assertIsNone(runner.is_due(heavy, good, at(2026, 12, 26, 2, 30), {}))                 # a good one waits for its Sunday
+        self.assertEqual(runner.is_due(heavy, good, at(2026, 12, 27, 2, 30), {}), "esecuzione programmata")
+        light = dict(failed, fails=5)
+        self.assertIsNone(runner.is_due(SELF, light, at(2026, 12, 24, 23, 0), {}))                  # a daily step: its own next night
+        self.assertEqual(runner.is_due(SELF, light, at(2026, 12, 25, 2, 30), {}), "esecuzione programmata")
+
+    def test_the_next_try_of_a_failed_step_is_said(self):
+        heavy = runner.Step("x", "na4", "x", lane="heavy", period="weekly")
+        t = at(2026, 12, 24, 12, 0)                                                              # a Thursday
+        self.assertEqual(runner.next_try(heavy, {}, t), at(2026, 12, 27, 2, 30))
+        self.assertEqual(runner.next_try(heavy, {"ok": True, "end": iso(at(2026, 12, 24, 3, 0))}, t), at(2026, 12, 27, 2, 30))
+        failed = {"start": iso(at(2026, 12, 24, 11, 0)), "end": iso(at(2026, 12, 24, 11, 2)), "ok": False, "fails": 1}
+        self.assertEqual(runner.next_try(heavy, failed, t), at(2026, 12, 24, 14, 2))                # three hours after the failure
+        self.assertEqual(runner.next_try(heavy, dict(failed, fails=3), t), at(2026, 12, 25, 2, 30))  # retries over: the next night
+        self.assertEqual(runner.next_try(heavy, failed, at(2026, 12, 24, 15, 0)), at(2026, 12, 24, 15, 0))   # overdue: now
+        self.assertEqual(runner.next_try(SELF, dict(failed, fails=2), t), at(2026, 12, 24, 12, 2))  # a daily step: an hour after
+        self.assertEqual(runner.next_try(SELF, dict(failed, fails=5), t), at(2026, 12, 25, 2, 30))
+        after = runner.Step("x", "na1", "x", lane="heavy", period="after", triggers=("step:feed",))
+        self.assertIsNone(runner.next_try(after, {"ok": True}, t))
+        self.assertEqual(runner.next_try(after, failed, t), at(2026, 12, 24, 14, 2))
+        self.assertIsNone(runner.next_try(after, dict(failed, fails=3), t))                        # then it follows its trigger
+
     def test_a_step_cut_by_a_stop_of_the_service_is_taken_up_again(self):
         t = at(2026, 12, 24, 12, 0)
         heavy = runner.Step("x", "na2", "x", lane="heavy", period="weekly", timeout=4 * 3600)
@@ -94,11 +127,13 @@ class Schedule(DataCase):
         self.assertIsNone(runner.is_due(reader, ran_without, t, {"sec_contact": 0}))                 # retries over, still no contact
         self.assertEqual(runner.is_due(reader, ran_without, t, {"sec_contact": 1}), "contatto per la SEC inserito")
         self.assertEqual(runner.is_due(reader, dict(ran_without, ok=True, fails=0), t, {"sec_contact": 1}), "contatto per la SEC inserito")
-        self.assertIsNone(runner.is_due(reader, dict(ran_without, contact=True), t, {"sec_contact": 1}))   # it already ran with it
-        before = {k: v for k, v in ran_without.items() if k != "contact"}                               # state written before this rule
+        good = dict(ran_without, ok=True, fails=0)
+        self.assertIsNone(runner.is_due(reader, dict(good, contact=True), t, {"sec_contact": 1}))       # it already ran with it
+        self.assertEqual(runner.is_due(reader, dict(ran_without, contact=True), t, {"sec_contact": 1}), "nuovo tentativo notturno")   # failed for another reason
+        before = {k: v for k, v in good.items() if k != "contact"}                                      # state written before this rule
         self.assertIsNone(runner.is_due(reader, before, t, {"sec_contact": 1}))
         other = runner.Step("y", "na4", "y", lane="heavy", period="weekly")                             # a step that does not read the SEC
-        self.assertIsNone(runner.is_due(other, ran_without, t, {"sec_contact": 1}))
+        self.assertIsNone(runner.is_due(other, good, t, {"sec_contact": 1}))
         self.assertEqual(sorted(s.name for s in runner.STEPS if s.sec), ["na1_funds", "na2_links"])
 
     def test_order_feed_before_readers_and_names_unique(self):
@@ -124,6 +159,19 @@ class Schedule(DataCase):
         import importlib.util
         for s in runner.STEPS:
             self.assertIsNotNone(importlib.util.find_spec(s.module), s.module)
+
+
+class Names(unittest.TestCase):
+    def test_a_step_named_in_a_sentence_is_named_as_in_the_list(self):
+        import re
+        from pathlib import Path
+        titles = {s.title for s in runner.STEPS}
+        root = Path(runner.__file__).parent
+        quoted = set()
+        for path in list(root.glob("*.py")) + list((root / "steps").glob("*.py")):
+            quoted |= set(re.findall(r"pass[oi] «([^»]+)»", path.read_text(encoding="utf-8")))
+        self.assertTrue(quoted)
+        self.assertEqual(sorted(quoted - titles), [])
 
 
 class Running(DataCase):
@@ -172,6 +220,39 @@ class Running(DataCase):
         self.assertFalse(st["ok"])
         self.assertEqual(st["message"], "dato mancante")
         self.assertEqual(st["fails"], 1)
+
+    def test_a_step_that_waits_for_something_is_not_a_failed_step(self):
+        st = self.run_mode("fail")
+        self.assertEqual((st["waits"], st["fails"]), (False, 1))
+        st = self.run_mode("wait")
+        self.assertEqual((st["ok"], st["waits"], st["fails"], st["message"]), (False, True, 0, "manca un valore da scrivere nella pagina"))
+        status = {s["name"]: s for s in read_json(config.DATA / "status.json")["steps"]}
+        self.assertTrue(all(s["waits"] is False for s in status.values()))        # the step of the test is not in the list of the service
+        end = runner.parse_ts(st["end"])
+        v = runner.versions(runner.State().data)
+        self.assertEqual(runner.is_due(SELF, st, runner.next_boundary("daily", end), v), "esecuzione programmata")
+        self.assertEqual(runner.is_due(SELF, st, end, dict(v, positions=v.get("positions", 0) + 1)), "aggiornamento di positions")
+        self.assertEqual(runner.next_try(SELF, st, end), runner.next_boundary("daily", end))
+        st = self.run_mode("ok")
+        self.assertEqual((st["ok"], st["waits"]), (True, False))
+
+    def test_waiting_is_not_retried_after_a_pause(self):
+        t = at(2026, 12, 24, 12, 0)
+        waiting = {"start": iso(at(2026, 12, 24, 3, 0)), "end": iso(at(2026, 12, 24, 3, 0)), "ok": False, "waits": True, "fails": 0, "seen": {}}
+        self.assertIsNone(runner.is_due(SELF, waiting, t, {}))                                    # nine hours later: a failed step would be tried
+        self.assertEqual(runner.is_due(SELF, dict(waiting, waits=False, fails=1), t, {}), "nuovo tentativo")
+        heavy = runner.Step("x", "na2", "x", lane="heavy", period="weekly", sec=True)
+        held = dict(waiting, contact=False)
+        self.assertIsNone(runner.is_due(heavy, held, at(2026, 12, 26, 3, 0), {"sec_contact": 0}))  # two nights later: still waiting
+        self.assertEqual(runner.is_due(heavy, held, at(2026, 12, 26, 3, 0), {"sec_contact": 1}), "contatto per la SEC inserito")
+        self.assertEqual(runner.next_try(heavy, held, t), at(2026, 12, 27, 2, 30))
+
+    def test_a_waiting_step_cut_by_a_power_loss_is_a_cut_step(self):
+        state = runner.State()
+        st = state.step("selftest")
+        st.update(start=iso(at(2026, 12, 24, 3, 0)), end=iso(at(2026, 12, 24, 2, 0)), ok=False, waits=True, fails=0)
+        self.assertEqual(state.mark_interrupted(), ["selftest"])
+        self.assertEqual((st["waits"], st["cut"], st["fails"]), (False, 1, 1))
 
     def test_a_crash_is_said_with_its_cause(self):
         st = self.run_mode("crash")

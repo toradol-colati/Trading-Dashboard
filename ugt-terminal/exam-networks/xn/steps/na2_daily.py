@@ -104,7 +104,7 @@ def news_rows(reader: Reader, partners: dict, share: dict[str, float], has: bool
     except StepError as e:
         return [], [], {"empty": str(e)}
     if not partners:
-        return [], [], {"empty": "Nessun legame ancora: servono i bilanci letti dal passo «Legami dai bilanci» o un file caricato nella scheda Legami."}
+        return [], [], {"empty": "Nessun legame ancora: servono i bilanci letti dal passo «Legami dai bilanci (SEC)» o un file caricato nella scheda Legami."}
     cutoff = now() - timedelta(hours=24)
     rows: list[dict] = []
     count: dict[str, list[int]] = {}
@@ -190,7 +190,7 @@ def main() -> None:
         else:
             message += f"; oggi {pages.times(stats['named'], 'notizia', 'notizie')} su società con legami"
             if has:
-                message += f", {pages.times(stats['only_links'], 'tocca', 'toccano')} il portafoglio solo per un legame"
+                message += f", {pages.times(stats['only_links'], 'tocca', 'toccano') if stats['only_links'] else 'nessuna tocca'} il portafoglio solo per un legame"
     warnings = [f"{f['filename']}: {f['error']}" for f in files if f["error"]]
     warnings += [f"{f['filename']}: {pages.times(len(f['refused']), 'riga scartata', 'righe scartate')}" for f in files if f["refused"]]
     if stats.get("empty") and every:

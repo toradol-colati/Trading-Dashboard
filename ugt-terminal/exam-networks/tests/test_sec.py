@@ -8,7 +8,7 @@ from xml.sax.saxutils import escape
 
 from tests.support import DataCase
 from xn import config, http, sec
-from xn.util import StepError, write_json
+from xn.util import StepError, Waiting, write_json
 
 
 def nport(as_of: str, lines: list[dict], returns=("1.00", "2.00", "-0.50"), net: float = 1e9, series: str = "S000004310",
@@ -244,7 +244,7 @@ class Client(DataCase):
         with self.assertRaisesRegex(StepError, "non ha il documento"):
             sec.latest("IVV")                                     # no list of filings served: 404
         config.SEC_USER_AGENT = ""
-        with self.assertRaisesRegex(StepError, "SEC_USER_AGENT"):
+        with self.assertRaisesRegex(Waiting, "SEC_USER_AGENT"):        # not a failure: the address has to be typed
             sec.fund_ids("QQQ")
 
 
@@ -265,7 +265,7 @@ class Contact(DataCase):
 
     def test_nothing_set_stops_with_the_place_where_to_write_it(self):
         self.assertEqual(http.sec_user_agent(), "")
-        with self.assertRaisesRegex(StepError, "contatto per la SEC non impostato: va scritto nella scheda Controllo di NA 1"):
+        with self.assertRaisesRegex(Waiting, "contatto per la SEC non impostato: va scritto nella scheda Controllo di NA 1"):
             http.sec_headers()
 
     def test_the_address_typed_in_the_page_comes_first(self):

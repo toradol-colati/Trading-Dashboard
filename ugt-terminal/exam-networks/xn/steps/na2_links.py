@@ -20,7 +20,8 @@ from datetime import date
 
 from .. import config, edgar, links, na2
 from ..names import Matcher
-from ..util import StepError, finish, fmt_num, iso, log, now, run_step, write_json
+from ..http import NO_CONTACT_SHORT
+from ..util import StepError, Waiting, finish, fmt_num, iso, log, now, run_step, write_json
 
 STEP = "na2_links"
 READER = 1                    # raised when the rules change: the texts on disk are read again, without asking the SEC
@@ -133,7 +134,8 @@ def main() -> None:
     write_json(config.work("na2") / "summary.json", summary, digits=None)
     if not stored:
         why = contact or next((r["error"] for r in rows if r["error"]), None) or "nessuna società dell'elenco ha un bilancio annuale alla SEC"
-        raise StepError(f"nessun bilancio letto: {why}")
+        waits = contact is not None and contact.startswith(NO_CONTACT_SHORT)       # nothing is broken: the address has to be typed
+        raise (Waiting if waits else StepError)(f"nessun bilancio letto: {why}")
 
     message = (f"{fmt_num(read_n)} bilanci letti" + (f" ({fmt_num(new_n)} nuovi)" if new_n else "")
                + f", {fmt_num(len(every))} legami: {fmt_num(by_kind.get('customer', 0))} clienti, {fmt_num(by_kind.get('supplier', 0))} fornitori, "

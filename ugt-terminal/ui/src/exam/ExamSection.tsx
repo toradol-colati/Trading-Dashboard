@@ -9,7 +9,7 @@ import { DecisionView } from './DecisionView';
 import { JprView } from './JprView';
 import { PbfView } from './PbfView';
 import { SectionBoundary } from '../components/SectionBoundary';
-import { NetSection, summaryLine, serviceStopped } from './net/NetSection';
+import { NetSection, summaryLine, serviceStopped, isFailed, isWaiting } from './net/NetSection';
 import { COURSES, courseOf } from './net/registry';
 import type { NetStatus } from './net/types';
 
@@ -61,7 +61,8 @@ const NetServiceStatus = ({ load }: { load: Load<NetStatus> }) => {
     return <span className="text-[10px] text-[#ffb800]">{load.state === 'missing' ? 'nessuna esecuzione completata finora' : load.message}</span>;
   }
   const steps = Array.isArray(load.data.steps) ? load.data.steps : [];
-  const failed = steps.filter((s) => s.ok === false).length;
+  const failed = steps.filter(isFailed).length;
+  const waiting = steps.filter(isWaiting).length;
   const done = steps.filter((s) => s.ok === true).length;
   const running = steps.filter((s) => s.running);
   const stopped = serviceStopped(load);
@@ -69,9 +70,9 @@ const NetServiceStatus = ({ load }: { load: Load<NetStatus> }) => {
   return (
     <div className="text-[10px] leading-relaxed text-[#8a8a8a] md:text-right">
       <span className="inline-flex items-center gap-1.5">
-        <span className={clsx('h-1.5 w-1.5 rounded-full', stopped ? 'bg-[#ffb800]' : failed ? 'bg-[#ff3e3e]' : 'bg-neoGreen')} />
+        <span className={clsx('h-1.5 w-1.5 rounded-full', stopped || (waiting && !failed) ? 'bg-[#ffb800]' : failed ? 'bg-[#ff3e3e]' : 'bg-neoGreen')} />
         {stopped ? <span>servizio fermo dal {when(load.data.updated)}</span>
-          : <span>passi riusciti <b className={failed ? 'text-[#ff3e3e]' : 'text-neoGreen'}>{done} su {steps.length}</b>{failed ? `, falliti ${failed}` : ''}</span>}
+          : <span>passi riusciti <b className={failed ? 'text-[#ff3e3e]' : 'text-neoGreen'}>{done} su {steps.length}</b>{failed ? `, falliti ${failed}` : ''}{waiting ? `, in attesa ${waiting}` : ''}</span>}
       </span>
       <div>{running.length ? `in corso: ${running.map((s) => s.title).join(', ')}` : next ? `prossima esecuzione ${when(next)}` : ''}</div>
     </div>

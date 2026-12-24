@@ -31,6 +31,10 @@ export const stepsOf = (status: Load<NetStatus>, projects: readonly string[]) =>
   return all.filter((s) => projects.includes(s.project) || (s.project === 'common' && followed.has(s.name)));
 };
 
+// Un passo non riuscito è fallito, oppure è in attesa di qualcosa che non può procurarsi da solo
+export const isWaiting = (s: StepStatus) => s.ok === false && s.waits === true;
+export const isFailed = (s: StepStatus) => s.ok === false && s.waits !== true;
+
 export const serviceStopped = (status: Load<NetStatus>) => {
   if (status.state !== 'ok') return false;
   const t = new Date(status.data.updated).getTime();
@@ -42,17 +46,20 @@ export function summaryLine(status: Load<NetStatus>, projects: readonly string[]
   if (status.state === 'missing') return { dot: 'bg-[#444]', text: 'nessun risultato ancora' };
   if (status.state === 'error') return { dot: 'bg-[#ff3e3e]', text: 'stato non leggibile' };
   const steps = stepsOf(status, projects);
-  const failed = steps.filter((s) => s.ok === false);
-  const done = steps.filter((s) => s.last_ok).map((s) => s.last_ok as string).sort();
+  const failed = steps.filter(isFailed);
+  const waiting = steps.filter(isWaiting);
+  // «aggiornato» vale per i passi dei progetti: la sola lettura comune di notizie e posizioni non è un risultato
+  const done = steps.filter((s) => s.last_ok && projects.includes(s.project)).map((s) => s.last_ok as string).sort();
   if (serviceStopped(status)) return { dot: 'bg-[#ffb800]', text: `servizio fermo dal ${when(status.data.updated)}` };
   if (failed.length) return { dot: 'bg-[#ff3e3e]', text: `${failed.length} ${failed.length === 1 ? 'passo fallito' : 'passi falliti'} su ${steps.length}` };
   if (steps.some((s) => s.running)) return { dot: 'bg-cyberBlue animate-pulse', text: 'aggiornamento in corso' };
+  if (waiting.length) return { dot: 'bg-[#ffb800]', text: `${waiting.length} ${waiting.length === 1 ? 'passo in attesa' : 'passi in attesa'} su ${steps.length}` };
   if (!done.length) return { dot: 'bg-[#444]', text: 'nessun risultato ancora' };
   return { dot: 'bg-neoGreen', text: `${projects.length} progetti · aggiornato ${when(done[done.length - 1])}` };
 }
 
 const StepDot = ({ s }: { s: StepStatus }) => (
-  <span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', s.running ? 'bg-cyberBlue animate-pulse' : s.ok === false ? 'bg-[#ff3e3e]' : s.last_ok ? 'bg-neoGreen' : 'bg-[#444]')} />
+  <span className={clsx('block h-1.5 w-1.5 rounded-full shrink-0', s.running ? 'bg-cyberBlue animate-pulse' : isWaiting(s) ? 'bg-[#ffb800]' : s.ok === false ? 'bg-[#ff3e3e]' : s.last_ok ? 'bg-neoGreen' : 'bg-[#444]')} />
 );
 
 const StepList = ({ steps }: { steps: StepStatus[] }) => {
@@ -68,14 +75,16 @@ const StepList = ({ steps }: { steps: StepStatus[] }) => {
         <ul className="mt-2 space-y-1.5 leading-relaxed">
           {steps.map((s) => (
             <li key={s.name} className="flex gap-2 items-start">
-              <span className="mt-1.5"><StepDot s={s} /></span>
+              <span className="mt-[5px] shrink-0"><StepDot s={s} /></span>
               <span className="min-w-0">
                 <b className="text-[#c9c9c9]">{s.title}</b>{' '}
                 {s.running ? <span className="text-cyberBlue">in corso dal {when(s.start)}</span>
+                  : isWaiting(s) ? <span className="text-[#e8cf8a]">in attesa dal {when(s.end)}: {s.message}{s.last_ok ? ` · ultimo risultato valido del ${when(s.last_ok)}` : ''}</span>
                   : s.ok === false ? <span className="text-[#ff8a8a]">fallito il {when(s.end)}: {s.message}{s.last_ok ? ` · ultimo risultato valido del ${when(s.last_ok)}` : ' · nessun risultato valido finora'}</span>
                     : s.last_ok ? <span>{s.message} · {when(s.last_ok)}{s.data_through ? ` · dati al ${day(s.data_through)}` : ''}</span>
                       : <span>mai eseguito</span>}
-                {!s.running && s.next && <span className="text-[#606060]"> · prossimo {when(s.next)}{s.period === 'weekly' ? ' (settimanale)' : ''}</span>}
+                {!s.running && !isWaiting(s) && s.next && <span className="text-[#606060]"> · {s.ok === false ? `nuovo tentativo ${when(s.next)}`
+                  : `prossimo ${when(s.next)}${s.period === 'weekly' ? ' (settimanale)' : ''}`}</span>}
                 {(s.warnings || []).map((w, i) => <span key={i} className="block text-[#e8cf8a]">{w}</span>)}
               </span>
             </li>
@@ -170,16 +179,18 @@ const PANELS: Record<string, (p: PanelProps) => JSX.Element> = {
   'smwa3/cerca': TokensPanel,
 };
 
-const TabView = ({ project, tab, arg, pick, reloadKey, onChanged, secContact }: {
+const TabView = ({ project, tab, arg, pick, reloadKey, onChanged, secContact, started }: {
   project: ProjectDef; tab: string; arg?: string; pick: (id: string) => void; reloadKey: number;
-  onChanged: (kind: string, version: number) => void; secContact: boolean | null;
+  onChanged: (kind: string, version: number) => void; secContact: boolean | null; started: boolean;
 }) => {
   const load = useJson<TabFile>(`/api/exam/net/${project.id}/tab-${tab}?k=${reloadKey}`, { refreshMs: REFRESH });
   const InputPanel = PANELS[`${project.id}/${tab}`];
   const body = (() => {
     if (load.state === 'loading') return <Loading />;
     if (load.state === 'missing') {
-      return <Notice text="Il servizio exam-networks non ha ancora prodotto questa scheda. Alla prima esecuzione alcuni passi scaricano lo storico e richiedono da minuti a ore; lo stato dei passi è qui sopra." />;
+      return started
+        ? <Notice text="Il servizio exam-networks non ha ancora prodotto questa scheda. Alla prima esecuzione alcuni passi scaricano lo storico e richiedono da minuti a ore; lo stato dei passi è qui sopra." />
+        : <Notice text="Il servizio exam-networks non ha ancora scritto nulla: non è ancora partito, oppure non è in funzione. Alla prima esecuzione lo stato dei passi compare qui sopra." />;
     }
     if (load.state === 'error') return <Notice tone="error" text={load.message} />;
     const t = load.data;
@@ -232,7 +243,12 @@ export const NetSection = ({ course, route, go, status }: {
   }, [pending, status, project.id]);
   useEffect(() => { setPending(null); }, [project.id]);
   const late = pending !== null && Date.now() - pending.since > 10 * 60 * 1000;
-  const failed = steps.filter((s) => s.ok === false && !s.running);
+  const failed = steps.filter((s) => isFailed(s) && !s.running);
+  // i passi in attesa della stessa cosa (l'indirizzo per la SEC) sono detti una volta sola
+  const waitingFor = [...steps.filter((s) => isWaiting(s) && !s.running).reduce((m, s) => {
+    const key = s.message || 'manca qualcosa che il passo non può procurarsi';
+    return m.set(key, [...(m.get(key) || []), s]);
+  }, new Map<string, StepStatus[]>())];
 
   return (
     <div className="space-y-4">
@@ -267,6 +283,9 @@ export const NetSection = ({ course, route, go, status }: {
             ? (s.last_ok ? `Il progetto lavora sui dati della sua ultima esecuzione riuscita, del ${when(s.last_ok)}.` : 'Non è ancora riuscito una volta: i dati che fornisce al progetto mancano.')
             : s.last_ok ? `Le schede mostrano il risultato valido del ${when(s.last_ok)}.` : 'Non c\'è ancora un risultato valido.'}</>} />
       ))}
+      {waitingFor.map(([message, group]) => (
+        <Notice key={message} text={`${group.length === 1 ? 'Il passo' : 'I passi'} ${group.map((s) => `«${s.title}»`).join(' e ')} ${group.length === 1 ? 'è' : 'sono'} in attesa: ${message}.`} />
+      ))}
       {pending && (
         <div className="flex items-center gap-2 border border-cyberBlue/30 bg-cyberBlue/5 px-4 py-2 text-[11px] text-[#9fdcec]">
           <Loader2 size={12} className={late ? '' : 'animate-spin'} />
@@ -278,7 +297,7 @@ export const NetSection = ({ course, route, go, status }: {
       <SectionBoundary name={`Scheda ${project.tabs.find((t) => t.id === tab)?.label}`} resetKey={`${project.id}/${route.join('/')}/${reloadKey}`}>
         <TabView key={`${project.id}/${tab}`} project={project} tab={tab} arg={route[2]} reloadKey={reloadKey}
           pick={(id) => go(`${project.n}/${tab}/${encodeURIComponent(id)}`)}
-          secContact={status.state === 'ok' ? Boolean(status.data.sec_contact) : null}
+          secContact={status.state === 'ok' ? Boolean(status.data.sec_contact) : null} started={steps.length > 0}
           onChanged={(kind, version) => setPending({ kind, version, since: Date.now() })} />
       </SectionBoundary>
     </div>

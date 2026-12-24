@@ -25,7 +25,7 @@ def label(source: str) -> str:
 def meta() -> dict:
     m = shared.read("meta.json")
     if not isinstance(m, dict):
-        raise StepError("archivio delle notizie non ancora letto dalla UGT (passo «Notizie e posizioni»)")
+        raise StepError("archivio delle notizie non ancora letto dalla UGT (passo «Notizie e posizioni dalla UGT»)")
     return m
 
 

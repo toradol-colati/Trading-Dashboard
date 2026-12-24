@@ -29,7 +29,7 @@ class Shared(DataCase):
         (self.feed / "meta.json").write_bytes(b"\xff\xfe\x00\x00")
         for read in (lambda: shared.table("portfolio.json", "items"), lambda: shared.values("watchlist.json", "tickers"),
                      lambda: list(shared.rows("news.jsonl")), lambda: shared.read("meta.json"), positions.load, news.meta):
-            with self.assertRaisesRegex(StepError, r"dati comuni illeggibili \(\S+ danneggiato\): li riscrive il passo «Notizie e posizioni»"):
+            with self.assertRaisesRegex(StepError, r"dati comuni illeggibili \(\S+ danneggiato\): li riscrive il passo «Notizie e posizioni dalla UGT»"):
                 read()
 
     def test_a_file_in_another_shape_is_not_an_empty_one(self):

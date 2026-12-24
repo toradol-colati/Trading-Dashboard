@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from .. import config, figi, funds, inputs, positions, sec
 from ..na1 import Composition
-from ..util import StepError, finish, iso, log, now, run_step, write_json
+from ..util import StepError, Waiting, finish, iso, log, now, run_step, write_json
 
 STEP = "na1_funds"
 ALWAYS = ("IVV", "QQQ")
@@ -112,12 +112,12 @@ def main() -> None:
         raise StepError(f"troppi fondi da aprire ({len(wanted)}): il limite è {MAX_FUNDS}")
     files = uploads()
     rows = []
-    contact_missing = None
+    contact_missing, waits = None, False
     for w in wanted:
         try:
             row = open_fund(w["symbol"], w["isin"], files)
         except StepError as e:                         # the contact for the SEC is missing: the same for every fund
-            contact_missing = str(e)
+            contact_missing, waits = str(e), isinstance(e, Waiting)
             row = {"symbol": w["symbol"], "base": funds.base_symbol(w["symbol"]), "errors": [str(e)], "comp": None, "check": None}
             if row["base"] in files:
                 try:
@@ -146,7 +146,7 @@ def main() -> None:
     asked = [r for r in rows if r["why"] != "controllo" and not r.get("asset")]
     closed = [r["symbol"] for r in asked if not r["comp"]]
     if contact_missing and not comps:
-        raise StepError(contact_missing)
+        raise (Waiting if waits else StepError)(contact_missing)
     last = max((c.as_of for c in comps), default=None)
     message = (f"{len(opened)} {'fondo aperto' if len(opened) == 1 else 'fondi aperti'} su {len(asked)}" if asked
                else "nessun fondo tra posizioni e candidati")

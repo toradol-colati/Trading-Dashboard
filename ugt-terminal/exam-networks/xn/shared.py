@@ -12,7 +12,7 @@ from .util import StepError, read_json
 
 
 def _damaged(name: str) -> StepError:
-    return StepError(f"dati comuni illeggibili ({name} danneggiato): li riscrive il passo «Notizie e posizioni» alla prossima esecuzione")
+    return StepError(f"dati comuni illeggibili ({name} danneggiato): li riscrive il passo «Notizie e posizioni dalla UGT» alla prossima esecuzione")
 
 
 def read(name: str) -> Any:
