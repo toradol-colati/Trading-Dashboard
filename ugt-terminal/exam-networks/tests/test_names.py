@@ -162,6 +162,9 @@ class Names(unittest.TestCase):
         self.assertEqual(m.find("New Gold shares jump on output"), ["newgold"])
         self.assertEqual(m.find("Extra Space Storage to buy a rival"), ["ess"])
         self.assertEqual(m.find("Johnson & Johnson and Coca-Cola raise dividends"), ["jnj", "ko"])
+        for hyphen in ("\u2010", "\u2011"):                # the two typographic hyphens are read as the plain one
+            self.assertEqual(m.find(f"Coca{hyphen}Cola raises prices again"), ["ko"])
+        self.assertEqual(names.Matcher({"ko": "Coca\u2011Cola Co"}).find("Coca-Cola raises prices again"), ["ko"])
         m = names.Matcher({"use": "US Energy Corp", "grc": "Gold Resource Corp", "lly": "ELI LILLY AND CO"})
         self.assertEqual(m.find("Shares fall after the US Energy Department cancels the talks"), [])
         self.assertEqual(m.find("Miner Files Report on its Updated Gold Resource Estimate"), [])

@@ -111,7 +111,8 @@ COMMON_PHRASES = frozenset(tuple(p.split()) for p in """
     healthcare services|information services|commercial vehicle|life time|american financial|black diamond|
     first community|gold standard|smart global|us energy|us gold|gold resource
 """.replace("\n", " ").split("|"))
-_NAME_GAP = re.compile(r"[\s\-&./'\u2019+]*")       # what may stand between two words of one name
+_HYPHEN = "\\-\u2010\u2011"                     # the hyphen and its two typographic forms, inside a character class
+_NAME_GAP = re.compile(rf"[\s{_HYPHEN}&./'\u2019+]*")       # what may stand between two words of one name
 # Words that follow the name proper in the name of a company: "Toyota Motor", "Abbott Laboratories".
 DESCRIPTORS = frozenset("""
     laboratories pharmaceuticals pharmaceutical international energy motor motors electronics worldwide petroleum
@@ -177,12 +178,12 @@ def _forms(name: str) -> list[tuple[tuple[str, ...], str, bool]]:
     out: dict[tuple[str, ...], tuple[str, bool]] = {}
     full = long_form(name)
     forms = [(full, False), (display_name(_STATE.sub("", str(name or "").strip())), False)]
-    head = [n for n in (_norm(w) for w in re.split(r"[\s\-]+", full)) if n and n != "&"]
+    head = [n for n in (_norm(w) for w in re.split(rf"[\s{_HYPHEN}]+", full)) if n and n != "&"]
     if len(head) >= 2 and all(w in DESCRIPTORS for w in head[1:]):
-        forms.append((re.split(r"[\s\-]+", full)[0], True))          # the name proper alone: Toyota, Abbott
+        forms.append((re.split(rf"[\s{_HYPHEN}]+", full)[0], True))          # the name proper alone: Toyota, Abbott
     whole = None
     for form, derived in forms:
-        raw = [w for w in re.split(r"[\s\-]+", form) if w]
+        raw = [w for w in re.split(rf"[\s{_HYPHEN}]+", form) if w]
         words = tuple(n for n in (_norm(w) for w in raw) if n and n != "&")
         if not words or words in out:
             continue

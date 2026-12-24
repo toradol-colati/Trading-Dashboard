@@ -18,6 +18,7 @@ MAX_LINKS = 4000           # rows of the table of the links
 MAX_NEWS = 150
 MAX_CHIPS = 6              # linked companies written in a row of the news; the others are in the opened row
 MAX_EDGES = 1500           # ties drawn in the network
+SHORT_TEXT = 30_000        # characters: a report shorter than this is said (median of the 266 reports of 2020 read in development: 293 thousand)
 SHOWN_LABELS = 45          # names written on the drawing: the companies with most links
 CLIP = 320                 # characters of a sentence shown under a link
 HOW = ("Cliente: chi scrive vende alla società nominata. Fornitore: chi scrive compra da lei o dipende da lei per qualcosa che lei fa. "
@@ -116,7 +117,7 @@ def links_blocks(every: list[dict], stored: dict[str, dict], summary: dict | Non
         frows = []
         for f in files:
             bad = f.get("error") or (f"{times(len(f['refused']), 'riga scartata', 'righe scartate')}" if f.get("refused") else None)
-            frows.append({"file": f["filename"], "when": f["created_at"][:10] or None, "links": f["links"], "problem": bad, "_tone": "bad" if f.get("error") else None,
+            frows.append({"file": f["filename"], "when": f["created_at"][:10] or None, "links": f["links"], "problem": bad, "_tone": "bad" if f.get("error") else "warn" if f.get("refused") else None,
                           "_detail": [{"label": "Righe scartate", "text": "; ".join(f["refused"][:8]) + ("; …" if len(f["refused"]) > 8 else "")}] if f.get("refused") else []})
         out.append(B.table("I file caricati", [B.col("file", "File"), B.col("when", "Caricato il", "date"), B.col("links", "Legami letti", "int"),
                                                B.col("problem", "Problemi")], frows, sortable=False))
@@ -302,16 +303,25 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
 
     if summary:
         crows = []
+        short = 0
         for r in summary.get("companies", []):
-            crows.append({"ticker": r["ticker"], "name": names.get(r["ticker"], r["name"]), "state": r["error"] or r["state"], "form": r.get("form"),
-                          "filed": r.get("filed"), "links": r["links"] if r.get("filed") else None, "_tone": "bad" if r.get("error") else None})
+            chars = r.get("chars")
+            brief = not r.get("error") and r.get("filed") and isinstance(chars, int) and chars < SHORT_TEXT
+            short += bool(brief)
+            crows.append({"ticker": r["ticker"], "name": names.get(r["ticker"], r["name"]),
+                          "state": r["error"] or (f"{r['state']}, testo breve ({fmt_num(chars)} caratteri)" if brief else r["state"]), "form": r.get("form"),
+                          "filed": r.get("filed"), "links": r["links"] if r.get("filed") else None,
+                          "_tone": "bad" if r.get("error") else "warn" if brief else None})
         missing = sum(1 for r in summary.get("companies", []) if r["state"] == "non in elenco alla SEC")
         out.append(B.table("Le società dell'elenco e il loro bilancio", [
             B.col("ticker", "Ticker", "mono"), B.col("name", "Società"), B.col("state", "Stato"), B.col("form", "Modulo", hide_mobile=True),
             B.col("filed", "Depositato il", "date"), B.col("links", "Legami letti", "int"),
         ], crows, search=True, page=20, sort="links",
             note="Chi non deposita un bilancio alla SEC (molte società estere) può solo essere nominato dagli altri."
-                 + (f" {times(missing, 'ticker non è', 'ticker non sono')} nell'elenco della SEC: da controllare nella tabella delle società." if missing else "")))
+                 + (f" {times(missing, 'ticker non è', 'ticker non sono')} nell'elenco della SEC: da controllare nella tabella delle società." if missing else "")
+                 + (f" «Testo breve»: il documento letto ha meno di {fmt_num(SHORT_TEXT)} caratteri ({times(short, 'società', 'società')}). Un bilancio annuale "
+                    "è di solito molto più lungo: il documento può rimandare a un allegato che qui non è letto, e allora i suoi legami mancano."
+                    if short else "")))
     return out
 
 

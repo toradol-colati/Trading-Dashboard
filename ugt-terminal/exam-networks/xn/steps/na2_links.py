@@ -115,6 +115,7 @@ def update(universe: dict[str, tuple[str, ...]], stored: dict[str, dict], sign: 
         now_stored = stored.get(ticker)
         row.update({"filed": now_stored.get("filed") if now_stored else None, "form": now_stored.get("form") if now_stored else None,
                     "links": len(now_stored["links"]) if now_stored else 0, "sector": (now_stored or {}).get("sector") or "",
+                    "chars": (now_stored or {}).get("chars"),
                     "url": (now_stored or {}).get("url")})
         rows.append(row)
     return rows, contact, pending

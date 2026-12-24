@@ -480,7 +480,10 @@ export const Blocks = ({ blocks }: { blocks: Block[] | undefined }) => {
           case 'kpis': return (
             <div key={i} className="grid grid-cols-4 max-lg:grid-cols-2 gap-2">
               {(b.items || []).map((k, j) => (
-                <Kpi key={j} label={k.label} value={finite(k.value) ? grouped(k.value, Number.isInteger(k.value) ? 0 : 2) : (k.value ?? '—')}
+                <Kpi key={j} label={k.label} value={finite(k.value) ? grouped(k.value, Number.isInteger(k.value) ? 0 : 2)
+                  // un valore lungo scritto a parole va a capo nei riquadri stretti invece di essere troncato
+                  : typeof k.value === 'string' && k.value.length > 14 ? <span className="block max-lg:whitespace-normal max-lg:text-[13px] max-lg:leading-snug">{k.value}</span>
+                  : (k.value ?? '—')}
                   sub={k.sub || undefined} tone={k.tone ? TONE_TEXT[k.tone] : undefined} />
               ))}
             </div>

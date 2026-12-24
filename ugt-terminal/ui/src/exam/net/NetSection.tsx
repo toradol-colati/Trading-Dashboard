@@ -62,9 +62,12 @@ const StepDot = ({ s }: { s: StepStatus }) => (
   <span className={clsx('block h-1.5 w-1.5 rounded-full shrink-0', s.running ? 'bg-cyberBlue animate-pulse' : isWaiting(s) ? 'bg-[#ffb800]' : s.ok === false ? 'bg-[#ff3e3e]' : s.last_ok ? 'bg-neoGreen' : 'bg-[#444]')} />
 );
 
-const StepList = ({ steps }: { steps: StepStatus[] }) => {
+const StepList = ({ steps, all }: { steps: StepStatus[]; all: StepStatus[] }) => {
   const [open, setOpen] = useState(false);
   if (!steps.length) return null;
+  // un passo senza un orario suo riparte quando cambia il passo che segue: lo si dice con il nome di quello
+  const follows = (s: StepStatus) => (s.triggers || []).filter((t) => t.startsWith('step:'))
+    .map((t) => all.find((x) => x.name === t.slice(5))?.title).filter((x): x is string => !!x);
   return (
     <div className="text-[10px] text-[#8a8a8a]">
       <button type="button" onClick={() => setOpen(!open)} className="inline-flex items-center gap-1.5 uppercase tracking-[0.15em] font-bold hover:text-white">
@@ -85,6 +88,9 @@ const StepList = ({ steps }: { steps: StepStatus[] }) => {
                       : <span>mai eseguito</span>}
                 {!s.running && !isWaiting(s) && s.next && <span className="text-[#606060]"> · {s.ok === false ? `nuovo tentativo ${when(s.next)}`
                   : `prossimo ${when(s.next)}${s.period === 'weekly' ? ' (settimanale)' : ''}`}</span>}
+                {!s.running && s.period === 'after' && follows(s).length > 0 && (
+                  <span className="text-[#606060]"> · riparte dopo {follows(s).map((x) => `«${x}»`).join(', ')}</span>)}
+                {s.ok === false && !s.running && (s.warnings || []).length > 0 && <span className="block text-[#606060]">Avvisi dell'ultimo risultato valido:</span>}
                 {(s.warnings || []).map((w, i) => <span key={i} className="block text-[#e8cf8a]">{w}</span>)}
               </span>
             </li>
@@ -242,7 +248,9 @@ export const NetSection = ({ course, route, go, status }: {
     if (done) { setPending(null); setReloadKey((k) => k + 1); }
   }, [pending, status, project.id]);
   useEffect(() => { setPending(null); }, [project.id]);
-  const late = pending !== null && Date.now() - pending.since > 10 * 60 * 1000;
+  const runningNow = steps.filter((s) => s.running).map((s) => `«${s.title}»`);
+  // in ritardo solo se nessun passo sta lavorando: la prima lettura dei fondi dalla SEC dura minuti
+  const late = pending !== null && runningNow.length === 0 && Date.now() - pending.since > 10 * 60 * 1000;
   const failed = steps.filter((s) => isFailed(s) && !s.running);
   // i passi in attesa della stessa cosa (l'indirizzo per la SEC) sono detti una volta sola
   const waitingFor = [...steps.filter((s) => isWaiting(s) && !s.running).reduce((m, s) => {
@@ -271,7 +279,7 @@ export const NetSection = ({ course, route, go, status }: {
 
       <div className="border border-[#1a1a1a] bg-[#0d0d0d] px-4 py-3 space-y-2">
         <p className="text-[12px] leading-relaxed text-[#a8a8a8] max-w-5xl">{project.question}</p>
-        <StepList steps={steps} />
+        <StepList steps={steps} all={status.state === 'ok' && Array.isArray(status.data.steps) ? status.data.steps : []} />
       </div>
 
       {serviceStopped(status) && status.state === 'ok' && (
@@ -289,7 +297,9 @@ export const NetSection = ({ course, route, go, status }: {
       {pending && (
         <div className="flex items-center gap-2 border border-cyberBlue/30 bg-cyberBlue/5 px-4 py-2 text-[11px] text-[#9fdcec]">
           <Loader2 size={12} className={late ? '' : 'animate-spin'} />
-          {late ? 'Il ricalcolo non è ancora arrivato: controllare lo stato dei passi.' : 'Ricalcolo in corso: la scheda si aggiorna da sola.'}
+          {late ? 'Il ricalcolo non è ancora arrivato: controllare lo stato dei passi.'
+            : runningNow.length ? `In corso: ${runningNow.join(', ')}. La scheda si aggiorna da sola.`
+              : 'Ricalcolo in corso: la scheda si aggiorna da sola.'}
         </div>
       )}
 

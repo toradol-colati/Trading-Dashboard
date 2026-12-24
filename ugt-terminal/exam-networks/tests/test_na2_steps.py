@@ -535,9 +535,19 @@ class Daily(World):
         self.assertIn("Dei 300 estratti a sorte e letti, nessuno nomina un'altra cosa e 2 sono dubbi", words)
         self.assertIn("quando dice «autore» ha ragione 92 volte su 100, quando dice «protagonista» 80 su 100", words)
         self.assertIn("non è ancora stata eseguita", self.blocks(tab, "notice")[0]["text"])
-        states = {r["ticker"]: (r["state"], r["links"]) for r in self.table(tab, "Le società dell'elenco")["rows"]}
-        self.assertEqual((states["TSM"], states["CAT"], states["WMT"]), (("letto", 1), ("non in elenco alla SEC", None), ("nessun bilancio annuale alla SEC", None)))
+        companies = self.table(tab, "Le società dell'elenco")
+        states = {r["ticker"]: (r["state"], r["links"]) for r in companies["rows"]}
+        # the reports of the test are a few lines long, and the page says it: a whole annual report is not that short
+        self.assertEqual((states["TSM"], states["CAT"], states["WMT"]),
+                         (("letto, testo breve (48 caratteri)", 1), ("non in elenco alla SEC", None), ("nessun bilancio annuale alla SEC", None)))
         self.assertIn("non ha il documento", states["AMD"][0])
+        self.assertEqual({r["ticker"]: r.get("_tone") for r in companies["rows"]}["TSM"], "warn")
+        self.assertIn("«Testo breve»: il documento letto ha meno di 30\u202f000 caratteri", companies["note"])
+        with mock.patch.object(na2_pages, "SHORT_TEXT", 40):
+            na2_daily.main()
+        companies = self.table(self.tab("na2", "verifica"), "Le società dell'elenco")
+        self.assertEqual([(r["state"], r.get("_tone")) for r in companies["rows"] if r["ticker"] == "TSM"], [("letto", None)])
+        self.assertNotIn("Testo breve", companies["note"])
 
         tab = self.tab("na2", "rete")
         self.assertEqual(tab["data_through"], filed["INTC"])
@@ -612,7 +622,7 @@ class Daily(World):
                          ("cliente", "Microsoft", "file miei.csv", [{"label": "Nota", "text": "dal sito di Walmart"}]))
         files = self.table(tab, "I file caricati")["rows"]
         self.assertEqual([(f["file"], f["links"], f["problem"], f.get("_tone")) for f in files],
-                         [("rotto.csv", 0, "nel file non c'è una riga di intestazione con le colonne source, target e type", "bad"), ("miei.csv", 2, "1 riga scartata", None)])
+                         [("rotto.csv", 0, "nel file non c'è una riga di intestazione con le colonne source, target e type", "bad"), ("miei.csv", 2, "1 riga scartata", "warn")])
         # Walmart, which sells to Microsoft, is in the news: nobody of the two is held, so the news has no row
         self.assertEqual(len(self.table(self.tab("na2", "notizie"), "Le notizie di oggi")["rows"]), 3)
 

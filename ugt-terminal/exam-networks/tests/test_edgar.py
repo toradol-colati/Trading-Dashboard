@@ -47,6 +47,14 @@ class Text(unittest.TestCase):
         self.assertEqual(edgar.html_text("<pre>ITEM 1.\n\nBusiness\nof the year</pre><p>a\nb</p>"), "ITEM 1.\n\nBusiness\nof the year\n\na b")
         self.assertEqual(edgar.html_text(b""), "")
 
+    def test_typographic_hyphens_become_the_plain_one(self):
+        self.assertEqual(edgar.html_text("<p>Coca&#8209;Cola, Rolls\u2010Royce and a 2019\u20132020 range</p>"),
+                         "Coca-Cola, Rolls-Royce and a 2019\u20132020 range")
+        matcher = names.Matcher({"KO": ["Coca-Cola Co"], "PEP": ["PepsiCo Inc"], "KDP": ["Keurig Dr Pepper Inc"]})
+        page = "<p>Our competitors include PepsiCo, Inc., The Coca&#8209;Cola Company and Keurig Dr Pepper Inc.</p>"
+        links = sorted((link.target, link.kind) for link in na2.links_of(edgar.html_text(page), "ACME", matcher))
+        self.assertEqual(links, [("KDP", "competitor"), ("KO", "competitor"), ("PEP", "competitor")])
+
 
 class Lists(DataCase):
     def fake(self, pages: dict[str, bytes]):

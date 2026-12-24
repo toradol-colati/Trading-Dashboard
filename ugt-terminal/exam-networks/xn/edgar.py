@@ -162,7 +162,9 @@ class _Text(HTMLParser):
             self.parts.append(data if self.pre else _SPACE.sub(" ", data))
 
 
-_INVISIBLE = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\ufeff"))
+# Characters that do not print are dropped; the two typographic hyphens become the plain one, so that a name
+# is read the same however the page writes it ("Coca\u2011Cola" as "Coca-Cola").
+_CLEAN = {**dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\ufeff")), 0x2010: "-", 0x2011: "-"}
 
 
 def html_text(page: bytes | str) -> str:
@@ -175,7 +177,7 @@ def html_text(page: bytes | str) -> str:
     p = _Text()
     p.feed(page)
     p.close()
-    text = "".join(p.parts).translate(_INVISIBLE).replace("\u00a0", " ")
+    text = "".join(p.parts).translate(_CLEAN).replace("\u00a0", " ")
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
     text = re.sub(r" ?\n ?", "\n", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()

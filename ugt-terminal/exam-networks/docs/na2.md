@@ -134,6 +134,13 @@ The whole main document is read, not only the four items (business, risk factors
 discussion, financial statements) on which the rules were measured: where the financial
 statements stand changes from one company to another, and what the other items add is short.
 
+A text shorter than 30,000 characters is marked «testo breve» in the tab Verifica. Of the 266
+reports of 2020 read while the rules were written, half are longer than 292,000 characters and
+8 are shorter than 30,000: none of the 8 states a link, while the shortest report above the
+line that states some (IBM, 45,000 characters) states 13. A short text may be a document that
+sends the reader to an exhibit, which is not read; the mark says that the missing links of
+that company may be missing for this reason.
+
 ## The news of the day (`xn/steps/na2_daily.py`)
 
 The step runs after the news feed, after the portfolio of NA 1, after a weekly reading and
