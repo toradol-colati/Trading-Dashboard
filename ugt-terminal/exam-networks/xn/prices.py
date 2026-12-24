@@ -27,8 +27,9 @@ from .util import UTC, iso, now, parse_ts, read_json, write_bytes_atomic, write_
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/"
 LLAMA = "https://coins.llama.fi/chart/"
 LLAMA_SPAN = 450                       # points per request (the API refuses longer spans)
+SPARK = "https://query1.finance.yahoo.com/v7/finance/spark"
+SPARK_BATCH = 20                       # symbols a request
 REFUSAL_MEMORY = 600.0                 # after a refusal by Yahoo the next symbols are asked once, for ten minutes
-_refused_at: float | None = None
 
 # Codes used inside UGT (news watchlist, exam projects) and where their price comes from.
 UGT_ASSETS: dict[str, tuple[str, str]] = {
@@ -168,20 +169,33 @@ def _merge(old: Series | None, rows: list[tuple[str, float, float]], s: Series) 
 # ------------------------------------------------------------------------------------------
 # Yahoo
 # ------------------------------------------------------------------------------------------
+def _refusal_mark():
+    return config.cache("prices") / "yahoo" / "_refused"
+
+
+def _yahoo_json(url: str):
+    """The API answers 429 to a share of the requests whatever their pace: short pauses, many tries. After a
+    refusal that outlasted them, the next requests are tried once and the step goes on with the prices on
+    disk; the refusal is remembered on disk, because every step is a process of its own."""
+    mark = _refusal_mark()
+    try:
+        patient = time.time() - mark.stat().st_mtime > REFUSAL_MEMORY
+    except FileNotFoundError:
+        patient = True
+    try:
+        return fetch_json(url, headers=browser_headers(), timeout=40, retries=8 if patient else 0, pause=2.0, growth=1.5, quiet=True)
+    except HttpError as e:
+        if e.status == 429:
+            mark.parent.mkdir(parents=True, exist_ok=True)
+            write_bytes_atomic(mark, iso(now()).encode("utf-8"))
+        raise
+
+
 def _yahoo_rows(symbol: str, start: date, end: date) -> tuple[list[tuple[str, float, float]], dict]:
     p1 = int(datetime(start.year, start.month, start.day, tzinfo=UTC).timestamp())
     p2 = int(datetime(end.year, end.month, end.day, tzinfo=UTC).timestamp()) + 86400
     url = f"{YAHOO}{urllib.parse.quote(symbol, safe='')}?period1={p1}&period2={p2}&interval=1d&events=div%2Csplit"
-    # the API answers 429 to a share of the requests whatever their pace: short pauses, many tries;
-    # after a refusal that outlasted them, the next symbols are asked once and the step goes on
-    global _refused_at
-    patient = _refused_at is None or time.monotonic() - _refused_at > REFUSAL_MEMORY
-    try:
-        body = fetch_json(url, headers=browser_headers(), timeout=40, retries=8 if patient else 0, pause=2.0, growth=1.5, quiet=True)
-    except HttpError as e:
-        if e.status == 429:
-            _refused_at = time.monotonic()
-        raise
+    body = _yahoo_json(url)
     chart = (body or {}).get("chart") or {}
     if chart.get("error") or not chart.get("result"):
         raise PriceError(f"Yahoo non conosce {symbol}")
@@ -235,6 +249,84 @@ def yahoo(symbol: str, start: str = "2007-01-01", max_age_hours: float = 16.0) -
     s.fetched = iso(now())
     _write(s)
     return s
+
+
+def _spark_rows(symbols: list[str], span: str) -> dict[str, dict]:
+    url = f"{SPARK}?symbols={urllib.parse.quote(','.join(symbols), safe=',')}&range={span}&interval=1d"
+    body = _yahoo_json(url)
+    out: dict[str, dict] = {}
+    for item in ((body or {}).get("spark") or {}).get("result") or []:
+        resp = (item.get("response") or [{}])[0]
+        meta = resp.get("meta") or {}
+        ts = resp.get("timestamp") or []
+        closes = (((resp.get("indicators") or {}).get("quote") or [{}])[0]).get("close") or []
+        offset = int(meta.get("gmtoffset") or 0)
+        rows: dict[str, float] = {}
+        for i, t in enumerate(ts):
+            c = closes[i] if i < len(closes) else None
+            if c is not None and c > 0:
+                rows[datetime.fromtimestamp(int(t) + offset, UTC).strftime("%Y-%m-%d")] = float(c)
+        if rows and item.get("symbol"):
+            days = sorted(rows)
+            out[str(item["symbol"]).upper()] = {"d": days, "c": [rows[d] for d in days], "cur": meta.get("currency")}
+    return out
+
+
+def spark(symbols: list[str], span: str = "6mo", max_age_hours: float = 16.0) -> tuple[dict[str, Series], dict]:
+    """Daily closes of many symbols in few requests (twenty a request), adjusted for splits and without
+    dividends: for the places where hundreds of shares are needed for one number each. The answers of a
+    night are kept together (cache/prices/spark-<span>.json). Returns the series found and a note
+    {asked, found, fetched, error}: a symbol Yahoo does not answer for is simply missing."""
+    wanted = list(dict.fromkeys(x.strip().upper() for x in symbols if x and x.strip()))
+    path = config.cache("prices") / f"spark-{span}.json"
+    store = read_json(path, None) or {}
+    data: dict[str, dict] = store.get("symbols") or {}
+    asked_at: dict[str, str] = store.get("asked") or {}
+    limit = now() - timedelta(hours=max_age_hours)
+    todo = [x for x in wanted if (parse_ts(asked_at.get(x)) or datetime(1970, 1, 1, tzinfo=UTC)) < limit]
+    error = None
+    for i in range(0, len(todo), SPARK_BATCH):
+        part = todo[i:i + SPARK_BATCH]
+        try:
+            got = _spark_rows(part, span)
+        except HttpError as e:
+            error = str(e)
+            break
+        stamp = iso(now())
+        for x in part:
+            asked_at[x] = stamp
+            if x in got:
+                data[x] = got[x]
+    if todo:
+        write_json(path, {"symbols": data, "asked": asked_at}, digits=None)
+    out: dict[str, Series] = {}
+    for x in wanted:
+        d = data.get(x)
+        if d and d.get("d"):
+            out[x] = Series(x, "yahoo", dates=list(d["d"]), close=list(d["c"]), adj=list(d["c"]), currency=d.get("cur"),
+                            fetched=asked_at.get(x), stale=error is not None and x in todo)
+    return out, {"asked": len(wanted), "found": len(out), "error": error}
+
+
+# ------------------------------------------------------------------------------------------
+# currencies
+# ------------------------------------------------------------------------------------------
+def to_eur(currency: str | None, day: str | None = None) -> tuple[float, str | None]:
+    """(factor that turns an amount in `currency` into euro, day of the exchange rate). Prices in pence
+    (GBp, GBX), as on the London exchange, are pounds divided by one hundred. Raises PriceError when the
+    rate is not available."""
+    cur = (currency or "").strip()
+    if cur in ("EUR", ""):
+        if not cur:
+            raise PriceError("valuta del prezzo non dichiarata")
+        return 1.0, None
+    pence = cur in ("GBp", "GBX", "GBx")
+    code = "GBP" if pence else cur.upper()
+    s = yahoo(f"EUR{code}=X", start="2015-01-01")           # units of the currency for one euro
+    i = s.index_at_or_before(day) if day else len(s) - 1
+    if i is None or i < 0:
+        raise PriceError(f"cambio euro/{code} non disponibile")
+    return (0.01 if pence else 1.0) / s.close[i], s.dates[i]
 
 
 # ------------------------------------------------------------------------------------------

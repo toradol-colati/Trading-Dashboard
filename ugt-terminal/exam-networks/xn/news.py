@@ -19,7 +19,7 @@ SOURCE_LABEL = {
 
 
 def label(source: str) -> str:
-    return SOURCE_LABEL.get(source, source.title())
+    return SOURCE_LABEL.get(source, source if len(source) <= 5 else source.title())
 
 
 def meta() -> dict:

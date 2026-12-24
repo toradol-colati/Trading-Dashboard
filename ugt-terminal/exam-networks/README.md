@@ -8,13 +8,14 @@ towards the markets: it places no orders and it does not change the ranking of t
 
 | project | question | data |
 |---|---|---|
+| NA 1 | how much of the portfolio is in each company once every ETF is opened, how much of it a news item reaches, what a new fund adds; and, on 64 funds, which are the same thing under different names, which companies everybody holds, what forced sales would cost | SEC N-PORT reports of the funds, files of the issuers, OpenFIGI, daily prices; UGT news and positions |
 | NA 3 | what falls if a token loses value: who holds it, who is hit at the second round, and whether the map would have told before two past crises | DefiLlama (protocols, stablecoins), links written by hand |
 | NA 4 | which outlets publish the same texts, and how much of a "widely covered" story is one text | GDELT article lists, UGT news |
 | SMWA 1 | whose forecasts read on social networks came true, and how much a record is worth | forecasts entered by hand, daily prices; StockTwits 2008-2022 for the rule |
 | SMWA 2 | when the press starts writing about an asset, whether StockTwits was already talking about the same thing, by type of news and by topic | StockTwits 2021-2023 (times, symbols, important words), GDELT article lists of the financial press; UGT news for today |
 | SMWA 3 | whether a token was the target of organised pumps, which groups announce together, and what the signs of a pump look like on the prices of the tokens followed today | announcements of 43 Telegram groups 2017-2023 (PumpSense), promotion campaigns on BitcoinTalk, minute prices of Binance |
 
-(The other three are added to this table as they enter the service.)
+(NA 2 is added to this table when it enters the service.)
 
 ## How it runs
 
@@ -24,7 +25,8 @@ separate process with a time limit and its own log. Network analysis is done in 
 (`r/`), called by the steps; Python only collects, cleans and writes the files the page reads.
 
 * daily steps at 02:30 UTC, weekly downloads on Sunday at 02:30 UTC; a step that has never run
-  starts at once;
+  starts at once; a step can also have no time of its own and run only after the steps it
+  reads (the network of funds of NA 1);
 * two lanes: weekly downloads never delay a recalculation after a value entered in the page,
   which starts within seconds;
 * a failed step is retried with growing pauses; meanwhile the page keeps the last valid
@@ -69,7 +71,8 @@ be recomputed on the server (long histories, hand checks) are in `results/` as s
 only: the repository is public, so it holds no price series, no article or message text, no
 name of any person and nothing about positions. `xn/data/` holds the tables the service needs
 when it runs (the links of NA 3 written by hand; for SMWA 3 the registry of the announced
-pumps and the table of the campaigns), with sources and licences in `xn/data/SOURCES.md`.
+pumps and the table of the campaigns; for NA 1 the list of funds, the table of twins and the
+lists of words of the name matcher), with sources and licences in `xn/data/SOURCES.md`.
 
 Per-project notes, with definitions, data dictionary and how to reproduce the numbers:
-`docs/na3.md`, `docs/na4.md`, `docs/smwa1.md`, `docs/smwa2.md`, `docs/smwa3.md`.
+`docs/na1.md`, `docs/na3.md`, `docs/na4.md`, `docs/smwa1.md`, `docs/smwa2.md`, `docs/smwa3.md`.

@@ -9,7 +9,8 @@ a value entered by hand in the page (they start within seconds of the change). T
 the weekly downloads, so that a long download never delays a recalculation.
 
 Schedule: daily steps at 02:30 UTC (two hours after the exam-projects service), weekly steps
-on Sunday at 02:30 UTC. A step that has never run is due at once.
+on Sunday at 02:30 UTC. A step that has never run is due at once. A step with period "after" has no
+time of its own: it runs each time one of the steps or inputs it follows changes.
 
     python3 -m xn.runner                 service loop
     python3 -m xn.runner --once [steps]  run the given steps (default: all) once, in order
@@ -41,7 +42,7 @@ class Step:
     project: str                       # one of config.PROJECTS, or "common"
     title: str                         # shown in the page
     lane: str = "light"                # light | heavy
-    period: str = "daily"              # daily | weekly
+    period: str = "daily"              # daily | weekly | after (only when a trigger changes)
     timeout: int = 600                 # seconds
     triggers: tuple[str, ...] = ()     # input kinds, or "step:<name>" (a success of that step)
 
@@ -62,6 +63,14 @@ STEPS: tuple[Step, ...] = (
     Step("smwa1_daily", "smwa1", "Registro delle previsioni e punteggi", timeout=600, triggers=("forecasts",)),
     Step("smwa3_daily", "smwa3", "Archivio dei pump e segni di oggi (Binance)", timeout=1200, triggers=("tokens", "positions", "step:feed")),
     Step("smwa2_daily", "smwa2", "Notizie di oggi contro la regola misurata sullo storico", timeout=300, triggers=("step:feed",)),
+    # the first run reads every report from the SEC and asks OpenFIGI for the tickers (minutes); afterwards
+    # both are on disk and the step only looks for new reports
+    Step("na1_funds", "na1", "Composizione dei fondi (SEC, file caricati)", timeout=1800, triggers=("positions", "candidates", "files")),
+    Step("na1_daily", "na1", "Portafoglio aperto, notizie e versamento", timeout=900,
+         triggers=("positions", "candidates", "files", "settings", "step:feed", "step:na1_funds")),
+    # the network of funds follows the portfolio of the night: in the heavy lane because its first run reads
+    # some seven hundred reports from the SEC (up to an hour); afterwards a couple of minutes
+    Step("na1_study", "na1", "Rete dei fondi (SEC)", lane="heavy", period="after", timeout=3 * 3600, triggers=("step:na1_daily",)),
 )
 BY_NAME = {s.name: s for s in STEPS}
 
@@ -79,7 +88,9 @@ def last_boundary(period: str, t: datetime) -> datetime:
     return b
 
 
-def next_boundary(period: str, t: datetime) -> datetime:
+def next_boundary(period: str, t: datetime) -> datetime | None:
+    if period == "after":
+        return None
     return last_boundary(period, t) + timedelta(days=7 if period == "weekly" else 1)
 
 
@@ -109,7 +120,7 @@ def is_due(step: Step, st: dict, t: datetime, v: dict[str, int]) -> str | None:
     start = parse_ts(st.get("start"))
     if start is None:
         return "prima esecuzione"
-    if start < last_boundary(step.period, t):
+    if step.period != "after" and start < last_boundary(step.period, t):
         return "esecuzione programmata"
     seen = st.get("seen", {})
     changed = [k for k in step.triggers if v.get(k, 0) > int(seen.get(k, 0))]

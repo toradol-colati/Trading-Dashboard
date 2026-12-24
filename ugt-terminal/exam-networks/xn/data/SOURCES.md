@@ -4,6 +4,30 @@
 published archives by `tools/smwa3_build.py` (docs/smwa3.md); no text of any message and no name
 of any person is in them. `smwa2_outlets.csv` is a classification written by hand (docs/smwa2.md).
 
+## Tables of NA 1
+
+`na1_universe.csv`: 64 equity ETFs registered in the United States, chosen by hand among the
+largest, with the market each one is sold as (the term of comparison of the families found in the
+network). Tickers only.
+
+`na1_twins.csv`: for the ETFs sold in Europe, the fund of the United States that follows the same
+index or a close one, written by hand from the names of the indices published by the issuers; the
+rows with `exact = 0` carry a note that says what differs.
+
+`na1_market.csv`: the value of the float of the MSCI ACWI IMI index at one date, as published by
+MSCI on the page of the index (one number, with its date).
+
+`ugt_companies.csv`: the names under which the companies recognised by UGT appear in the reports of
+the funds, written by `tools/na1_companies.py` from the list of the recogniser of UGT.
+
+`common_words.txt`: the words written in small letters at least five times in the titles of the
+financial outlets read for SMWA 2 (article lists of the GDELT Project; single words, no title).
+
+Read when the service runs and never stored in this repository: the N-PORT reports of the funds
+(SEC EDGAR, `www.sec.gov`, public), the codes of OpenFIGI (`api.openfigi.com`), daily prices (Yahoo
+Finance). The two published figures used by the QQQ check are quoted with source and date in
+`xn/steps/na1_daily.py`.
+
 ## smwa2_outlets.csv
 
 The sites of the financial press among those read by GDELT, with the class given by hand to each

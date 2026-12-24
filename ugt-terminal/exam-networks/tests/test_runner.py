@@ -42,6 +42,18 @@ class Schedule(DataCase):
         self.assertEqual(runner.is_due(SELF, done, t, {"positions": 4, "step:feed": 5}), "aggiornamento di positions")
         self.assertEqual(runner.is_due(SELF, done, t, {"positions": 3, "step:feed": 6}), "aggiornamento di step:feed")
 
+    def test_a_step_that_follows_others_has_no_time_of_its_own(self):
+        after = runner.Step("x", "na1", "x", lane="heavy", period="after", triggers=("step:feed",))
+        t = at(2026, 12, 24, 12, 0)
+        self.assertEqual(runner.is_due(after, {}, t, {"step:feed": 5}), "prima esecuzione")
+        done = {"start": iso(at(2026, 12, 20, 2, 31)), "end": iso(at(2026, 12, 20, 2, 33)), "ok": True, "seen": {"step:feed": 5}}
+        self.assertIsNone(runner.is_due(after, done, t, {"step:feed": 5}))                        # four nights later: still nothing to follow
+        self.assertEqual(runner.is_due(after, done, t, {"step:feed": 6}), "aggiornamento di step:feed")
+        failed = dict(done, ok=False, fails=1)
+        self.assertIsNone(runner.is_due(after, failed, at(2026, 12, 20, 5, 0), {"step:feed": 5}))
+        self.assertEqual(runner.is_due(after, failed, at(2026, 12, 20, 5, 34), {"step:feed": 5}), "nuovo tentativo")
+        self.assertIsNone(runner.next_boundary("after", t))
+
     def test_failed_step_waits_longer_each_time_then_stops(self):
         t = at(2026, 12, 24, 12, 0)
         failed = {"start": iso(at(2026, 12, 24, 11, 0)), "end": iso(at(2026, 12, 24, 11, 0)), "ok": False, "fails": 1, "seen": {}}
@@ -60,6 +72,9 @@ class Schedule(DataCase):
         self.assertEqual(names[0], "feed")
         for s in runner.STEPS:
             self.assertIn(s.project, config.PROJECTS + ("common",))
+            self.assertIn(s.period, ("daily", "weekly", "after"))
+            if s.period == "after":
+                self.assertTrue(s.triggers, s.name)                     # without something to follow it would run once and never again
             for trig in s.triggers:
                 if trig.startswith("step:"):
                     self.assertIn(trig[5:], names)
