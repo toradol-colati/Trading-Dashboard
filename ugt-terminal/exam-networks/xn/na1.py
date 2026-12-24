@@ -35,7 +35,7 @@ HOMONYMS = frozenset({"MERCK", "SIEMENS"})
 DUAL_LISTED = frozenset({"RIO TINTO", "CARNIVAL", "INVESTEC", "NINETY ONE"})
 _INITIALS = re.compile(r"\b(?:[A-Z]\.){2,}")
 _JOINED_AMP = re.compile(r"(?<=[A-Z0-9])&(?=[A-Z0-9])")
-LINKING_WORDS = frozenset("OF AND THE DE LA LE DU VAN VON FOR".split())
+LINKING_WORDS = frozenset("OF AND THE DE LA LE DU VAN VON FOR DI DEI".split())
 # Names that are acronyms with a vowel: left in capitals when the report writes everything in capitals.
 ACRONYM_NAMES = frozenset("ASML RELX CBRE BASF BBVA KDDI IQVIA EPAM AECOM SAIC ICICI MSCI CITIC PICC CNOOC SMIC POSCO ADNOC "
                           "ONGC".split())
@@ -83,11 +83,21 @@ def display_name(name: str) -> str:
     if out and raw == raw.upper():
         words = []
         for n, w in enumerate(out.split()):
-            keep = ("&" in w or any(c.isdigit() for c in w) or (len(w) <= 3 and w not in SMALL_WORDS) or w in ACRONYM_NAMES
+            keep = ("&" in w or any(c.isdigit() for c in w) or (len(w) <= 3 and w not in SMALL_WORDS and not (n and w in LINKING_WORDS))
+                    or w in ACRONYM_NAMES
                     or (len(w) <= 5 and w.isalpha() and not set(w) & set("AEIOUY")))
             words.append(w if keep else w.lower() if n and w in LINKING_WORDS else w.capitalize())
         out = " ".join(words)
-    return out or raw
+    # the hyphen that is part of the name comes back ("COCA-COLA CO/THE" -> Coca-Cola), not the one before a share class
+    low = raw.lower()
+    joined: list[str] = []
+    for w in out.split(" "):
+        last = joined[-1].rsplit("-", 1)[-1] if joined else ""
+        if last and re.search(r"(?<![a-z0-9])" + re.escape(f"{last}-{w}".lower()) + r"(?![a-z0-9])", low):
+            joined[-1] += "-" + w
+        else:
+            joined.append(w)
+    return " ".join(joined) or raw
 
 
 def _valid(code: str | None, length: int) -> str:

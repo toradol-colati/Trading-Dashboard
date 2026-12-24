@@ -98,7 +98,8 @@ def assert_blocks(case: unittest.TestCase, blocks: list) -> None:
                     elif kinds[k] == "link":
                         case.assertTrue(v is None or (str(v["href"]).startswith(("https://", "#")) and v["label"]), f"{where}.{k}: {v!r}")
                     elif kinds[k] == "chips":
-                        case.assertTrue(v is None or all(isinstance(x, str) for x in v), f"{where}.{k}: {v!r}")
+                        case.assertTrue(v is None or all(isinstance(x, str) or (isinstance(x["label"], str) and x.get("tone") in TONES) for x in v),
+                                        f"{where}.{k}: {v!r}")
                     else:
                         case.assertTrue(v is None or isinstance(v, str), f"{where}.{k}: {v!r}")
         elif kind == "text":

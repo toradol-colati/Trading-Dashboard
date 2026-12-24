@@ -67,7 +67,11 @@ class Names(unittest.TestCase):
     def test_the_name_on_the_page(self):
         for raw, want in (("PROCTER & GAMBLE CO/THE", "Procter & Gamble"), ("ALPHABET INC-CL A", "Alphabet"), ("AT&T INC", "AT&T"),
                           ("Apple Inc.", "Apple"), ("Meta Platforms Inc Class A", "Meta Platforms"), ("IBM CORP", "IBM"),
-                          ("BANK OF NEW YORK MELLON CORP/THE", "Bank of New York Mellon"), ("3M CO", "3M")):
+                          ("BANK OF NEW YORK MELLON CORP/THE", "Bank of New York Mellon"), ("3M CO", "3M"),
+                          ("BANCA MONTE DEI PASCHI DI SIENA", "Banca Monte dei Paschi di Siena"), ("DI CORP", "DI"),
+                          ("COCA-COLA CO/THE", "Coca-Cola"), ("Coca-Cola Co/The", "Coca-Cola"), ("T-MOBILE US INC", "T-Mobile US"),
+                          ("BRISTOL-MYERS SQUIBB CO", "Bristol-Myers Squibb"), ("BERKSHIRE HATHAWAY INC-CL B", "Berkshire Hathaway"),
+                          ("NOVO NORDISK A/S-B", "Novo Nordisk"), ("Take-Two Interactive Software Inc", "Take-Two Interactive Software")):
             self.assertEqual(na1.display_name(raw), want, raw)
 
     def test_codes_that_are_placeholders_are_not_identifiers(self):
