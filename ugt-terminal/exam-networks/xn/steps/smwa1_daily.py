@@ -23,7 +23,7 @@ import numpy as np
 
 from .. import blocks as B
 from .. import config, inputs, prices
-from ..util import StepError, day, finish, fmt_num, fmt_pct, il_day, il_pct, log, now, parse_ts, read_json, run_step
+from ..util import StepError, day, finish, fmt_num, fmt_pct, i_num, il_day, il_pct, log, now, parse_ts, read_json, run_step
 
 STEP = "smwa1_daily"
 SAME_CALL_DAYS = 7          # the same call repeated within these days counts once
@@ -377,7 +377,7 @@ def tab_autori(table: list[dict], units: list[dict], n_min: int, weight: float, 
         [B.col("who", "Autore o fonte"), B.col("kind", "", "badge"), B.col("n", "Chiuse", "int"), B.col("hits", "Giuste", "int"),
          B.col("rate", "Quota", "pct", digits=0, hide_mobile=True),
          B.col("est", "Stima prudente", "pct", digits=1, help="quota attesa sulle prossime previsioni: la quota osservata avvicinata al 50% di una moneta, tanto più quanto meno previsioni ci sono"),
-         B.col("range", "Tra", "mono", align="right", hide_mobile=True, help="la quota vera sta qui dentro con probabilità 80%"),
+         B.col("range", "Tra", "mono", align="right", hide_mobile=True, help="la quota vera sta qui dentro con probabilità dell'80%"),
          B.col("better", "Meglio di una moneta", "pct", digits=0, help="probabilità che la quota vera superi il 50%"),
          B.col("ret", "Seguendo le previsioni", "pct", digits=1, hide_mobile=True, help="variazione media nella direzione detta, sulle previsioni chiuse"),
          B.col("hold", "Tenendo l'asset", "pct", digits=1, hide_mobile=True, help="variazione media degli stessi asset nelle stesse finestre, senza guardare la direzione detta"),
@@ -558,7 +558,7 @@ def tab_regola(h: dict | None) -> list[dict]:
             note=f"{fmt_num(traits[0]['authors'])} autori con almeno {2 * r['n_min']} previsioni: il tratto è misurato sulla prima metà, le giuste "
                  "sulla seconda, contro il riferimento. «Al netto dell'etichetta»: tolta la quota di giuste che in quel mese ha avuto chiunque "
                  "con la stessa etichetta sullo stesso tipo di asset. Un tratto distingue solo se regge in entrambe le colonne con lo stesso "
-                 f"segno e con p sotto il 5% diviso per i {len(traits)} tratti; p è la quota di rimescolamenti degli autori con una correlazione "
+                 f"segno e con p sotto il 5% diviso {i_num(len(traits), 'per')} tratti; p è la quota di rimescolamenti degli autori con una correlazione "
                  "almeno altrettanto lontana da zero. Con tanti autori anche una differenza piccola è distinguibile dal caso: quanto vale "
                  "si legge nelle due colonne dei quinti."))
     q = main["rated_hit_quantiles"]

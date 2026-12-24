@@ -19,7 +19,7 @@ from .. import blocks as B
 from .. import config, defi, na3, rscript
 from .. import na3_pages as pages
 from ..http import HttpError
-from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, il_pct, iso, log, now, parse_ts, read_json, run_step, write_json
+from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, i_num, il_pct, iso, log, now, parse_ts, read_json, run_step, write_json
 
 STEP = "na3_map"
 TOP = 300                    # protocols of the map
@@ -165,7 +165,7 @@ def figure(m: pages.Map, r: dict) -> dict | None:
         directed=True, id="na3-map", legend=legend,
         note=f"In maiuscolo i token, gli altri nodi sono protocolli (il nome compare passando sul nodo; scritto per i dodici più grandi). "
              f"Area del nodo = dollari tenuti (token) o valore (protocollo). Legame dal token al protocollo che lo tiene, nel verso in cui passa "
-             f"una perdita; spessore = quota del valore del protocollo. Colore = comunità. Sono disegnati i {p['map_tokens']} token più tenuti e i "
+             f"una perdita; spessore = quota del valore del protocollo. Colore = comunità. Sono disegnati {i_num(p['map_tokens'])} token più tenuti e i "
              f"legami che pesano almeno {il_pct(p['map_share'])} del valore del protocollo o {fmt_usd(p['map_usd'])}; la rete completa ha "
              f"{fmt_num(r['desc']['protocols_with_holdings'])} protocolli, {fmt_num(r['desc']['tokens'])} token e {fmt_num(r['desc']['links'])} legami.")
 

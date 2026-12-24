@@ -325,5 +325,20 @@ class Refresh(unittest.TestCase):
         self.assertAlmostEqual(note["gap"], 0.05 - 0.10)
 
 
+class Written(unittest.TestCase):
+    """Numbers of a sentence that must add up as they are written."""
+
+    def test_two_parts_add_up_to_the_total_as_written(self):
+        from xn.na1_pages import two_parts
+        self.assertEqual(two_parts(0.1054, 0.0536, 0.0518), ("5.3%", "5.2%"))        # 10.5: not 5.4 and 5.2
+        self.assertEqual(two_parts(0.086, 0.036, 0.050), ("3.6%", "5.0%"))
+        self.assertEqual(two_parts(0.2, 0.2, 0.0), ("20.0%", "0.0%"))
+        self.assertEqual(two_parts(0.3333, 0.1111, 0.2222), ("11.1%", "22.2%"))
+        self.assertEqual(two_parts(0.1046, 0.0524, 0.0522), ("5.3%", "5.2%"))        # 10.5 again: the part nearer to the next tenth goes up
+        for total, a in ((0.1054, 0.0536), (0.0999, 0.04995), (0.25, 0.125), (0.07777, 0.00001), (0.5, 0.25001)):
+            x, y = two_parts(total, a, total - a)
+            self.assertAlmostEqual(float(x[:-1]) + float(y[:-1]), float(f"{100 * total:.1f}"), places=6, msg=(total, a))
+
+
 if __name__ == "__main__":
     unittest.main()

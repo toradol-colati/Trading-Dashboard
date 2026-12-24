@@ -23,7 +23,7 @@ from .. import blocks as B
 from .. import cites as cite_rules
 from .. import config, gdelt, rscript
 from ..copies import group_by_keys, h64, keys_of, wire_of
-from ..util import StepError, UTC, finish, iso, fmt_num, fmt_pct, il_day, log, now, read_json, run_step, write_json
+from ..util import StepError, UTC, cap, finish, iso, fmt_num, fmt_pct, i_num, il_day, il_pct, log, times, now, read_json, run_step, write_json
 
 STEP = "na4_outlets"
 # who read: said where the hand check is reported
@@ -357,15 +357,15 @@ def tab_fonti(r: dict) -> list[dict]:
         filter={"key": "fin", "label": "Articoli di economia e mercati, almeno", "min": 0, "max": 200, "step": 10, "default": 0, "unit": ""},
         note=f"Le prime {fmt_num(len(orows))} testate per numero di articoli, su {fmt_num(r.get('n_outlets') or len(orows))} con almeno "
              f"{r['params']['min_articles']} articoli nel periodo. "
-             f"L'ora di uscita è dichiarata dalla pagina solo per {fmt_pct(d['declared_share'])} delle copie: l'ordine è calcolato solo lì, "
+             f"L'ora di uscita è dichiarata dalla pagina solo {il_pct(d['declared_share'], 0, 'per')} delle copie: l'ordine è calcolato solo lì, "
              "e solo se l'ordine di lettura di GDELT non lo smentisce."))
     out.append(B.text("Come leggere la scheda", [
         f"Due articoli sono copie quando portano lo stesso testo, non quando parlano dello stesso fatto: stesso titolo (tolto il nome "
-        f"del sito) oppure stesso attacco. Nel periodo {fmt_pct(d['copy_share'])} degli articoli è una copia e un testo copiato esce in "
+        f"del sito) oppure stesso attacco. Nel periodo {il_pct(d['copy_share'])} degli articoli è una copia e un testo copiato esce in "
         f"media su {fmt_num(per_voice, 1)} testate per ogni gruppo editoriale distinto: contare le testate come conferme indipendenti "
         "gonfia il peso di una notizia.",
-        f"Tra i testi usciti su almeno cinque testate, {fmt_pct(v['one_voice_share_5'])} resta dentro un solo gruppo di testate "
-        f"(mediana: {fmt_num(v['median_sites_5'])} testate, {fmt_num(v['median_voices_5'])} voce). "
+        f"Tra i testi usciti su almeno cinque testate, {il_pct(v['one_voice_share_5'])} resta dentro un solo gruppo di testate "
+        f"(mediana: {times(v['median_sites_5'], 'testata', 'testate')}, {times(v['median_voices_5'], 'voce', 'voci')}). "
         f"La rete validata conta {fmt_num(net['nodes'])} testate in {fmt_num(net['communities'])} gruppi.",
     ]))
     return out
@@ -428,9 +428,11 @@ def tab_rete(r: dict) -> list[dict]:
                   "title": f"{n['label']}: {fmt_num(n['size'])} testate ({n['top']})"} for i, n in enumerate(f2["nodes"])]
         out.append(B.network(
             "I gruppi tra loro", nodes, _edges(f2["edges"], floor=0.35), directed=False, id="na4-groups",
-            note=f"Un nodo è un gruppo di almeno tre testate, grande quanto il numero di testate; un legame unisce due gruppi con testate "
-                 f"che pubblicano gli stessi testi, spessore = numero di testi. Dei {fmt_num(f2['n_big'])} gruppi, {fmt_num(f2['n_alone'])} "
-                 f"non hanno legami con altri gruppi e non sono disegnati."))
+            note="Un nodo è un gruppo di almeno tre testate, grande quanto il numero di testate; un legame unisce due gruppi con testate "
+                 "che pubblicano gli stessi testi, spessore = numero di testi."
+                 + ("" if not f2["n_alone"] else f" {cap(i_num(f2['n_big'], 'di'))} gruppi, "
+                    + ("1 non ha legami con altri gruppi e non è disegnato." if f2["n_alone"] == 1
+                       else f"{fmt_num(f2['n_alone'])} non hanno legami con altri gruppi e non sono disegnati."))))
     crows = [{"name": c["name"], "size": c["size"], "articles": c["articles"], "groups": c["groups"], "wire": _wire(c.get("main_wire")),
               "inside": 100 * c["inside"] if c.get("inside") is not None else None, "top": c["top"],
               "_detail": [{"label": "Siti", "text": c["top_sites"]}]} for c in r["communities"] if c["size"] >= 3]

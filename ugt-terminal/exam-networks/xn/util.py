@@ -94,7 +94,11 @@ def days_back(n: int, end: datetime | None = None) -> list[str]:
 def fmt_num(x: float | int | None, digits: int = 0) -> str:
     if x is None or (isinstance(x, float) and not math.isfinite(x)):
         return "n.d."
-    return f"{x:,.{digits}f}".replace(",", "\u202f")
+    text = f"{x:,.{digits}f}".replace(",", "\u202f")
+    if text.startswith("-"):
+        # the minus of the pages, and none before a zero ("-0.0" is what a tiny negative number rounds to)
+        text = text[1:] if not text.strip("-0.\u202f") else "\u2212" + text[1:]
+    return text
 
 
 def fmt_pct(x: float | None, digits: int = 0) -> str:
@@ -102,6 +106,36 @@ def fmt_pct(x: float | None, digits: int = 0) -> str:
     if x is None or (isinstance(x, float) and not math.isfinite(x)):
         return "n.d."
     return fmt_num(100 * x, digits) + "%"
+
+
+def cap(text: str) -> str:
+    """The first letter as a capital, the rest as it is."""
+    return text[:1].upper() + text[1:]
+
+
+def times(n: int | float, one: str, many: str) -> str:
+    """A count with its noun: 1 voce, 3 voci."""
+    return f"{fmt_num(n)} {one if n == 1 else many}"
+
+
+def _vowel(whole: str) -> bool:
+    """True when a whole number written in digits is read with a vowel first: uno, otto, undici, ottanta,
+    ottocento, ottomila, undicimila."""
+    return whole in ("1", "11") or whole.startswith("8") or (len(whole) == 5 and whole.startswith("11"))
+
+
+_ARTICLES = {"": ("i ", "gli "), "di": ("dei ", "degli "), "a": ("ai ", "agli "), "in": ("nei ", "negli "),
+             "da": ("dai ", "dagli "), "su": ("sui ", "sugli ")}
+
+
+def i_num(n: int, prep: str = "") -> str:
+    """A count with the plural article Italian wants before it: i 58, gli 83, dei 420, degli 8, sugli 11.
+    Other prepositions stay apart (tra i 42, per gli 8)."""
+    text = fmt_num(n)
+    kind = 1 if _vowel(text.replace("\u202f", "")) else 0
+    if prep in _ARTICLES:
+        return _ARTICLES[prep][kind] + text
+    return f"{prep} {_ARTICLES[''][kind]}{text}"
 
 
 _ARTICLE = {"": ("il ", "l'", "lo "), "di": ("del ", "dell'", "dello "), "a": ("al ", "all'", "allo "), "in": ("nel ", "nell'", "nello "),
@@ -116,7 +150,7 @@ def il_pct(x: float | None, digits: int = 0, prep: str = "") -> str:
         return "n.d."
     text = fmt_num(abs(100 * x), digits)
     whole = text.split(".")[0].replace("\u202f", "")
-    kind = 2 if whole == "0" else 1 if whole in ("1", "11") or whole.startswith("8") or (len(whole) == 5 and whole.startswith("11")) else 0
+    kind = 2 if whole == "0" else 1 if _vowel(whole) else 0
     sign = "−" if x < 0 and float(text.replace("\u202f", "")) != 0 else ""
     if sign:
         kind = 0                                            # "meno otto"
@@ -138,7 +172,7 @@ def fmt_usd(x: float | int | None) -> str:
         body = f"{x / 1e3:.0f} mila"
     else:
         body = fmt_num(x)
-    return body + "\u202f$"
+    return body.replace("-", "\u2212") + "\u202f$"
 
 
 # ------------------------------------------------------------------------------------------

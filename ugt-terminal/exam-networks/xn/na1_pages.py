@@ -5,13 +5,30 @@ from __future__ import annotations
 
 from . import blocks as B
 from .http import NO_CONTACT_SHORT
-from .util import fmt_num, fmt_usd, il_day, il_pct
+from .util import fmt_num, fmt_usd, i_num, il_day, il_pct
+from .util import times as _times
 
 SOURCE = {"sec": "rendiconto alla SEC", "twin": "fondo gemello", "file": "file dell'emittente"}
 KIND = {"etf": "ETF", "stock": "azione", "crypto": "cripto", "other": "altro"}
 ASSET = {"GOLD": "oro"}     # what a fund without companies holds (column asset of xn/data/na1_twins.csv)
 MAX_ISSUERS = 400          # rows of the table of the true exposure; the rest is added up in the note
 MAX_NEWS = 150
+
+
+def two_parts(total: float, a: float, b: float, digits: int = 1) -> tuple[str, str]:
+    """Two shares that make a total, written so that they add up to the total as written: 5.36% and 5.18% of a
+    10.54% are 5.3% and 5.2%, not 5.4% and 5.2% beside a 10.5%. The part farther from its rounding gives way."""
+    unit = 10 ** digits
+    t = round(float(fmt_num(100 * total, digits).replace("\u202f", "")) * unit)       # the total as it is written beside them
+    x, y = 100 * a * unit, 100 * b * unit
+    rx, ry = round(x), round(y)
+    if rx + ry != t and abs(rx + ry - t) == 1:
+        step = t - rx - ry
+        if abs(rx + step - x) <= abs(ry + step - y):
+            rx += step
+        else:
+            ry += step
+    return fmt_num(rx / unit, digits) + "%", fmt_num(ry / unit, digits) + "%"
 
 
 def pct(x: float | None, digits: int = 1) -> str:
@@ -48,11 +65,12 @@ def portfolio_blocks(look: dict, vals: list[dict], comps: dict, alerts: list[dic
         B.kpi("Prime 10 società", pct(top10), "quota del portafoglio intero", "warn" if top10 >= 0.35 else None),
     ]))
     for a in alerts[:8]:
+        direct, indirect = two_parts(a["share"], a["direct"], a["indirect"])
         if a["hidden"]:
-            text = (f"{a['name']} pesa {il_pct(a['share'], 1)} del portafoglio: {pct(a['direct'])} tenuto direttamente, "
-                    f"{pct(a['indirect'])} dentro {a['funds']} {'fondo' if a['funds'] == 1 else 'fondi'}. Guardando le sole posizioni non si vede.")
+            text = (f"{a['name']} pesa {il_pct(a['share'], 1)} del portafoglio: {direct} tenuto direttamente, "
+                    f"{indirect} dentro {a['funds']} {'fondo' if a['funds'] == 1 else 'fondi'}. Guardando le sole posizioni non si vede.")
         else:
-            text = f"{a['name']} pesa {il_pct(a['share'], 1)} del portafoglio ({pct(a['direct'])} diretto, {pct(a['indirect'])} nei fondi)."
+            text = f"{a['name']} pesa {il_pct(a['share'], 1)} del portafoglio ({direct} diretto, {indirect} nei fondi)."
         out.append(B.notice(text, "warn"))
     if not alerts and look["issuers"]:
         out.append(B.notice(f"Nessuna società supera la soglia {il_pct(threshold, 0, 'di')} del portafoglio.", "info"))
@@ -234,7 +252,7 @@ def check_blocks(funds_rows: list[dict], checks: dict, tolerance: float) -> list
         B.col("gap", "Scarto", "pct", digits=2, help=f"rendimento dichiarato dal fondo meno quello ricostruito dai pesi del rendiconto precedente; soglia {pct(tolerance, 0)}", hide_mobile=True),
         B.col("ok", "Verifica", "badge"),
     ], rows, sortable=False, empty="Nessun fondo tra posizioni e candidati.",
-        note=f"Verifica: i pesi di un rendiconto, con i prezzi del successivo, devono ridare il rendimento che il fondo dichiara per quel trimestre, entro {pct(tolerance, 0)} "
+        note=f"Verifica: i pesi di un rendiconto, con i prezzi del successivo, devono ridare il rendimento che il fondo dichiara per quel trimestre, {il_pct(tolerance, 0, 'entro')} "
              "(soglia fissata prima di leggere i dati). Il rendimento ricostruito non ha i dividendi, quello dichiarato sì: circa 0.3 punti a trimestre per l'S&P 500."))
     ov = checks.get("overlap")
     if ov:
@@ -243,15 +261,15 @@ def check_blocks(funds_rows: list[dict], checks: dict, tolerance: float) -> list
         out.append(B.text("QQQ e l'S&P 500: il conto rifatto sui rendiconti", [
             f"Nei rendiconti {il_day(ov['qqq_as_of'], 'di')} (QQQ) e {il_day(ov['ivv_as_of'], 'di')} (IVV), {il_pct(ov['share'], 1)} del peso di QQQ è in società "
             f"che stanno anche nell'S&P 500 ({ov['common']} società su {ov['qqq_names']}) e i due portafogli hanno in comune {il_pct(ov['overlap'], 1)}.",
-            f"Valori pubblicati da altri: circa {pct(pub['share'], 0)} ({pub['share_source']}); {pct(pub['overlap'])} con {pub['common']} titoli in comune "
+            f"Valori pubblicati da altri: circa {il_pct(pub['share'], 0)} ({pub['share_source']}); {il_pct(pub['overlap'], 1)} con {pub['common']} titoli in comune "
             f"({pub['overlap_source']}; conta i titoli, qui si contano le società: le due classi di Alphabet sono una). "
             f"Scarti ammessi, fissati prima di leggere i rendiconti: {fmt_num(100 * pub['share_limit'])} e {fmt_num(100 * pub['overlap_limit'])} punti, "
             "larghi perché le date sono diverse e i pesi si muovono con i prezzi.",
         ]))
         out.append(B.notice("Il conto sui rendiconti coincide con i valori pubblicati, entro gli scarti ammessi." if ok else
                             "Il conto sui rendiconti NON coincide con i valori pubblicati: "
-                            + "; ".join(x for x, good in ((f"quota di QQQ nell'S&P 500 {pct(ov['share'])} contro {pct(pub['share'], 0)}", ov["share_ok"]),
-                                                          (f"parte in comune {pct(ov['overlap'])} contro {pct(pub['overlap'])}", ov["overlap_ok"])) if not good)
+                            + "; ".join(x for x, good in ((f"la quota di QQQ nell'S&P 500 è {il_pct(ov['share'], 1)} contro {il_pct(pub['share'], 0)} pubblicato", ov["share_ok"]),
+                                                          (f"la parte in comune è {il_pct(ov['overlap'], 1)} contro {il_pct(pub['overlap'], 1)} pubblicato", ov["overlap_ok"])) if not good)
                             + ". Prima di fidarsi delle altre schede va capito perché.", "info" if ok else "error"))
     if checks.get("unknown_ugt"):
         out.append(B.text("Società di UGT non trovate nel fondo sull'S&P 500", [
@@ -271,10 +289,6 @@ def check_blocks(funds_rows: list[dict], checks: dict, tolerance: float) -> list
 # ------------------------------------------------------------------------------------------
 MAX_EDGES = 600            # links drawn, the strongest first; the table has them all
 MAX_CROWD = 150            # rows of the table of the companies
-
-
-def _times(n: int | float, one: str, many: str) -> str:
-    return f"{fmt_num(n)} {one if n == 1 else many}"
 
 
 def _signed(x: float, digits: int = 1) -> str:
@@ -354,7 +368,7 @@ def network_blocks(study: dict) -> list[dict]:
         note=f"Nodo = fondo, grande quanto il patrimonio. Legame = i due fondi possiedono più società in comune di quante ne darebbe una rete casuale in cui "
              f"ogni fondo ha lo stesso numero di società e ogni società lo stesso numero di fondi (prova al livello {fmt_num(100 * f['alpha'])}% su tutte le coppie, "
              f"con la correzione di Benjamini-Hochberg); spessore = parte di portafoglio in comune. Colore = famiglia, trovata sui legami confermati."
-             + (f" Sono disegnati i {fmt_num(MAX_EDGES)} legami più forti dei {fmt_num(len(kept))} confermati." if len(kept) > MAX_EDGES else "")))
+             + (f" Sono disegnati i {fmt_num(MAX_EDGES)} legami più forti {i_num(len(kept), 'di')} confermati." if len(kept) > MAX_EDGES else "")))
 
     # ---- the funds of the portfolio
     similar: dict[str, list[tuple[float, str, bool]]] = {}
@@ -494,7 +508,7 @@ def network_blocks(study: dict) -> list[dict]:
                      "fall": round(100 * p["outflow"] * p["m"] * owned, 3) if owned is not None else None,
                      "mine": round(100 * c["mine"], 2) if c.get("mine") else None})
     out.append(B.table("Le società in mano a tutti", [
-        B.col("name", "Società"), B.col("funds", "Fondi", "int", help=f"quanti dei {fmt_num(f['funds'])} fondi la possiedono"),
+        B.col("name", "Società"), B.col("funds", "Fondi", "int", help=f"quanti {i_num(f['funds'], 'di')} fondi la possiedono"),
         B.col("share", "Quota dei soldi", "bar", digits=2, help="parte del denaro investito in società da tutti i fondi della rete"),
         B.col("owned", "Flottante nei fondi", "pct", digits=1, hide_mobile=True, help="parte delle azioni in circolazione in mano ai fondi della rete"),
         B.col("fall", f"Prezzo se rendono {out_pct}", "pct", digits=2, hide_mobile=True, help="discesa del prezzo se ogni fondo vende quella fetta, regola principale"),
@@ -528,7 +542,7 @@ def network_blocks(study: dict) -> list[dict]:
         B.col("top10", "Prime 10 società", "pct", digits=1, hide_mobile=True),
         B.col("all", f"Se tutti rendono {out_pct}", "pct", digits=2, help="perdita del dollaro medio dei fondi, regola principale"),
     ], rows, sortable=False,
-        note=f"Un fondo entra in una data con l'ultimo rendiconto dei {fmt_num(p['window'])} giorni precedenti (i fondi chiudono i trimestri in mesi diversi); "
+        note=f"Un fondo entra in una data con l'ultimo rendiconto {i_num(p['window'], 'di')} giorni precedenti (i fondi chiudono i trimestri in mesi diversi); "
              f"una data è usata se ha il rendiconto di almeno {il_pct(p['coverage'])} dei fondi."))
 
     # ---- how to read
@@ -547,7 +561,7 @@ def network_blocks(study: dict) -> list[dict]:
              + (f" {_times(len(f['dropped']), 'società ha', 'società hanno')} una grandezza incoerente (i fondi ne avrebbero più di tutto il flottante): "
                 f"{'è esclusa' if len(f['dropped']) == 1 else 'sono escluse'} dal conto." if f.get("dropped") else "")]
     if fl:
-        sales.append(f"Quanto è lontano lo scenario da ciò che è successo: nei {fmt_num(fl['n'])} trimestri letti ({fmt_num(fl['funds'])} fondi) il flusso netto mediano è "
+        sales.append(f"Quanto è lontano lo scenario da ciò che è successo: {i_num(fl['n'], 'in')} trimestri letti ({fmt_num(fl['funds'])} fondi) il flusso netto mediano è "
                      f"{_signed(fl['median'])} del patrimonio; i trimestri in uscita sono {fmt_num(fl['out'])}, "
                      f"quelli con un'uscita di almeno {out_pct} sono {fmt_num(fl['over'])}; l'uscita più grande è "
                      + (f"{il_pct(-fl['worst']['flow'], 1)} ({fl['worst']['fund']}, trimestre {il_day(fl['worst']['as_of'], 'a')})." if fl["worst"]["flow"] < 0 else "nessuna: tutti i trimestri sono in entrata."))

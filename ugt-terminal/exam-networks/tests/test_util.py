@@ -3,7 +3,7 @@ import unittest
 
 from datetime import datetime, timezone
 
-from xn.util import fmt_day, fmt_num, fmt_pct, il_day, il_pct
+from xn.util import cap, fmt_day, fmt_num, fmt_pct, fmt_usd, i_num, il_day, il_pct, times
 
 
 class Days(unittest.TestCase):
@@ -36,6 +36,41 @@ class Days(unittest.TestCase):
         self.assertEqual(il_day("2026-03-08", "da"), "dall'8 marzo 2026")
         self.assertEqual(il_day("2026-01-01", "da"), "dal 1° gennaio 2026")
         self.assertEqual(il_day("2026-03-08", "entro"), "entro l'8 marzo 2026")
+
+
+class Counts(unittest.TestCase):
+    def test_the_plural_article_before_a_count(self):
+        self.assertEqual(i_num(58), "i 58")
+        self.assertEqual(i_num(83), "gli 83")
+        self.assertEqual(i_num(8, "di"), "degli 8")
+        self.assertEqual(i_num(11, "su"), "sugli 11")
+        self.assertEqual(i_num(420, "di"), "dei 420")
+        self.assertEqual(i_num(8431, "in"), "negli 8\u202f431")
+        self.assertEqual(i_num(11200, "a"), "agli 11\u202f200")
+        self.assertEqual(i_num(1100, "da"), "dai 1\u202f100")
+        self.assertEqual(i_num(42, "tra"), "tra i 42")
+        self.assertEqual(i_num(80, "per"), "per gli 80")
+        self.assertEqual(cap(i_num(83, "di")), "Degli 83")
+
+    def test_a_count_with_its_noun(self):
+        self.assertEqual(times(1, "voce", "voci"), "1 voce")
+        self.assertEqual(times(0, "voce", "voci"), "0 voci")
+        self.assertEqual(times(1200, "testata", "testate"), "1\u202f200 testate")
+
+
+class Signs(unittest.TestCase):
+    def test_the_minus_of_the_pages(self):
+        self.assertEqual(fmt_num(-13.1, 1), "\u221213.1")
+        self.assertEqual(fmt_num(-1234567), "\u22121\u202f234\u202f567")
+        self.assertEqual(fmt_pct(-0.124, 1), "\u221212.4%")
+        self.assertEqual(fmt_usd(-1.2e6), "\u22121.2 mln\u202f$")
+        self.assertEqual(fmt_usd(-820), "\u2212820\u202f$")
+
+    def test_no_minus_before_a_zero(self):
+        self.assertEqual(fmt_num(-0.04, 1), "0.0")
+        self.assertEqual(fmt_num(-0.0), "0")
+        self.assertEqual(fmt_pct(-0.0004, 1), "0.0%")
+        self.assertEqual(fmt_num(0.04, 1), "0.0")
 
 
 class Percentages(unittest.TestCase):

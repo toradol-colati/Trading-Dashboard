@@ -138,7 +138,7 @@ def tab_parita(m: pages.Map | None, coins: list[dict], scenarios: dict[str, dict
          B.col("mechanism", "Garanzia", hide_mobile=True), B.col("circulating", "In circolazione", "usd", hide_mobile=True),
          B.col("held", "Nei protocolli della mappa", "usd", hide_mobile=True)],
         rows, sortable=True, search=True, page=20,
-        note=f"Attenzione da {fmt_pct(WATCH, 1)} sotto la parità, allarme da {fmt_pct(ALARM)}. Prezzo corrente e storia giornaliera (alle 00:00 UTC) "
+        note=f"Attenzione {il_pct(WATCH, 1, 'da')} sotto la parità, allarme {il_pct(ALARM, 0, 'da')}. Prezzo corrente e storia giornaliera (alle 00:00 UTC) "
              f"di DefiLlama: un minimo toccato durante la giornata non compare nella storia."))
 
     drawn = sorted((c for c in coins if c["price"] is not None and len(c["history"]) >= 30), key=lambda c: c["low90"])[:6]

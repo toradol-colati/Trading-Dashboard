@@ -179,7 +179,7 @@ def tab_segni(a: pages.Archive, s: dict, tokens: list[dict]) -> list[dict]:
         out.append(B.notice(f"Prezzi non letti per {', '.join(t['token'] for t in failed)}: {failed[0]['error']}.", "error"))
     errors = sorted({t["live_error"] for t in tokens if t.get("live_error")})
     if errors:
-        out.append(B.notice(f"Le ultime ore non sono state lette per {fmt_num(sum(1 for t in tokens if t.get('live_error')))} token ({errors[0]}). "
+        out.append(B.notice(f"Le ultime ore non sono state lette per {fmt_num(sum(1 for t in tokens if t.get('live_error')))} token: {errors[0]}. "
                             f"I prezzi arrivano fino all'ultimo giorno pubblicato nell'archivio di Binance.", "warn"))
     quiet = [t["token"] for t in tokens if t.get("quiet")]
     if quiet:

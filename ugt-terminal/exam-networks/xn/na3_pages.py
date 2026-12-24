@@ -7,7 +7,7 @@ from typing import Any
 
 from . import blocks as B
 from . import config
-from .util import fmt_num, fmt_pct, fmt_usd, il_day, il_pct, read_kept
+from .util import fmt_num, fmt_pct, fmt_usd, i_num, il_day, il_pct, read_kept
 
 MAIN, ALT = "clearing", "debtrank"
 MAIN_LABEL = "a conti fatti"            # Eisenberg-Noe: a debt loses only what its collateral no longer covers
@@ -218,8 +218,8 @@ def scenario_blocks(m: Map, sc: dict, suffix: str = "") -> list[dict]:
          B.col("round", "Giro", "int", help=ROUND_HELP, hide_mobile=True)],
         prows, sort="loss", search=shown > 15, page=15, empty="Nessun protocollo della mappa perde valore.",
         note=("La riga si apre e mostra i token che spiegano la perdita. " if shown else "")
-             + ((f"Altri {fmt_num(more)} protocolli perdono" if more > 1 else "Un altro protocollo perde")
-                + " meno dello 0.1% del loro valore e meno di 100 mila dollari: non sono elencati. " if more > 0 else "")
+             + (f"Altri {fmt_num(more)} protocolli perdono meno dello 0.1% del loro valore e meno di 100 mila dollari: non sono elencati. " if more > 1
+                else "Un altro protocollo perde meno dello 0.1% del suo valore e meno di 100 mila dollari: non è elencato. " if more == 1 else "")
              + (f"I ponti ({fmt_usd(main['bridged'])}) sono elencati ma non sommati: lo stesso valore ricompare sulla catena di arrivo."
                 if main.get("bridged", 0) > 0 else "")))
     return out
@@ -327,7 +327,7 @@ def _terra_blocks(t: dict) -> list[dict]:
               f"dal 7 al 14 maggio 2022; mappa {il_day(t['day'], 'di')}", "bad"),
         B.kpi("Protocolli confrontati", mod["n"], f"almeno 10 mln $ quel giorno; variazione mediana del valore {_minus(fmt_pct(t['median_change'], 0))}"),
         B.kpi("Segnalati e finiti tra i peggiori", f"{tp} su {mod.get('flagged', 0)}",
-              f"segnalato: perdita prevista di almeno il 5%; peggiori: i {mod['worst']} con il calo maggiore"),
+              f"segnalato: perdita prevista di almeno il 5%; peggiori: {i_num(mod['worst'])} con il calo maggiore"),
         B.kpi("Ordine previsto e ordine osservato", "ρ " + _minus(fmt_num(mod["spearman"], 2)) if mod.get("spearman") is not None else "n.d.",
               f"Spearman tra perdita prevista e calo osservato; con la sola dimensione {_minus(fmt_num(m_all['size']['spearman'], 2))}"
               if m_all["size"].get("spearman") is not None else None),
@@ -430,7 +430,7 @@ def _reading(h: dict) -> list[str]:
     sees = "non c'è abbastanza per dirlo" if auc2 is None else (
         f"la mappa distingue in parte chi è crollato (AUC {fmt_num(auc2, 2)}; 0.50 = a caso)" if auc2 >= 0.6 else
         f"la mappa non distingue chi è crollato (AUC {fmt_num(auc2, 2)}; 0.50 = a caso)")
-    terra = ["Terra. " + (f"Protocolli segnalati dalla mappa: {flagged}, di cui {tp} finiti tra i {mod['worst']} peggiori; segnalando a caso "
+    terra = ["Terra. " + (f"Protocolli segnalati dalla mappa: {flagged}, di cui {tp} finiti {i_num(mod['worst'], 'tra')} peggiori; segnalando a caso "
                           f"sarebbero stati {fmt_num(flagged * mod['base_rate'], 1)}. " if flagged else "La mappa non segnalava alcun protocollo. ")
              + (f"L'ordine previsto segue quello osservato {'solo debolmente' if mod['spearman'] < 0.3 else 'in parte'} "
                 f"(ρ {_minus(fmt_num(mod['spearman'], 2))}), {'più' if better else 'non più'} della sola dimensione "

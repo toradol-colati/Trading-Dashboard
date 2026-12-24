@@ -10,7 +10,7 @@ from typing import Any
 
 from . import blocks as B
 from . import config, pumps
-from .util import UTC, fmt_num, fmt_pct, fmt_usd, il_day, il_pct, read_json
+from .util import UTC, cap, fmt_num, fmt_pct, fmt_usd, i_num, il_day, il_pct, read_json
 
 EXCHANGE = {"binance": "Binance", "yobit": "YoBit", "cryptopia": "Cryptopia", "bittrex": "Bittrex", "kucoin": "KuCoin",
             "hotbit": "Hotbit", "pancakeswap": "PancakeSwap", "gate.io": "Gate.io", "coinexchange": "CoinExchange",
@@ -198,9 +198,9 @@ def today_blocks(t: dict, s: dict) -> list[dict]:
         if size.get("limit_usd"):
             limit = size["limit_usd"]
             line += (f" Questa coppia è {'sotto' if t['usd'] < limit else 'sopra'} la soglia di {fmt_usd(limit)} al giorno. Sotto la soglia: "
-                     f"{pct(size['before']['under'])} delle coppie annunciate nell'archivio prima del {size['split'][:4]}"
-                     + (f", {pct(size['after']['under'])} di quelle dopo" if size["after"].get("under") is not None else "")
-                     + f", {pct(size['all_pairs_under'])} di tutte le coppie in BTC di Binance.")
+                     f"{il_pct(size['before']['under'])} delle coppie annunciate nell'archivio prima del {size['split'][:4]}"
+                     + (f", {il_pct(size['after']['under'])} di quelle dopo" if size["after"].get("under") is not None else "")
+                     + f", {il_pct(size['all_pairs_under'])} di tutte le coppie in BTC di Binance.")
         lines.append(line)
     if lines:
         out.append(B.text(None, lines))
@@ -290,18 +290,18 @@ def signs_blocks(s: dict) -> list[dict]:
         B.col("sign", "Segno"), B.col("how", "Come si legge", hide_mobile=True), B.col("pumps", "Nei pump di Binance dell'archivio"),
         B.col("others", "Altrove")], rows, sortable=False,
         note=f"Giorni di controllo: la stessa coppia una, due, tre e quattro settimane prima di ogni pump, esclusi i giorni vicini a un altro pump "
-             f"dell'archivio ({fmt_num(ch['all']['control_days'])} giorni). Gli ultimi tre segni sono letti sui {fmt_num(n_p)} pump trovati e sui "
-             f"{fmt_num(n_c)} salti improvvisi dei giorni di controllo.")]
+             f"dell'archivio ({fmt_num(ch['all']['control_days'])} giorni). Gli ultimi tre segni sono letti {i_num(n_p, 'su')} pump trovati e "
+             f"{i_num(n_c, 'su')} salti improvvisi dei giorni di controllo.")]
     lines = [
         f"Le due soglie del salto improvviso sono scelte sui pump precedenti al {year}: tra le {fmt_num(len(sc['grid_before']))} coppie di soglie provate, "
         f"quella che trova più pump lasciando al più {fmt_num(100 * sc['max_false'])} episodio ogni 100 giorni di controllo. È una scelta severa: trova "
-        f"{pct(ch['before']['found'])} dei pump prima del {year} e {pct(ch['after']['found'])} dopo; con soglie più basse i pump trovati salgono e i falsi "
+        f"{il_pct(ch['before']['found'])} dei pump prima del {year} e {il_pct(ch['after']['found'])} dopo; con soglie più basse i pump trovati salgono e i falsi "
         f"allarmi con loro (la tabella completa è nella scheda Verifica).",
-        f"Dei tre segni letti su un salto improvviso, a distinguere un pump è l'ora: {pct(sg['all']['round']['pumps'])} dei pump parte allo scoccare "
-        f"dell'ora o della mezz'ora, contro {pct(sg['all']['round']['control'])} degli altri salti. Il salto restituito è comune a tutti i salti "
+        f"Dei tre segni letti su un salto improvviso, a distinguere un pump è l'ora: {il_pct(sg['all']['round']['pumps'])} dei pump parte allo scoccare "
+        f"dell'ora o della mezz'ora, contro {il_pct(sg['all']['round']['control'])} degli altri salti. Il salto restituito è comune a tutti i salti "
         f"improvvisi, pump o no: dice che cosa aspetta chi compra, non chi ha spinto. La salita nell'ora prima è più frequente negli altri salti "
         f"({pct(sg['all']['runup']['control'])}) che nei pump ({pct(sg['all']['runup']['pumps'])}).",
-        f"Tra i salti dei giorni di controllo, {pct(sg['all']['round']['control'])} parte all'ora tonda, contro {il_pct(mh['expected'])} atteso per caso: "
+        f"Tra i salti dei giorni di controllo, {il_pct(sg['all']['round']['control'])} parte all'ora tonda, contro {il_pct(mh['expected'])} atteso per caso: "
         f"una parte è con ogni probabilità fatta di pump di gruppi che l'archivio non copre, e i falsi allarmi veri sono meno di quelli contati.",
     ]
     if size:
@@ -332,7 +332,7 @@ def followed_table(tokens: list[dict], a: Archive, s: dict) -> dict:
         B.col("strongest", "Minuto più forte", "pct", digits=1, help="la salita più alta in cinque minuti negli ultimi 30 giorni"),
         B.col("strongest_volume", "con volume ×", "num", digits=1, hide_mobile=True),
         B.col("usd", "Volume al giorno", "usd", hide_mobile=True), B.col("size", "Taglia", "badge", hide_mobile=True,
-                                                                           help=None if not size else f"rispetto a {fmt_usd(size)} al giorno (scheda Segni)"),
+                                                                           help=None if not size else f"rispetto a {fmt_usd(size)} al giorno: la soglia della riga «Coppia poco scambiata», nella tabella dei segni qui sotto"),
         B.col("archive", "Pump in archivio", "int"), B.col("campaigns", "Campagne", "int", hide_mobile=True),
         B.col("through", "Prezzi fino al (UTC)", "mono", hide_mobile=True)],
         rows, sort="episodes", empty="Nessun token seguito: la watchlist delle notizie è vuota e non ci sono cripto tra le posizioni.",
@@ -381,7 +381,7 @@ def groups_blocks(s: dict) -> list[dict]:
             "Chi annuncia insieme a chi", nodes, edges, legend=legend, id="smwa3-groups", captions=captions,
             note=f"Nodo = gruppo Telegram, grande quanto i pump annunciati. Legame = i due gruppi hanno annunciato gli stessi pump (stessa coppia sullo "
                  f"stesso exchange, entro dieci minuti) più spesso di quanto darebbe il caso tra due gruppi con quella attività negli stessi giorni; "
-                 f"spessore = pump in comune. Prova ipergeometrica al livello {fmt_num(100 * f['alpha'])}% diviso per le {fmt_num(f['pairs_tested'])} "
+                 f"spessore = pump in comune. Prova ipergeometrica al livello {il_pct(f['alpha'], 0, 'di')} diviso per le {fmt_num(f['pairs_tested'])} "
                  f"coppie provate. Con i gruppi scambiati a caso tra gli annunci dello stesso anno i legami tenuti sono in media "
                  f"{fmt_num(f['shuffled_mean'], 1)}."))
     rows = []
@@ -428,13 +428,13 @@ def groups_blocks(s: dict) -> list[dict]:
         coms = "; ".join(f"{c['community']}) " + ", ".join(c["groups"]) for c in net["communities"])
         solo = s["events"]["one_group"]
         out.append(B.text("Lettura", [
-            f"Dei {fmt_num(ev['all'])} pump dell'archivio, {fmt_num(solo)} sono annunciati da un solo gruppo; il più affollato da {fmt_num(ev['most_groups'])}. "
+            f"{cap(i_num(ev['all'], 'di'))} pump dell'archivio, {fmt_num(solo)} sono annunciati da un solo gruppo; il più affollato da {fmt_num(ev['most_groups'])}. "
             f"I gruppi che annunciano insieme più di quanto il caso spieghi formano {fmt_num(f['communities'])} comunità (Louvain sui pump in comune, "
-            f"modularità {fmt_num(f['modularity'], 2)}; {pct(f['weight_inside'])} dei pump in comune resta dentro una comunità): {coms}.",
+            f"modularità {fmt_num(f['modularity'], 2)}; {il_pct(f['weight_inside'])} dei pump in comune resta dentro una comunità): {coms}.",
             "Dentro un legame conta chi scrive prima. Dove un gruppo precede sempre l'altro di alcuni secondi, la lettura più semplice è che il secondo "
             "ripeta l'annuncio del primo; dove i due si alternano o scrivono nello stesso secondo, che lo ricevano entrambi da una stessa regia.",
-            f"Più gruppi annunciano un pump, più il prezzo si muove: salto mediano {pct(s['crowd']['table'][0]['jump'])} con un gruppo, "
-            f"{pct(s['crowd']['table'][1]['jump'])} con due o tre, {pct(s['crowd']['table'][2]['jump'])} con quattro o più "
+            f"Più gruppi annunciano un pump, più il prezzo si muove: salto mediano {il_pct(s['crowd']['table'][0]['jump'], 0, 'di')} con un gruppo, "
+            f"{il_pct(s['crowd']['table'][1]['jump'], 0, 'di')} con due o tre, {il_pct(s['crowd']['table'][2]['jump'], 0, 'di')} con quattro o più "
             f"(correlazione di rango {fmt_num(s['crowd']['spearman'], 2)} sui pump di Binance confrontati con i prezzi).",
             f"I gruppi senza legami non sono per questo isolati: l'archivio copre {fmt_num(s['source']['groups'])} gruppi, e chi annuncia con gruppi rimasti "
             f"fuori qui risulta solo."]))
@@ -477,7 +477,7 @@ def check_blocks(s: dict) -> list[dict]:
              "altrove": "il salto c'è, in un altro momento delle dodici ore prima o dopo",
              "mai": "nessun salto nelle dodici ore prima e dopo: il volume sale, il prezzo quasi non si muove"}
     if miss:
-        out.append(B.table(f"I {fmt_num(c['pumps'] - c['shown'])} pump non visti", [B.col("what", "Dove sono"), B.col("n", "Pump", "int")],
+        out.append(B.table("Il pump non visto" if c['pumps'] - c['shown'] == 1 else f"{cap(i_num(c['pumps'] - c['shown']))} pump non visti", [B.col("what", "Dove sono"), B.col("n", "Pump", "int")],
                            [{"what": label.get(k, k), "n": n} for k, n in sorted(miss.items(), key=lambda kv: -kv[1])], sortable=False))
     crowd = s["crowd"]["table"]
     out.append(B.table("Per numero di gruppi che lo annunciano", [
@@ -503,12 +503,12 @@ def check_blocks(s: dict) -> list[dict]:
         B.col("late", "Un minuto dopo: mediano", "pct", digits=1, hide_mobile=True), B.col("late_losing", "in perdita", "pct", digits=0, hide_mobile=True)],
         buyer_rows(), sortable=False,
         note=f"Chi compra alla chiusura del minuto dell'annuncio, e chi compra un minuto più tardi. Il massimo arriva nel primo minuto nella metà dei casi "
-             f"ed entro due minuti in {pct(b['peak_within_2'])}: salita mediana {pct(b['peak'], 1)} sul prezzo di prima dell'annuncio. Nell'ora prima "
-             f"dell'annuncio il prezzo era già salito di almeno {il_pct(pumps.RUNUP_MIN)} in {pct(b['runup_over'])} dei pump, contro "
-             f"{pct(b['moved_runup_over'])} dei momenti qualsiasi: una parte compra prima."
-             + (f" Se un pump si vede nei prezzi lo si sa cinque minuti dopo l'acquisto: su tutti i {fmt_num(b['all_30']['pumps'])} pump "
+             f"ed entro due minuti {il_pct(b['peak_within_2'], 0, 'in')}: salita mediana {il_pct(b['peak'], 1, 'di')} sul prezzo di prima dell'annuncio. Nell'ora prima "
+             f"dell'annuncio il prezzo era già salito di almeno {il_pct(pumps.RUNUP_MIN)} {il_pct(b['runup_over'], 0, 'in')} dei pump, contro "
+             f"{il_pct(b['moved_runup_over'])} dei momenti qualsiasi: una parte compra prima."
+             + (f" Se un pump si vede nei prezzi lo si sa cinque minuti dopo l'acquisto: su tutti {i_num(b['all_30']['pumps'])} pump "
                 f"controllati, compresi quelli che non si vedono, il rendimento mediano dopo 30 minuti è {signed(b['all_30']['median'])} e "
-                f"{pct(b['all_30']['losing'])} è in perdita." if b.get("all_30") else "")))
+                f"{il_pct(b['all_30']['losing'])} è in perdita." if b.get("all_30") else "")))
     ch = sc["chosen"]
     cells = {(r["jump"], r["volume"]): r for r in sc["grid_before"]}
     later = {(r["jump"], r["volume"]): r for r in sc["grid_after"]}
@@ -551,7 +551,7 @@ def check_blocks(s: dict) -> list[dict]:
     if bo.get("pumped_tokens"):
         out.append(B.text("Campagne a pagamento", [
             f"Su BitcoinTalk, tra il {bo['first'][:4]} e il {bo['last'][:4]}, {fmt_num(bo['kept'])} campagne hanno pagato in token chi scriveva di un progetto "
-            f"sui social o nel forum ({fmt_num(bo['names'])} nomi di token). Dei {fmt_num(bo['pumped_tokens'])} token dei pump, {fmt_num(bo['pumped_with_campaign'])} "
+            f"sui social o nel forum ({fmt_num(bo['names'])} nomi di token). {cap(i_num(bo['pumped_tokens'], 'di'))} token dei pump, {fmt_num(bo['pumped_with_campaign'])} "
             f"hanno almeno una campagna con lo stesso nome ({pct(bo['pumped_with_campaign'] / bo['pumped_tokens'])}); in {fmt_num(bo['campaign_before_pump'])} "
             f"la campagna comincia prima del primo pump.",
             "Il confronto è sul solo nome, e la stessa sigla indica spesso monete diverse: è un indizio da aprire dalla pagina del token, non una prova che "

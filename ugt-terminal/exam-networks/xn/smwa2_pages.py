@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from . import blocks as B
 from . import config, news, smwa2
-from .util import fmt_num, fmt_pct, il_pct, read_json
+from .util import fmt_num, fmt_pct, i_num, il_pct, read_json
 
 SAME_MIN = 20                       # judged pairs a type needs for its row of the table "same thing"
 MAIN = "regola principale"
@@ -176,7 +176,7 @@ def same_table(s: dict) -> dict | None:
              f"cosa» quando si somiglia più {il_pct(w['quantile'], prep='di')} dei confronti tra gli stessi titoli e le raffiche di messaggi "
              f"della stessa attività lontane più di {w['other_days']} giorni: per costruzione lo fa {il_pct(1 - w['quantile'])} delle coppie "
              f"senza legame. Sono mostrati i tipi con almeno {SAME_MIN} coppie giudicate. Le parole sono note per {fmt_num(w['messages_with_words'])} "
-             f"dei {fmt_num(w['messages'])} messaggi delle raffiche ({il_pct(w['messages_with_words'] / w['messages'])}): la raccolta le riporta "
+             f"{i_num(w['messages'], 'di')} messaggi delle raffiche ({il_pct(w['messages_with_words'] / w['messages'])}): la raccolta le riporta "
              f"solo per una parte dei messaggi.")
 
 
@@ -369,7 +369,7 @@ def topics_blocks(t: dict, s: dict | None) -> list[dict]:
     ])]
     out.append(B.text("Come sono fatti", [
         f"I temi sono costruiti con BERTopic sui titoli delle prime due ore di ogni raffica di notizie della serie con l'ora di lettura di GDELT "
-        f"({month(t['period'][0])} – {month(t['period'][1])}): la serie con l'ora dichiarata ha troppe poche raffiche per formare dei temi. Dai titoli sono "
+        f"({month(t['period'][0])} – {month(t['period'][1])}): la serie con l'ora dichiarata ha troppo poche raffiche per formare dei temi. Dai titoli sono "
         f"tolti i nomi delle attività (un tema è che cosa succede, non a chi) e le parole che una testata mette in almeno un quinto dei suoi titoli.",
         f"Dove gira questo calcolo non si può scaricare un modello linguistico: i titoli sono rappresentati con TF-IDF ridotto a {c['svd']} dimensioni, "
         f"una configurazione prevista dalla libreria; riduzione (UMAP), raggruppamento (HDBSCAN, tema più piccolo di {c['min_cluster_size']} titoli) e "
@@ -492,7 +492,7 @@ def today_blocks(s: dict, t: dict | None, items: list[dict], total: int, hours: 
     cols += [B.col("source", "Fonte", hide_mobile=True), B.col("assets", "Attività", "chips"), B.col("type", "Tipo", hide_mobile=True),
              B.col("same", "Già discussa (tipo)", "pct", digits=1, help="quota storica del tipo: raffiche precedute da messaggi sulla stessa cosa"),
              B.col("topic", "Tema più vicino", hide_mobile=True),
-             B.col("topic_social", "Messaggi prima (tema)", "pct", digits=0, help="quota storica del tema; vuoto quando il tema ha troppe poche raffiche"),
+             B.col("topic_social", "Messaggi prima (tema)", "pct", digits=0, help="quota storica del tema; vuoto quando il tema ha troppo poche raffiche"),
              B.col("age", "Età (ore)", "num", digits=1), B.col("fresh", "Freschezza", "pct", digits=0, hide_mobile=True,
                                                               help=f"come la calcola la UGT: scende a zero in {FRESH_HOURS} ore")]
     if corrected:

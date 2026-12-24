@@ -210,8 +210,8 @@ class Steps(DataCase):
         # far from the published figures (95% and 51.7%), as these two toy funds must be: the page says it in red
         notices = [b for b in tab["blocks"] if b["type"] == "notice"]
         self.assertEqual([(n["tone"], "NON coincide" in n["text"]) for n in notices], [("error", True)])
-        self.assertIn("90.5% contro 95%", notices[0]["text"])
-        self.assertIn("70.7% contro 51.7%", notices[0]["text"])
+        self.assertIn("il 90.5% contro il 95% pubblicato", notices[0]["text"])
+        self.assertIn("il 70.7% contro il 51.7% pubblicato", notices[0]["text"])
         self.assertIn("18\u202f000", self.result("na1_daily")["message"])
 
     def test_weights_move_with_the_prices(self):

@@ -70,6 +70,9 @@ _SLIPS = (
     ("apostrofo davanti a un numero che non lo vuole", re.compile(r"\b(?:l|dell|all|nell|dall|sull)'(?:[2-79]|1[02-9]|10)[\d.,\u202f]*%")),
     ("plurale dopo 1", re.compile(r"(?<![\d.,\u202f])\b1 (?:notizie|fondi|giorni|legami|articoli|gruppi|testate|ore|volte|righe|bilanci|titoli|messaggi|"
                                  r"previsioni|autori|posizioni|coppie|casi|schede|storie|fonti|temi|protocolli|società sono|sono)\b")),
+    ("articolo plurale davanti a un numero", re.compile(r"\b(?:[Ii]|[Dd]ei|[Aa]i|[Dd]ai|[Nn]ei|[Ss]ui) (?:8[\d\u202f]*|11(?:\u202f\d{3})?)(?![\d.,%])"
+                                                         r"|\b(?:[Gg]li|[Dd]egli|[Aa]gli|[Dd]agli|[Nn]egli|[Ss]ugli) (?:[2-79]|1[02-9]|10)[\d\u202f]*(?![\d.,%])")),
+    ("preposizione senza articolo davanti alla percentuale", re.compile(r"\b(?:per|da|di|su|con|tra|fra|in|contro|sotto|sopra|oltre|entro|verso|circa) [\u2212-]?\d[\d.,\u202f]*%")),
     ("parola del programma", re.compile(r"\b(?:None|True|False|null|undefined|NaN|nan)\b")),
 )
 

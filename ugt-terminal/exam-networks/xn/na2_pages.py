@@ -9,7 +9,7 @@ from . import blocks as B
 from .links import ROLE
 from .na1 import clean_name, display_name
 from .na2 import KINDS
-from .util import fmt_num, fmt_pct, il_day, il_pct
+from .util import cap, fmt_num, fmt_pct, i_num, il_day, il_pct, times
 
 KIND_TONE = {"customer": "good", "supplier": "info", "competitor": "warn"}
 KIND_PLURAL = {"customer": "clienti", "supplier": "fornitori", "competitor": "concorrenti"}
@@ -22,10 +22,6 @@ SHOWN_LABELS = 45          # names written on the drawing: the companies with mo
 CLIP = 320                 # characters of a sentence shown under a link
 HOW = ("Cliente: chi scrive vende alla società nominata. Fornitore: chi scrive compra da lei o dipende da lei per qualcosa che lei fa. "
        "Concorrente: le fa concorrenza. Ogni legame è la lettura di una frase: aprire la riga per leggerla.")
-
-
-def times(n: int | float, one: str, many: str) -> str:
-    return f"{fmt_num(n)} {one if n == 1 else many}"
 
 
 def short_name(names) -> str:
@@ -181,7 +177,7 @@ def news_blocks(rows: list[dict], week: list[dict], stats: dict) -> list[dict]:
              "aprire la riga per chi lo scrive e con quale frase. La quota collegata è quanto portafoglio sta in quelle società, non una stima dell'effetto della notizia. "
              "Banche, agenzie di rating e grandi gestori contano solo se il titolo li nomina, e non come autori di un giudizio su altro"
              + (f": nelle ultime 24 ore sono stati lasciati fuori {times(left, 'volta', 'volte')}. " if left else ". ")
-             + "L'ordine della pagina Notizie di UGT non cambia: questa scheda mostra che cosa aggiungerebbe."
+             + "L'ordine della pagina News di UGT non cambia: questa scheda mostra che cosa aggiungerebbe."
              + (f" Sono mostrate le prime {fmt_num(MAX_NEWS)} righe di {fmt_num(len(rows))}." if len(rows) > MAX_NEWS else "")))
     if week:
         columns = [B.col("company", "Società"), B.col("day", "Notizie 24 ore", "int", hide_mobile=True), B.col("week", "Notizie 7 giorni", "int")]
@@ -211,7 +207,7 @@ def titles_text(found: dict | None, judged: dict | None, reader: bool = False) -
         wrong, doubtful = found["wrong"], found["doubtful"]
         text.append(f"Le società sono cercate nei titoli con i nomi dell'elenco. Su {fmt_num(found['titles'])} titoli di testate finanziarie "
                     f"(dal {found['from'][:4]} al {found['to'][:4]}) i nomi trovati sono {fmt_num(found['recognitions'])}, di {fmt_num(found['companies'])} società. "
-                    f"Dei {fmt_num(found['read'])} estratti a sorte e letti, " + ("nessuno nomina" if not wrong else f"{fmt_num(wrong)} nominano" if wrong > 1 else "1 nomina")
+                    f"{cap(i_num(found['read'], 'di'))} estratti a sorte e letti, " + ("nessuno nomina" if not wrong else f"{fmt_num(wrong)} nominano" if wrong > 1 else "1 nomina")
                     + " un'altra cosa" + ("." if not doubtful else f" e {times(doubtful, 'è dubbio', 'sono dubbi')} (un fondo o una controllata che porta il nome della società)."))
     if judged:
         e, r = judged["estimate"], judged["read"]
@@ -394,7 +390,7 @@ def network_blocks(net: dict | None, names: dict[str, str], sector_label: dict[s
         text.append(s + " Una dichiarazione senza conferma non è per questo sbagliata: il bilancio dell'altra società può non nominare una controparte "
                     "che per lei pesa poco.")
     if sm.get("nmi") is not None:
-        s = (f"Settori: i {fmt_num(f['groups'])} gruppi trovati sui soli legami e i settori di {fmt_num(sm['nodes'])} società con un bilancio hanno un accordo di "
+        s = (f"Settori: {i_num(f['groups'])} gruppi trovati sui soli legami e i settori di {fmt_num(sm['nodes'])} società con un bilancio hanno un accordo di "
              f"{fmt_num(sm['nmi'], 2)} su una scala da 0 a 1 (informazione mutua normalizzata)")
         if sm.get("null_mean") is not None:
             s += (f"; i gruppi di reti casuali con gli stessi numeri di legami per società danno {fmt_num(sm['null_mean'], 2)}"
