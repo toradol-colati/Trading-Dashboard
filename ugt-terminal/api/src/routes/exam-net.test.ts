@@ -175,6 +175,31 @@ describe('values entered by hand', () => {
     expect((await post('/api/exam/input/forecasts', { ...f, url: 'javascript:alert(1)' })).statusCode).toBe(400);
     const back = (await post('/api/exam/input/forecasts', { ...f, said_at: '2026-01-01T10:00:00+01:00' })).json();
     expect(back.item.said_at).toBe('2026-01-01T10:00:00+01:00');
+    const future = await post('/api/exam/input/forecasts', { ...f, said_at: new Date(Date.now() + 3_600_000).toISOString() });
+    expect(future.statusCode).toBe(400);
+    expect(future.json().message).toContain('nel futuro');
+  });
+
+  it('restarts the clock of the score when asset, direction or horizon change, not for a note', async () => {
+    const f = { author: 'Autore', platform: 'YouTube', asset: 'BTC', direction: 'up', horizon_days: 5, said_at: '2026-01-01T10:00:00Z' };
+    const added = (await post('/api/exam/input/forecasts', f)).json().item;
+    expect(added.fixed_at).toBe(added.created_at);
+    await new Promise((r) => setTimeout(r, 15));
+    const put = (payload: object) => app.inject({ method: 'PUT', url: `/api/exam/input/forecasts/${added.id}`, payload });
+    const noted = (await put({ ...f, note: 'solo una nota', author: 'Altro nome' })).json().item;
+    expect(noted.fixed_at).toBe(added.fixed_at);
+    expect(noted.updated_at > added.updated_at).toBe(true);
+    const lower = (await put({ ...f, asset: 'btc' })).json().item;                  // the same asset written in lower case
+    expect(lower.fixed_at).toBe(added.fixed_at);
+    const turned = (await put({ ...f, direction: 'down' })).json().item;
+    expect(turned.fixed_at > added.fixed_at).toBe(true);
+    expect(turned.fixed_at).toBe(turned.updated_at);
+    expect(turned.created_at).toBe(added.created_at);
+    await new Promise((r) => setTimeout(r, 15));
+    const longer = (await put({ ...f, direction: 'down', horizon_days: 20 })).json().item;
+    expect(longer.fixed_at > turned.fixed_at).toBe(true);
+    const kept = (await put({ ...f, direction: 'down', horizon_days: 20, url: 'https://example.org/v' })).json().item;
+    expect(kept.fixed_at).toBe(longer.fixed_at);
   });
 
   it('stores an uploaded file under a name of its own and replaces the file of the same ETF', async () => {

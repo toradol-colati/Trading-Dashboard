@@ -44,6 +44,9 @@ const forecast = z.object({
   note: optionalText(300),
 }).strict();
 
+const FORECAST_SUBSTANCE = ['asset', 'direction', 'horizon_days'] as const;
+const FUTURE_TOLERANCE_MS = 5 * 60_000;
+
 const candidate = z.object({ symbol, name: optionalText(80) }).strict();
 
 const FILE_EXT = ['csv', 'xlsx', 'txt', 'tsv'] as const;
@@ -127,7 +130,14 @@ export class InputStore {
       }
       const now = new Date().toISOString();
       const data: Record<string, unknown> = { ...parsed.data };
-      if (kind === 'forecasts' && !data.said_at) data.said_at = now;
+      if (kind === 'forecasts') {
+        if (!data.said_at) data.said_at = now;
+        else if (Date.parse(String(data.said_at)) > Date.now() + FUTURE_TOLERANCE_MS) {
+          throw new InputError(400, 'bad_input', 'said_at: la data della previsione è nel futuro');
+        }
+        // from this moment asset, direction and horizon stand as they are: the score uses only later prices
+        data.fixed_at = now;
+      }
       const item: Item = { id: randomUUID(), ...data, created_at: now, updated_at: now };
       f.items.push(item);
       f.version += 1;
@@ -148,8 +158,13 @@ export class InputStore {
       const now = new Date().toISOString();
       const before = f.items[index];
       const data: Record<string, unknown> = { ...parsed.data };
-      // the moment of a forecast is written once: an edit cannot move it
-      if (kind === 'forecasts') data.said_at = before.said_at;
+      if (kind === 'forecasts') {
+        // the moment of a forecast is written once: an edit cannot move it
+        data.said_at = before.said_at;
+        // a change of what was forecast restarts the clock of the score; a change of a note does not
+        const same = FORECAST_SUBSTANCE.every((k) => data[k] === before[k]);
+        data.fixed_at = same ? before.fixed_at ?? before.created_at : now;
+      }
       const item: Item = { id, ...data, created_at: before.created_at, updated_at: now };
       f.items[index] = item;
       f.version += 1;

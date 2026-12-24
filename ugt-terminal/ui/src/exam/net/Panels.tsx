@@ -310,9 +310,10 @@ export const ForecastsPanel = ({ onChanged }: PanelProps) => {
 
   return (
     <Panel title="Nuova previsione letta"
-      note={<>Data e prezzo d'ingresso si registrano da soli: vale la prima chiusura successiva al momento della previsione. Una previsione inserita
-        più di 24 ore dopo essere stata fatta è segnata come retrodatata e resta fuori dal punteggio. In «Ripete la fonte» va il nome di chi ha
-        detto la stessa cosa per primo: le previsioni che ripetono la stessa fonte contano una volta sola.</>}>
+      note={<>Data e prezzo d'ingresso si registrano da soli: vale la prima chiusura successiva al momento della previsione. Il punteggio usa solo
+        prezzi venuti dopo la registrazione: una previsione scritta qui quando il suo prezzo d'ingresso c'era già vale dalla registrazione in poi
+        e, se era passata più di metà del suo orizzonte, resta fuori dal punteggio. In «Ripete la fonte» va il nome di chi ha detto la stessa cosa
+        per primo: le previsioni che ripetono la stessa fonte contano una volta sola.</>}>
       {list.state === 'loading' && <Loading />}
       {list.state === 'error' && <Notice tone="error" text={list.message} />}
       {list.state === 'ok' && (

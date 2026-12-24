@@ -21,12 +21,24 @@ Rule fixed before looking at any outcome (constants below):
   * an author is rated with at least N_MIN = 30 forecasts with an outcome on at least 10 days;
   * persistence: authors with at least 2 * N_MIN forecasts, first half against second half in
     order of time.
-Checks on the method, also fixed before any outcome:
-  * a pause between the halves: the second starts after the return windows of the first are closed;
-  * stance at random: every forecast of an author on a symbol is flipped together with probability
-    one half, which keeps the dependence between forecasts and removes any skill in the direction;
-  * the weight of the prior is the one that predicts best the second half of half of the authors,
-    and it is judged on the other half.
+Checks on the method, fixed before any outcome and refined after a first pass on the tokens alone
+(6% of the forecasts with an outcome, before any share price was available):
+  * a pause between the halves: the second starts after the return windows of the first are closed
+    (the pause also applies to the curve of the minimum N: without it, 5 forecasts against the next
+    5 at 20 sessions correlate 0.31 only because they share their outcome);
+  * history moved in time: everything an author wrote is kept (symbols, labels, days between the
+    messages) and moved as a whole by one to twelve months, forward or backward, so that what
+    happened next has nothing to do with what was written. What is left is the persistence of
+    repeating one call while the outcome of a symbol lasts; skill is what the real record has more;
+  * the weight of a record is the one that predicts best, on half of the authors, how far their
+    second half is from the average given how far their first half was; it is judged on the other
+    half (21 random halves: median weight). The level of the average is left out on purpose: it
+    moves with the market;
+  * traits: what the first half of an author's forecasts shows (share of bullish labels, share on
+    the most named symbol, share of repeated calls, forecasts a day) against the hits of the second
+    half, also net of what the label alone earned in that month.
+Prices: days of a fall of more than 80% taken back within a week (or the reverse) are holes or swaps
+in the source and are dropped; three token series are cut where their identifier changed meaning.
 """
 from __future__ import annotations
 
@@ -57,6 +69,9 @@ N_CURVE = (5, 10, 20, 30, 50, 100, 200)
 TOP_SHARE = 0.2
 N_PERM = 1000
 N_PLACEBO = 100
+N_PLACEBO_MAIN = 500        # main horizon: enough runs to read each row of the curve at 5% divided by the number of rows
+N_SPLITS = 21               # random halves of the authors for the weight of a record: the median weight is kept
+SHIFT_DAYS = (30, 365)                 # how far a history is moved in the placebo
 MIN_SYMBOL_FORECASTS = 3000            # a symbol enters the study with at least this many forecasts
 MAX_SYMBOLS = 700
 BENCH_SHARES, BENCH_TOKENS = "SPY", "BTC.X"
@@ -76,6 +91,12 @@ TOKENS = {
     "LUNC.X": "terra-luna", "JASMY.X": "jasmycoin", "VGX.X": "ethos", "ACH.X": "alchemy-pay", "XYO.X": "xyo-network",
     "REQ.X": "request-network", "APE.X": "apecoin", "BSV.X": "bitcoin-cash-sv", "SAITAMA.X": "saitama-inu",
 }
+# Series cut where the identifier of the source does not follow the token named on StockTwits:
+# apecoin belonged to another token before the launch of ApeCoin; the source has a hole and a change
+# of scale in JasmyCoin until July 2021; SafeMoon moved to a new contract at 1000 to 1 in December 2021
+# and Saitama to a new one in June 2022.
+TOKEN_FROM = {"APE.X": "2022-03-18", "JASMY.X": "2021-07-14"}
+TOKEN_UNTIL = {"SAFEMOON.X": "2021-12-11", "SAITAMA.X": "2022-06-09"}
 # Symbols written differently by Yahoo.
 YAHOO_NAME = {"ES_F": "ES=F", "NQ_F": "NQ=F", "YM_F": "YM=F", "RTY_F": "RTY=F", "CL_F": "CL=F", "GC_F": "GC=F", "SI_F": "SI=F", "NG_F": "NG=F",
               "ZB_F": "ZB=F", "EURUSD": "EURUSD=X", "GBPUSD": "GBPUSD=X", "USDJPY": "USDJPY=X", "AUDUSD": "AUDUSD=X", "USDCAD": "USDCAD=X",
@@ -259,17 +280,32 @@ def get_prices(minutes: float) -> None:
     log(f"prezzi: restano {len(pending)} simboli" + ("" if pending else ", completi"))
 
 
+def clean_series(days: np.ndarray, close: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Drops the days of a round trip that no market makes: a fall of more than 80% (or a rise of
+    more than five times) taken back within a week to less than a factor two from where it started."""
+    keep = np.ones(len(close), bool)
+    ratio = close[1:] / close[:-1]
+    for i in np.flatnonzero((ratio < 0.2) | (ratio > 5.0)):
+        for j in range(i + 2, min(i + 9, len(close))):
+            if 0.5 < close[j] / close[i] < 2.0:
+                keep[i + 1:j] = False
+                break
+    return days[keep], close[keep]
+
+
 def series_of(symbol: str) -> tuple[np.ndarray, np.ndarray] | None:
     """Session days (days from 2008-01-01) and closes of a symbol of the study."""
     if symbol in TOKENS:
         p = prices._read("llama", "coingecko:" + TOKENS[symbol])
-        if not p or len(p) < 30:
-            return None
-        return np.asarray([date.fromisoformat(d).toordinal() - EPOCH for d in p.dates], np.int32), np.asarray(p.adj, float)
-    body = read_json(spark_path(YAHOO_NAME.get(symbol, symbol.replace(".", "-"))), None)
-    if not body or len(body.get("dates", [])) < 30:
+        dates, close = (p.dates, p.adj) if p else ([], [])
+    else:
+        body = read_json(spark_path(YAHOO_NAME.get(symbol, symbol.replace(".", "-"))), None) or {}
+        dates, close = body.get("dates", []), body.get("close", [])
+    lo, hi = TOKEN_FROM.get(symbol, "0000"), TOKEN_UNTIL.get(symbol, "9999")
+    rows = [(date.fromisoformat(d).toordinal() - EPOCH, c) for d, c in zip(dates, close) if lo <= d <= hi and c and c > 0]
+    if len(rows) < 30:
         return None
-    return np.asarray([date.fromisoformat(d).toordinal() - EPOCH for d in body["dates"]], np.int32), np.asarray(body["close"], float)
+    return clean_series(np.asarray([r[0] for r in rows], np.int32), np.asarray([r[1] for r in rows], float))
 
 
 # ------------------------------------------------------------------------------------------
@@ -362,16 +398,23 @@ def gap_days(h: int) -> int:
     return math.ceil(h * 7 / 5) + 6
 
 
-def halves_gap(key: np.ndarray, days: np.ndarray, value: np.ndarray, need: int, gap: int, min_second: int) -> tuple[np.ndarray, np.ndarray]:
-    """As halves() on the two halves in order of time, but the forecasts of the second half made
-    within `gap` days of the last forecast of the first are left out."""
+def halves_gap(key: np.ndarray, days: np.ndarray, value: np.ndarray, need: int, gap: int, min_second: int,
+               n_first: int | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """As halves(), but the forecasts of the second part made within `gap` days of the last forecast
+    of the first are left out. With n_first: the first n_first rows against the next n_first that
+    are far enough (authors without that many are left out)."""
     start = np.r_[0, np.flatnonzero(key[1:] != key[:-1]) + 1]
     count = np.diff(np.r_[start, len(key)])
-    n1 = count // 2
+    n1 = count // 2 if n_first is None else np.minimum(n_first, count)
     author = np.repeat(np.arange(len(start)), count)
     pos = np.arange(len(key)) - start[author]
     split = days[np.maximum(start + n1 - 1, start)]
     second = (count[author] >= need) & (pos >= n1[author]) & (days > split[author] + gap)
+    if n_first is not None:
+        seen = np.cumsum(second)
+        before = np.r_[0, seen][start]                       # eligible rows before the author's first row
+        second &= (seen - before[author]) <= n_first
+        min_second = n_first
     cs = np.r_[0.0, np.cumsum(value)]
     m1 = (cs[start + n1] - cs[start]) / np.maximum(n1, 1)
     k2 = np.bincount(author[second], minlength=len(start))
@@ -380,58 +423,193 @@ def halves_gap(key: np.ndarray, days: np.ndarray, value: np.ndarray, need: int, 
     return m1[ok], s2[ok] / k2[ok]
 
 
-def placebo(u: np.ndarray, dd: np.ndarray, sy: np.ndarray, hit: np.ndarray, rng: np.random.Generator, observed: dict) -> dict:
-    """Stance at random: the forecasts of an author on a symbol are flipped together with
-    probability one half. What is left is the persistence that comes from repeating the same call
-    on the same symbol while its outcome lasts, not from choosing the direction."""
+def kind_of(symbol: str) -> int:
+    """1 shares and funds, 2 tokens, 3 benchmarks, futures, currencies and indices."""
+    return 3 if symbol in NO_BENCH else 2 if symbol in TOKENS else 1
+
+
+def outcome_tables(series: dict, have: list[str], n_days: int) -> tuple[dict, dict]:
+    """For every symbol with prices (a row) and every calendar day (a column): the return of a
+    forecast made that day and the same in excess of the benchmark, for every horizon; NaN where
+    there is no outcome. A forecast is looked up here, on its own day or on a moved one."""
+    ret = {h: np.full((len(have), n_days), np.nan, np.float32) for h in HORIZONS}
+    exc = {h: np.full((len(have), n_days), np.nan, np.float32) for h in HORIZONS}
+    made = np.arange(n_days)
+    for k, s in enumerate(have):
+        d, c = series[s]
+        kind = kind_of(s)
+        b = None if kind == 3 else series[BENCH_TOKENS if kind == 2 else BENCH_SHARES]
+        e = np.minimum(np.searchsorted(d, made, side="right"), len(d) - 1)        # first session after the day of the message
+        for h in HORIZONS:
+            x = np.minimum(e + h, len(d) - 1)
+            # the entry within 10 days of the message (otherwise the symbol was not trading) and a window as
+            # long as its sessions can take (otherwise days are missing in the source: tokens trade every day)
+            span = d[x] - d[e]
+            ok = (np.searchsorted(d, made, side="right") + h < len(d)) & (d[e] - made <= 10)
+            ok &= (span == h) if s in TOKENS else (span <= gap_days(h))
+            r = np.full(n_days, np.nan, np.float32)
+            r[ok] = c[x[ok]] / c[e[ok]] - 1
+            ret[h][k] = r
+            if b is None:
+                exc[h][k] = r
+            else:
+                bd, bc = b
+                i0 = np.searchsorted(bd, d[e], side="right") - 1
+                i1 = np.searchsorted(bd, d[x], side="right") - 1
+                okb = ok & (i0 >= 0) & (i1 > i0)
+                rb = np.full(n_days, np.nan, np.float32)
+                rb[okb] = bc[i1[okb]] / bc[i0[okb]] - 1
+                exc[h][k] = r - rb
+    return ret, exc
+
+
+def placebo(u: np.ndarray, dd: np.ndarray, row: np.ndarray, sg: np.ndarray, ret: np.ndarray, exc: np.ndarray,
+            rng: np.random.Generator, observed: dict, curve: list[dict] | None = None, gap: int = 0, runs: int | None = None) -> dict:
+    """History moved in time: the forecasts of an author keep symbols, labels and distances in days,
+    and move together by SHIFT_DAYS, forward or backward. `row` is the row of the symbol in the
+    tables of the outcomes. With `curve` (the rows of the first N against the next N, with a pause of
+    `gap` days) every row receives what the same measure gives on the moved histories."""
     start = np.r_[0, np.flatnonzero(u[1:] != u[:-1]) + 1]
     count = np.diff(np.r_[start, len(u)])
     keep = np.repeat(count >= N_MIN, count)
-    u, dd, sy, hit = u[keep], dd[keep], sy[keep], hit[keep]
-    _, block = np.unique(u.astype(np.int64) * (int(sy.max()) + 1) + sy, return_inverse=True)
-    nb = int(block.max()) + 1
+    u, dd, row, sg = u[keep], dd[keep], row[keep], sg[keep]
+    start = np.r_[0, np.flatnonzero(u[1:] != u[:-1]) + 1]
+    author = np.repeat(np.arange(len(start)), np.diff(np.r_[start, len(u)]))
+    n_days = ret.shape[1]
+    runs = runs or N_PLACEBO
+    rho, lift, above, below, used = (np.full(runs, np.nan) for _ in range(5))
+    by_n = {k["n"]: np.full(runs, np.nan) for k in curve or []}
+    for i in range(runs):
+        move = rng.integers(SHIFT_DAYS[0], SHIFT_DAYS[1] + 1, len(start)) * rng.choice((-1, 1), len(start))
+        day = dd + move[author]
+        inside = (day >= 0) & (day < n_days)
+        day = np.where(inside, day, 0)
+        e, r = exc[row, day], ret[row, day]
+        ok = inside & np.isfinite(e) & (e != 0) & np.isfinite(r) & (r != 0)
+        uu, dok = u[ok], day[ok]
+        hp = (sg[ok] * e[ok] > 0).astype(float)
+        used[i] = ok.mean()
+        _, _, m1, _, m2 = halves(uu, hp, None, 2 * N_MIN)
+        if len(m1) >= 50:
+            rho[i] = spearman(m1, m2)
+            lift[i] = m2[m1 >= np.quantile(m1, 1 - TOP_SHARE)].mean() - m2.mean()
+        st = np.r_[0, np.flatnonzero(uu[1:] != uu[:-1]) + 1]
+        cnt = np.diff(np.r_[st, len(uu)])
+        nd = np.add.reduceat(np.r_[True, (uu[1:] != uu[:-1]) | (dok[1:] != dok[:-1])].astype(np.int64), st)
+        rated = (cnt >= N_MIN) & (nd >= MIN_DAYS)
+        z = ((np.add.reduceat(hp, st) - 0.5 * cnt) / np.sqrt(0.25 * cnt))[rated]
+        above[i], below[i] = (z > 1.645).mean(), (z < -1.645).mean()
+        for n, values in by_n.items():
+            a1, a2 = halves_gap(uu, dok, hp, 2 * n, gap, n, n_first=n)
+            if len(a1) >= 50:
+                values[i] = spearman(a1, a2)
+    for k in curve or []:
+        v = by_n[k["n"]][np.isfinite(by_n[k["n"]])]
+        if len(v) and k.get("rho") is not None:
+            k.update(placebo_runs=int(len(v)), placebo_rho_mean=float(v.mean()), placebo_rho_p95=float(np.quantile(v, 0.95)),
+                     placebo_p=float((np.sum(v >= k["rho"]) + 1) / (len(v) + 1)))
+    done = np.isfinite(rho)
+    if not done.any():
+        return {"runs": 0}
+    return {"runs": int(done.sum()), "shift_days": list(SHIFT_DAYS), "forecasts_kept": float(np.nanmean(used)),
+            "rho_mean": float(rho[done].mean()), "rho_p95": float(np.quantile(rho[done], 0.95)),
+            "rho_p": float((np.sum(rho[done] >= observed["rho"]) + 1) / (done.sum() + 1)),
+            "lift_mean": float(lift[done].mean()), "lift_p95": float(np.quantile(lift[done], 0.95)),
+            "lift_p": float((np.sum(lift[done] >= observed["lift"]) + 1) / (done.sum() + 1)),
+            "above_coin": float(np.nanmean(above)), "below_coin": float(np.nanmean(below))}
+
+
+def fit_weight(h1: np.ndarray, n1: np.ndarray, h2: np.ndarray, n2: np.ndarray, rng: np.random.Generator) -> dict:
+    """How much a record is worth, in forecasts. The rate of an author after is predicted as the
+    average after plus w times how far the author was from the average before, w = n / (n + k).
+    k is chosen on half of the authors and judged on the other half, against the record taken at
+    face value (k = 0) and against no record at all (everybody at the average). The halves are
+    drawn N_SPLITS times: the weight is the median, the losses are means."""
+    if len(n1) < 100:
+        return {"authors": int(len(n1))}
+    r1 = h1 / n1
+
+    def predict(sel: np.ndarray, k: float) -> np.ndarray:
+        m1, m2 = h1[sel].sum() / n1[sel].sum(), h2[sel].sum() / n2[sel].sum()
+        return m2 + n1[sel] / (n1[sel] + k) * (r1[sel] - m1)
+
+    ks = np.exp(np.linspace(math.log(2), math.log(50000), 140))
+    fits, flats, shrunk, raw, mean = [], [], [], [], []
+    for _ in range(N_SPLITS):
+        side = rng.random(len(n1)) < 0.5
+        loss = [logloss(predict(side, k), h2[side], n2[side]) for k in ks]
+        best = int(np.argmin(loss))
+        fits.append(float(ks[best]))
+        # no information when the best weight predicts no better than no record at all (the loss is flat for large weights)
+        flats.append(logloss(predict(side, math.inf), h2[side], n2[side]) - loss[best] < 2e-5)
+        t = ~side
+        shrunk.append(logloss(predict(t, fits[-1]), h2[t], n2[t]))
+        raw.append(logloss(predict(t, 0.0), h2[t], n2[t]))
+        mean.append(logloss(predict(t, math.inf), h2[t], n2[t]))
+    k = float(np.median(fits))
+    return {"authors": int(len(n1)), "splits": N_SPLITS, "strength": k, "strength_low": float(np.quantile(fits, 0.1)),
+            "strength_high": float(np.quantile(fits, 0.9)), "no_information": bool(np.mean(flats) >= 0.5),
+            "strength_moments": beta_prior(h1, n1)["strength"],
+            "mean_first": float(h1.sum() / n1.sum()), "mean_second": float(h2.sum() / n2.sum()),
+            "median_n": float(np.median(n1)), "weight_at_n_min": N_MIN / (N_MIN + k),
+            "logloss_shrunk": float(np.mean(shrunk)), "logloss_raw": float(np.mean(raw)), "logloss_mean": float(np.mean(mean)),
+            "logloss_coin": math.log(2)}
+
+
+def author_traits(u: np.ndarray, dd: np.ndarray, sy: np.ndarray, sg: np.ndarray) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+    """Rows sorted by author and day. For every author with at least 2 * N_MIN rows, what the first
+    half of the rows shows: share of bullish labels (bull), share of forecasts on the most named
+    symbol (focus), share of forecasts with symbol and label of the one before (repeat), forecasts
+    a day between the first and the last of that half (pace). Returns the authors kept (a mask on
+    the authors in order) and their traits."""
     start = np.r_[0, np.flatnonzero(u[1:] != u[:-1]) + 1]
     count = np.diff(np.r_[start, len(u)])
-    ndays = np.add.reduceat(np.r_[True, (u[1:] != u[:-1]) | (dd[1:] != dd[:-1])].astype(np.int64), start)
-    rated = ndays >= MIN_DAYS
-    rho, lift, above, below = (np.empty(N_PLACEBO) for _ in range(4))
-    for i in range(N_PLACEBO):
-        flip = rng.random(nb) < 0.5
-        hp = np.where(flip[block], 1.0 - hit, hit)
-        _, _, m1, _, m2 = halves(u, hp, None, 2 * N_MIN)
-        rho[i] = spearman(m1, m2)
-        top = m1 >= np.quantile(m1, 1 - TOP_SHARE)
-        lift[i] = m2[top].mean() - m2.mean()
-        z = ((np.add.reduceat(hp, start) - 0.5 * count) / np.sqrt(0.25 * count))[rated]
-        above[i], below[i] = (z > 1.645).mean(), (z < -1.645).mean()
-    return {"runs": N_PLACEBO, "blocks": nb,
-            "rho_mean": float(rho.mean()), "rho_p95": float(np.quantile(rho, 0.95)),
-            "rho_p": float((np.sum(rho >= observed["rho"]) + 1) / (N_PLACEBO + 1)),
-            "lift_mean": float(lift.mean()), "lift_p95": float(np.quantile(lift, 0.95)),
-            "lift_p": float((np.sum(lift >= observed["lift"]) + 1) / (N_PLACEBO + 1)),
-            "above_coin": float(above.mean()), "below_coin": float(below.mean())}
+    keep = count >= 2 * N_MIN
+    n1 = np.maximum(count // 2, 1)
+    first = (np.arange(len(u)) - np.repeat(start, count)) < np.repeat(count // 2, count)
+
+    def total(v: np.ndarray) -> np.ndarray:
+        return np.add.reduceat(np.where(first, v, False).astype(float), start)
+
+    same = np.r_[False, (u[1:] == u[:-1]) & (sy[1:] == sy[:-1]) & (sg[1:] == sg[:-1])]
+    span = dd[start + n1 - 1] - dd[start] + 1
+    author = np.repeat(np.arange(len(start)), count)[first]
+    symbol = sy[first]
+    o = np.lexsort((symbol, author))
+    author, symbol = author[o], symbol[o]
+    run = np.r_[0, np.flatnonzero((author[1:] != author[:-1]) | (symbol[1:] != symbol[:-1])) + 1] if len(author) else np.zeros(0, int)
+    most = np.zeros(len(start))
+    if len(run):
+        np.maximum.at(most, author[run], np.diff(np.r_[run, len(author)]))
+    traits = {"bull": total(sg > 0) / n1, "focus": most / n1, "repeat": total(same) / n1, "pace": n1 / span}
+    return keep, {k: v[keep] for k, v in traits.items()}
 
 
-def fit_prior(h1: np.ndarray, n1: np.ndarray, h2: np.ndarray, n2: np.ndarray, rng: np.random.Generator) -> dict:
-    """Beta prior of the hit rate of an author. The mean is the rate of all first halves; the weight
-    (in forecasts) is the one that predicts best the second halves of half of the authors; the
-    errors are measured on the other half."""
-    side = rng.random(len(n1)) < 0.5
-    m = float(h1.sum() / n1.sum())
-    ks = np.exp(np.linspace(math.log(2), math.log(20000), 120))
-    loss = [logloss((m * k + h1[side]) / (k + n1[side]), h2[side], n2[side]) for k in ks]
-    k = float(ks[int(np.argmin(loss))])
-    mom = beta_prior(h1, n1)
-    t = ~side
-    out = {"mean": m, "strength": k, "a": m * k, "b": (1 - m) * k, "sd": math.sqrt(m * (1 - m) / (k + 1)),
-           "strength_moments": mom["strength"], "authors_fit": int(side.sum()), "authors_test": int(t.sum()),
-           "logloss_shrunk": logloss((m * k + h1[t]) / (k + n1[t]), h2[t], n2[t]),
-           "logloss_raw": logloss(h1[t] / n1[t], h2[t], n2[t]),
-           "logloss_mean": logloss(np.full(int(t.sum()), m), h2[t], n2[t]), "logloss_coin": math.log(2)}
-    if mom["strength"]:
-        km = mom["strength"]
-        out["logloss_moments"] = logloss((m * km + h1[t]) / (km + n1[t]), h2[t], n2[t])
-    return out
+def association(x: np.ndarray, y: np.ndarray, rng: np.random.Generator) -> dict:
+    """Rank correlation between a trait of the authors (first half) and what came after (second
+    half), with the share of shuffles of the authors that give one at least as far from zero, and
+    the mean of what came after for the fifth of the authors with the highest and with the lowest
+    trait (with ties a group is larger than a fifth: its share of the authors is reported)."""
+    ok = np.isfinite(x) & np.isfinite(y)
+    x, y = x[ok], y[ok]
+    if len(x) < 50 or np.all(x == x[0]):
+        return {"authors": int(len(x))}
+    rx, ry = rank(x), rank(y)
+    rho = corr(rx, ry)
+    perm = np.array([corr(rx, ry[rng.permutation(len(y))]) for _ in range(N_PERM)])
+    high, low = x >= np.quantile(x, 1 - TOP_SHARE), x <= np.quantile(x, TOP_SHARE)
+    return {"authors": int(len(x)), "rho": rho, "p": float((np.sum(np.abs(perm) >= abs(rho)) + 1) / (N_PERM + 1)),
+            "high": float(y[high].mean()), "low": float(y[low].mean()), "all": float(y.mean()),
+            "high_share": float(high.mean()), "low_share": float(low.mean())}
+
+
+def by_sign(name: str, m: np.ndarray, side: float, hit: np.ndarray, raw: np.ndarray, e: np.ndarray, r: np.ndarray) -> dict:
+    """Forecasts with one label: how often right, and what the label earned (in its own direction) and the symbol did."""
+    if not m.any():
+        return {"sign": name, "n": 0}
+    # medians: a few tokens that lost everything or multiplied by thousands make any mean meaningless
+    return {"sign": name, "n": int(m.sum()), "hit": float(hit[m].mean()), "hit_raw": float(raw[m].mean()),
+            "median_excess": float(side * np.median(e[m])), "median_return": float(np.median(r[m]))}
 
 
 def analyse() -> None:
@@ -457,6 +635,10 @@ def analyse() -> None:
 
     uni = [s for s, _ in read_json(work() / "universe.json")["symbols"]]
     series = {s: series_of(s) for s in uni}
+    for s in uni:                                           # without its benchmark a symbol has no outcome
+        b = None if kind_of(s) == 3 else BENCH_TOKENS if kind_of(s) == 2 else BENCH_SHARES
+        if series[s] is not None and b and series.get(b) is None:
+            series[s] = None
     have = [s for s in uni if series[s] is not None]
     index = {s: i for i, s in enumerate(vocab)}
     in_universe = np.isin(sym, [index[s] for s in uni if s in index])
@@ -465,44 +647,23 @@ def analyse() -> None:
                 "forecasts": n_forecasts, "forecasts_universe": int(in_universe.sum()), "forecasts_with_prices": int(in_prices.sum())}
     log(f"copertura: {coverage}")
 
-    # outcome of every forecast, for every horizon
+    # outcome of every forecast, for every horizon, looked up in the tables by symbol and day
     N = n_forecasts
+    n_days = int(day.max()) + SHIFT_DAYS[1] + 2
+    ret_t, exc_t = outcome_tables(series, have, n_days)
+    row_of = np.full(len(vocab), -1, np.int32)
+    kind = np.zeros(len(vocab), np.int8)
+    for k, s in enumerate(have):
+        if s in index:
+            row_of[index[s]], kind[index[s]] = k, kind_of(s)
+    row = row_of[sym]
+    priced = row >= 0
+    cls = kind[sym]
     ret = {h: np.full(N, np.nan, np.float32) for h in HORIZONS}
     exc = {h: np.full(N, np.nan, np.float32) for h in HORIZONS}
-    cls = np.zeros(N, np.int8)                 # 1 shares and funds, 2 tokens, 3 benchmarks, futures, currencies
-    bench = {BENCH_SHARES: series.get(BENCH_SHARES), BENCH_TOKENS: series.get(BENCH_TOKENS)}
-    by_sym = np.argsort(sym, kind="stable")
-    bounds = np.searchsorted(sym[by_sym], np.arange(len(vocab) + 1))
-    for s in have:
-        i = index.get(s)
-        if i is None:
-            continue
-        rows = by_sym[bounds[i]:bounds[i + 1]]
-        if not len(rows):
-            continue
-        d, c = series[s]
-        kind = 3 if s in NO_BENCH else 2 if s in TOKENS else 1
-        cls[rows] = kind
-        b = None if kind == 3 else bench[BENCH_TOKENS if kind == 2 else BENCH_SHARES]
-        e = np.searchsorted(d, day[rows], side="right")           # first session after the day of the message
-        for h in HORIZONS:
-            x = e + h
-            ok = x < len(d)
-            # a gap of more than 10 days between the message and the entry means the symbol was not trading
-            ok &= (d[np.minimum(e, len(d) - 1)] - day[rows]) <= 10
-            r = np.full(len(rows), np.nan)
-            r[ok] = c[x[ok]] / c[e[ok]] - 1
-            ret[h][rows] = r
-            if b is None:
-                exc[h][rows] = r
-            else:
-                bd, bc = b
-                i0 = np.searchsorted(bd, d[np.minimum(e, len(d) - 1)], side="right") - 1
-                i1 = np.searchsorted(bd, d[np.minimum(x, len(d) - 1)], side="right") - 1
-                okb = ok & (i0 >= 0) & (i1 > i0)
-                rb = np.full(len(rows), np.nan)
-                rb[okb] = bc[i1[okb]] / bc[i0[okb]] - 1
-                exc[h][rows] = r - rb
+    for h in HORIZONS:
+        ret[h][priced] = ret_t[h][row[priced], day[priced]]
+        exc[h][priced] = exc_t[h][row[priced], day[priced]]
     log(f"esiti calcolati ({time.time() - t0:.0f} s)")
 
     stamp = np.datetime64("2008-01-01") + day.astype("timedelta64[D]")
@@ -522,20 +683,18 @@ def analyse() -> None:
     for h in HORIZONS:
         e_, r_ = exc[h], ret[h]
         ok = np.isfinite(e_) & (e_ != 0) & np.isfinite(r_) & (r_ != 0)
+        if not ok.any():
+            out["horizons"][str(h)] = {"forecasts": 0}
+            continue
         hit = (sign * e_ > 0)[ok].astype(float)             # against the benchmark
         raw = (sign * r_ > 0)[ok].astype(float)             # plain direction
-        u, dd, sg, sy, cl, yr, mo = user[ok], day[ok], sign[ok], sym[ok], cls[ok], year[ok], month[ok]
+        u, dd, sg, sy, cl, yr, mo, rw = user[ok], day[ok], sign[ok], sym[ok], cls[ok], year[ok], month[ok], row[ok]
         # the same hit net of what the label alone earned that month on that kind of asset
         cell = (mo - mo.min()).astype(np.int64) * 8 + cl * 2 + (sg > 0)
         stance = hit - (np.bincount(cell, weights=hit) / np.maximum(np.bincount(cell), 1))[cell]
         res: dict = {"forecasts": int(ok.sum()), "authors": int(len(np.unique(u))),
                      "hit": float(hit.mean()), "hit_raw": float(raw.mean()),
-                     "by_sign": [{"sign": "rialzo", "n": int((sg > 0).sum()), "hit": float(hit[sg > 0].mean()), "hit_raw": float(raw[sg > 0].mean()),
-                                  "mean_excess": float(e_[ok][sg > 0].mean(dtype=float)), "median_excess": float(np.median(e_[ok][sg > 0])),
-                                  "mean_return": float(r_[ok][sg > 0].mean(dtype=float)), "median_return": float(np.median(r_[ok][sg > 0]))},
-                                 {"sign": "ribasso", "n": int((sg < 0).sum()), "hit": float(hit[sg < 0].mean()), "hit_raw": float(raw[sg < 0].mean()),
-                                  "mean_excess": float(-e_[ok][sg < 0].mean(dtype=float)), "median_excess": float(-np.median(e_[ok][sg < 0])),
-                                  "mean_return": float(r_[ok][sg < 0].mean(dtype=float)), "median_return": float(np.median(r_[ok][sg < 0]))}],
+                     "by_sign": [by_sign("rialzo", sg > 0, 1.0, hit, raw, e_[ok], r_[ok]), by_sign("ribasso", sg < 0, -1.0, hit, raw, e_[ok], r_[ok])],
                      "by_class": [{"class": name, "n": int((cl == k).sum()), "hit": float(hit[cl == k].mean()) if (cl == k).any() else None,
                                    "hit_raw": float(raw[cl == k].mean()) if (cl == k).any() else None}
                                   for k, name in ((1, "azioni e fondi"), (2, "token"), (3, "indici, future, valute e riferimenti"))],
@@ -543,7 +702,7 @@ def analyse() -> None:
                                   "bull_share": float((sg[yr == y] > 0).mean())} for y in np.unique(yr)]}
         # rows by author and time (the sort above is by author, symbol, day: sort again by author, day)
         o = np.lexsort((sy, dd, u))
-        u, dd, hit_s, raw_s, sy_s, stance_s = u[o], dd[o], hit[o], raw[o], sy[o], stance[o]
+        u, dd, hit_s, raw_s, sy_s, sg_s, rw_s, stance_s = u[o], dd[o], hit[o], raw[o], sy[o], sg[o], rw[o], stance[o]
         del hit, raw, stance, cell, o
         # crowd on the same symbol in the same week: the hit of the others (leave one out)
         week = dd // 7
@@ -568,12 +727,13 @@ def analyse() -> None:
         res["authors_rated"] = int(rated.sum())
         res["forecasts_of_rated"] = int(count[rated].sum())
         res["count_quantiles"] = {q: float(np.quantile(count, float(q))) for q in ("0.5", "0.9", "0.99")}
-        rate = hits_a[rated] / count[rated]
-        res["rated_hit_quantiles"] = {q: float(np.quantile(rate, float(q))) for q in ("0.05", "0.25", "0.5", "0.75", "0.95")}
-        # share of rated authors whose record cannot be told from a coin (two-sided 10%)
-        z = (hits_a[rated] - 0.5 * count[rated]) / np.sqrt(0.25 * count[rated])
-        res["rated_above_coin"] = float((z > 1.645).mean())
-        res["rated_below_coin"] = float((z < -1.645).mean())
+        if rated.any():
+            rate = hits_a[rated] / count[rated]
+            res["rated_hit_quantiles"] = {q: float(np.quantile(rate, float(q))) for q in ("0.05", "0.25", "0.5", "0.75", "0.95")}
+            # share of rated authors whose record is further from a coin than a coin gets one time in twenty, on each side
+            z = (hits_a[rated] - 0.5 * count[rated]) / np.sqrt(0.25 * count[rated])
+            res["rated_above_coin"] = float((z > 1.645).mean())
+            res["rated_below_coin"] = float((z < -1.645).mean())
 
         # persistence: first half against second half, authors with at least 2 * N_MIN
         _, n1, m1, n2, m2 = halves(u, hit_s, None, 2 * N_MIN)
@@ -588,25 +748,32 @@ def analyse() -> None:
         res["persistence_stance"] = persistence(s1, s2, rng)
         g1, g2 = halves_gap(u, dd, hit_s, 2 * N_MIN, gap_days(h), N_MIN // 2)
         res["persistence_gap"] = {**persistence(g1, g2, rng), "gap_days": gap_days(h)}
-        if res["persistence"].get("rho") is not None:
-            res["placebo"] = placebo(u, dd, sy_s, hit_s, rng, res["persistence"])
-
-        # how many forecasts before a record says something: first N against the next N
+        # how many forecasts before a record says something: first N against the next N, after the pause
         curve = []
         for n in N_CURVE:
-            _, _, a1, _, a2 = halves(u, hit_s, n, 2 * n)
+            a1, a2 = halves_gap(u, dd, hit_s, 2 * n, gap_days(h), n, n_first=n)
             p = persistence(a1, a2, rng)
             p["n"] = n
             curve.append(p)
         res["curve"] = curve
+        if res["persistence"].get("rho") is not None:
+            res["placebo"] = placebo(u, dd, rw_s, sg_s, ret_t[h], exc_t[h], rng, res["persistence"],
+                                     curve if h == MAIN_H else None, gap_days(h), N_PLACEBO_MAIN if h == MAIN_H else N_PLACEBO)
+
+        # which traits of the first half tell who is right more often in the second (main horizon): against the
+        # benchmark, and net of what the label alone earned that month
+        if h == MAIN_H and res["persistence"].get("rho") is not None:
+            _, tr = author_traits(u, dd, sy_s, sg_s)
+            res["traits"] = [{"trait": name, **association(x, m2, rng), "net": association(x, s2, rng)}
+                             for name, x in (("record", m1), *tr.items())]
 
         # prior for the scoreboard and its check on the second half
         _, n1, m1, n2, m2 = halves(u, hit_s, None, 2 * N_MIN)
-        res["prior"] = fit_prior(np.rint(m1 * n1), n1, np.rint(m2 * n2), n2, rng)
+        res["weight"] = fit_weight(np.rint(m1 * n1), n1, np.rint(m2 * n2), n2, rng)
         _, _, q1, _, q2 = halves(u, raw_s, None, 2 * N_MIN)
-        res["prior_raw"] = fit_prior(np.rint(q1 * n1), n1, np.rint(q2 * n2), n2, rng)
+        res["weight_raw"] = fit_weight(np.rint(q1 * n1), n1, np.rint(q2 * n2), n2, rng)
         out["horizons"][str(h)] = res
-        del u, dd, hit_s, raw_s, sy_s, stance_s, crowd, others
+        del u, dd, hit_s, raw_s, sy_s, sg_s, rw_s, stance_s, crowd, others
         log(f"orizzonte {h}: {res['forecasts']:,} previsioni con esito, giuste {res['hit']:.4f}, autori valutabili {res['authors_rated']:,}, "
             f"persistenza rho {res['persistence'].get('rho')}")
     dest = config.RESULTS / "smwa1"

@@ -9,8 +9,9 @@ towards the markets: it places no orders and it does not change the ranking of t
 | project | question | data |
 |---|---|---|
 | NA 4 | which outlets publish the same texts, and how much of a "widely covered" story is one text | GDELT article lists, UGT news |
+| SMWA 1 | whose forecasts read on social networks came true, and how much a record is worth | forecasts entered by hand, daily prices; StockTwits 2008-2022 for the rule |
 
-(The other six are added to this table as they enter the service.)
+(The other five are added to this table as they enter the service.)
 
 ## How it runs
 
@@ -43,6 +44,11 @@ address: it is read from the environment variable `SEC_USER_AGENT`, set only in 
 file of the server and never written in this repository; without it the steps that read the
 SEC stop with a message that says so.
 
+Daily prices go through `xn/prices.py`: Yahoo for shares, funds, indices and currencies,
+DefiLlama for tokens, one file per series in the cache. When a source refuses, the last valid
+series is used and the page shows the date it stops at; after a refusal the other symbols of
+the same run are asked once, without retries.
+
 ## Checks
 
 ```
@@ -57,4 +63,4 @@ only: the repository is public, so it holds no market data, no article text and 
 positions.
 
 Per-project notes, with definitions, data dictionary and how to reproduce the numbers:
-`docs/na4.md`.
+`docs/na4.md`, `docs/smwa1.md`.
