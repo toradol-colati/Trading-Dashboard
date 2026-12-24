@@ -31,6 +31,7 @@ import pacRoutes from './routes/pac.js';
 import brokerRoutes from './routes/broker.js';
 import systemRoutes from './routes/system.js';
 import examRoutes from './routes/exam.js';
+import examNetRoutes from './routes/exam-net.js';
 import wsStream from './ws/stream.js';
 
 const logger = pino({
@@ -68,6 +69,7 @@ server.register(pacRoutes, { prefix: '/api/pac' });
 server.register(brokerRoutes, { prefix: '/api/broker' });
 server.register(systemRoutes, { prefix: '/api/system' });
 server.register(examRoutes, { prefix: '/api/exam' });
+server.register(examNetRoutes, { prefix: '/api/exam' });
 server.register(wsStream);
 
 const start = async () => {

@@ -1,0 +1,75 @@
+token,kind,target,from,until,note,source
+WETH,alias,ETH,,,ETH in un contratto che lo rende scambiabile come token,https://ethereum.org/en/wrapped-eth/
+WSTETH,alias,STETH,,,stETH nella forma che non cambia di quantità,https://docs.lido.fi/contracts/wsteth
+WEETH,alias,EETH,,,eETH nella forma che non cambia di quantità,https://etherfi.gitbook.io/etherfi
+WBNB,alias,BNB,,,BNB in forma di token,
+WTRX,alias,TRON,,,TRX in forma di token (la fonte chiama TRON il TRX),
+TRX,alias,TRON,,,la fonte chiama TRON il TRX,
+WHYPE,alias,HYPE,,,HYPE in forma di token,
+WAVAX,alias,AVAX,,,AVAX in forma di token,
+WSOL,alias,SOL,,,SOL in forma di token,
+USDT0,alias,USDT,,,USDT portato su altre catene: ogni unità è coperta da USDT bloccato su Ethereum,https://docs.usdt0.to
+USDC.E,alias,USDC,,,USDC portato su un'altra catena da un ponte,
+USDT.E,alias,USDT,,,USDT portato su un'altra catena da un ponte,
+DAI.E,alias,DAI,,,DAI portato su un'altra catena da un ponte,
+WETH.E,alias,ETH,,,ETH portato su un'altra catena da un ponte,
+USTC,alias,UST,,,nome di UST dopo il crollo di maggio 2022,
+LUNC,alias,LUNA,,2022-05-27,nome della vecchia LUNA dopo il crollo: prima del 28 maggio 2022 LUNA è quella,
+STADER-LUNAX,alias,LUNAX,,,altro nome con cui la fonte scrive LUNAX,
+BONDED-LUNA,alias,BLUNA,,,altro nome con cui la fonte scrive bLUNA,
+WBTC,par,BTC,,,BTC in custodia (BitGo e BiT Global),https://wbtc.network
+CBBTC,par,BTC,,,BTC in custodia presso Coinbase,https://www.coinbase.com/cbbtc
+BTCB,par,BTC,,,BTC in custodia presso Binance,
+KBTC,par,BTC,,,BTC in custodia presso Kraken,
+TBTC,par,BTC,,,BTC presso i firmatari di Threshold,https://docs.threshold.network
+FBTC,par,BTC,,,BTC in custodia (Function),
+UBTC,par,BTC,,,"BTC presso Unit, usato su Hyperliquid",
+BTC.B,par,BTC,,,BTC portato su Avalanche dal ponte,
+RENBTC,par,BTC,,2022-12-20,"BTC presso la rete Ren, chiusa a dicembre 2022",
+HBTC,par,BTC,,,BTC in custodia presso Huobi,
+SUSDE,par,USDE,,,USDe messo in deposito presso Ethena,https://docs.ethena.fi
+SUSDS,par,USDS,,,USDS nel tasso di risparmio di Sky,https://developers.sky.money
+SDAI,par,DAI,,,DAI nel tasso di risparmio di Maker,https://docs.spark.fi
+USDS,par,DAI,2024-09-18,,DAI e USDS si convertono alla pari nei due sensi,https://developers.sky.money
+DAI,par,USDS,2024-09-18,,DAI e USDS si convertono alla pari nei due sensi,https://developers.sky.money
+DAI,par,USDC,2020-12-18,,modulo di stabilità (PSM): DAI si crea consegnando USDC alla pari,https://mips.makerdao.com/mips/details/MIP29
+DAI,par,USDP,2021-09-01,2023-12-31,"modulo di stabilità (PSM) con USDP: votato dal 16 al 19 agosto 2021, in uso da settembre; poi chiuso",https://vote.makerdao.com/polling/QmdBrVKD
+DAI,par,GUSD,2021-11-29,2023-12-31,"modulo di stabilità (PSM) con GUSD: approvato il 26 novembre 2021, eseguito il 29; poi chiuso",https://hackmd.io/@GovComms/r1NsZOMtt
+SYRUPUSDC,par,USDC,,,USDC depositato in Maple; dietro ci sono prestiti che la mappa non vede,https://docs.maple.finance
+SYRUPUSDT,par,USDT,,,USDT depositato in Maple; dietro ci sono prestiti che la mappa non vede,https://docs.maple.finance
+SPUSDC,par,USDC,,,USDC depositato in Spark,https://docs.spark.fi
+SPUSDT,par,USDT,,,USDT depositato in Spark,https://docs.spark.fi
+SPUSDS,par,USDS,,,USDS depositato in Spark,https://docs.spark.fi
+SPDAI,par,DAI,,,DAI depositato in Spark,https://docs.spark.fi
+SPPYUSD,par,PYUSD,,,PYUSD depositato in Spark,https://docs.spark.fi
+GHO,par,USDC,2024-02-01,,"modulo di stabilità di GHO (GSM): GHO si crea consegnando USDC, entro un tetto",https://docs.gho.xyz
+GHO,par,USDT,2024-02-01,,"modulo di stabilità di GHO (GSM): GHO si crea consegnando USDT, entro un tetto",https://docs.gho.xyz
+FRAX,par,USDC,2020-12-21,2023-12-31,FRAX si creava consegnando USDC (più una piccola parte in FXS),https://docs.frax.finance
+FEI,par,DAI,2021-10-01,,FEI si creava e si rimborsava alla pari con DAI,
+USDD,par,USDT,2022-08-03,,"modulo di stabilità di USDD (PSM) con USDT, aperto il 3 agosto 2022",https://tronspark.com/trondao-psm/
+USDD,par,USDC,2022-08-31,2025-01-25,"modulo di stabilità della prima USDD (PSM) con USDC, aggiunto nell'agosto 2022",https://tronspark.com/tusd-psm/
+USDD,par,TUSD,2022-09-06,2025-01-25,"modulo di stabilità della prima USDD (PSM) con TUSD, aggiunto il 6 settembre 2022",https://tronspark.com/tusd-psm/
+USDD,par,USDC,2025-09-08,,"modulo di stabilità di USDD su Ethereum (PSM) con USDC, dal settembre 2025",https://www.theblock.co/news/markets/2025-09-08-usdd-the-justin-sun-backed-stablecoin-launches-natively-on-ethereum-369855
+AUST,par,UST,,,UST depositato in Anchor,https://docs.anchorprotocol.com
+BLUNA,par,LUNA,,,LUNA vincolata usata come garanzia in Anchor,https://docs.anchorprotocol.com
+STLUNA,par,LUNA,,,LUNA in staking con Lido su Terra,
+LUNAX,par,LUNA,,,LUNA in staking con Stader,
+CDAI,par,DAI,,,DAI depositato in Compound,https://docs.compound.finance
+CUSDC,par,USDC,,,USDC depositato in Compound,https://docs.compound.finance
+CUSDT,par,USDT,,,USDT depositato in Compound,https://docs.compound.finance
+STETH,share,lido-liquid-staking,,,ETH in staking con Lido,https://docs.lido.fi
+EETH,share,ether.fi-stake,,,ETH in staking con ether.fi,https://etherfi.gitbook.io/etherfi
+RETH,share,rocket-pool,,,ETH in staking con Rocket Pool,https://docs.rocketpool.net
+STETH,par,ETH,,,stETH si ottiene depositando ETH presso Lido,https://docs.lido.fi
+EETH,par,ETH,,,eETH si ottiene depositando ETH presso ether.fi,https://etherfi.gitbook.io/etherfi
+RETH,par,ETH,,,rETH si ottiene depositando ETH presso Rocket Pool al valore corrente,https://docs.rocketpool.net
+OSETH,share,stakewise-v3,,,ETH in staking con StakeWise,https://docs.stakewise.io
+EZETH,share,renzo,,,ETH in restaking con Renzo,https://docs.renzoprotocol.com
+JITOSOL,share,jito-liquid-staking,,,SOL in staking con Jito,https://www.jito.network
+MSOL,share,marinade-liquid-staking,,,SOL in staking con Marinade,https://docs.marinade.finance
+JLP,share,jupiter-perpetual-exchange,,,quota della cassa che fa da controparte ai contratti perpetui di Jupiter,https://jup.ag
+DAI,debt,sky-lending,,,debito di Maker (oggi Sky) garantito dai depositi dei suoi caveau,https://developers.sky.money
+USDS,debt,sky-lending,2024-09-18,,"debito di Sky, sulle stesse garanzie di DAI",https://developers.sky.money
+LUSD,debt,liquity-v1,,,debito di Liquity garantito da ETH,https://docs.liquity.org
+BOLD,debt,liquity-v2,2025-01-23,,debito di Liquity V2 garantito da ETH e da ETH in staking,https://docs.liquity.org
+MIM,debt,abracadabra-spell,,,debito di Abracadabra garantito dai depositi dei suoi calderoni,https://docs.abracadabra.money

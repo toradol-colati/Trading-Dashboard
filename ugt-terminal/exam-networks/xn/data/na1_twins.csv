@@ -1,0 +1,31 @@
+symbol,isin,name,index,twin,exact,asset,yahoo,note
+CSPX,IE00B5BMR087,iShares Core S&P 500 UCITS ETF (Acc),S&P 500,IVV,1,,CSPX.L,
+CSSPX,IE00B5BMR087,iShares Core S&P 500 UCITS ETF (Acc),S&P 500,IVV,1,,CSSPX.MI,
+SXR8,IE00B5BMR087,iShares Core S&P 500 UCITS ETF (Acc),S&P 500,IVV,1,,SXR8.DE,
+IUSA,IE0031442068,iShares Core S&P 500 UCITS ETF (Dist),S&P 500,IVV,1,,IUSA.L,
+VUSA,IE00B3XXRP09,Vanguard S&P 500 UCITS ETF (Dist),S&P 500,IVV,1,,VUSA.MI,
+VUAA,IE00BFMXXD54,Vanguard S&P 500 UCITS ETF (Acc),S&P 500,IVV,1,,VUAA.MI,
+SPY5,IE00B6YX5C33,SPDR S&P 500 UCITS ETF (Dist),S&P 500,IVV,1,,SPY5.L,
+XDEW,IE00BLNMYC90,Xtrackers S&P 500 Equal Weight UCITS ETF 1C,S&P 500 Equal Weight,RSP,1,,XDEW.DE,
+SWDA,IE00B4L5Y983,iShares Core MSCI World UCITS ETF (Acc),MSCI World,URTH,1,,SWDA.MI,
+IWDA,IE00B4L5Y983,iShares Core MSCI World UCITS ETF (Acc),MSCI World,URTH,1,,IWDA.AS,
+EUNL,IE00B4L5Y983,iShares Core MSCI World UCITS ETF (Acc),MSCI World,URTH,1,,EUNL.DE,
+XDWD,IE00BJ0KDQ92,Xtrackers MSCI World UCITS ETF 1C,MSCI World,URTH,1,,XDWD.DE,
+SSAC,IE00B6R52259,iShares MSCI ACWI UCITS ETF (Acc),MSCI ACWI,ACWI,1,,SSAC.L,
+IUSQ,IE00B6R52259,iShares MSCI ACWI UCITS ETF (Acc),MSCI ACWI,ACWI,1,,IUSQ.DE,
+VWCE,IE00BK5BQT80,Vanguard FTSE All-World UCITS ETF (Acc),FTSE All-World,VT,0,,VWCE.DE,VT segue il FTSE Global All Cap: le stesse società più le piccole
+VWRL,IE00B3RBWM25,Vanguard FTSE All-World UCITS ETF (Dist),FTSE All-World,VT,0,,VWRL.L,VT segue il FTSE Global All Cap: le stesse società più le piccole
+EQQQ,IE0032077012,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),Nasdaq-100,QQQ,1,,EQQQ.MI,
+CSNDX,IE00B53SZB19,iShares Nasdaq 100 UCITS ETF (Acc),Nasdaq-100,QQQ,1,,CSNDX.MI,
+SXRV,IE00B53SZB19,iShares Nasdaq 100 UCITS ETF (Acc),Nasdaq-100,QQQ,1,,SXRV.DE,
+EIMI,IE00BKM4GZ66,iShares Core MSCI EM IMI UCITS ETF (Acc),MSCI Emerging Markets IMI,IEMG,1,,EIMI.L,
+EMIM,IE00BKM4GZ66,iShares Core MSCI EM IMI UCITS ETF (Acc),MSCI Emerging Markets IMI,IEMG,1,,EMIM.L,
+IS3N,IE00BKM4GZ66,iShares Core MSCI EM IMI UCITS ETF (Acc),MSCI Emerging Markets IMI,IEMG,1,,IS3N.DE,
+VFEM,IE00B3VVMM84,Vanguard FTSE Emerging Markets UCITS ETF (Dist),FTSE Emerging,VWO,0,,VFEM.L,VWO segue il FTSE Emerging Markets All Cap China A Inclusion: anche le piccole società e le azioni A cinesi
+SMEA,IE00B4K48X80,iShares Core MSCI Europe UCITS ETF (Acc),MSCI Europe,IEUR,0,,SMEA.MI,IEUR segue l'MSCI Europe IMI: le stesse società più le piccole
+VEUR,IE00B945VV12,Vanguard FTSE Developed Europe UCITS ETF (Dist),FTSE Developed Europe,VGK,0,,VEUR.L,VGK segue il FTSE Developed Europe All Cap: le stesse società più le piccole
+MEUD,LU0908500753,Amundi Core Stoxx Europe 600 UCITS ETF (Acc),STOXX Europe 600,VGK,0,,MEUD.PA,VGK segue un indice FTSE dell'Europa sviluppata: società in gran parte uguali, pesi diversi
+SGLD,IE00B579F325,Invesco Physical Gold ETC,Oro,,1,GOLD,SGLD.MI,
+SGLN,IE00B4ND3602,iShares Physical Gold ETC,Oro,,1,GOLD,SGLN.L,
+IGLN,IE00B4ND3602,iShares Physical Gold ETC,Oro,,1,GOLD,IGLN.L,
+PHAU,JE00B1VS3770,WisdomTree Physical Gold,Oro,,1,GOLD,PHAU.MI,

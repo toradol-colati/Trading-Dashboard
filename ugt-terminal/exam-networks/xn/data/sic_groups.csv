@@ -1,0 +1,73 @@
+code,label
+01,Coltivazioni
+02,Allevamento
+07,Servizi all'agricoltura
+08,Silvicoltura
+09,Pesca
+10,Miniere di metalli
+12,Carbone
+13,Estrazione di petrolio e gas
+14,Cave e minerali non metallici
+15,Costruzione di edifici
+16,Grandi opere
+17,Lavori edili specializzati
+20,Alimentari e bevande
+21,Tabacco
+22,Tessile
+23,Abbigliamento
+24,Legno
+25,Mobili
+26,Carta
+27,Editoria e stampa
+28,Chimica e farmaceutica
+29,Raffinazione del petrolio
+30,Gomma e plastica
+31,Pelle e calzature
+32,"Vetro, cemento e ceramica"
+33,Metallurgia
+34,Prodotti in metallo
+35,Macchinari e computer
+36,Elettronica e apparecchi elettrici
+37,"Auto, aerei e altri mezzi di trasporto"
+38,Strumenti di misura e medicali
+39,Altre manifatture
+40,Ferrovie
+41,Trasporto locale di persone
+42,Trasporto merci su strada e magazzini
+44,Trasporto marittimo
+45,Trasporto aereo
+46,Oleodotti
+47,Servizi di trasporto
+48,"Telecomunicazioni, radio e televisione"
+49,"Elettricità, gas, acqua e rifiuti"
+50,Ingrosso di beni durevoli
+51,Ingrosso di beni non durevoli
+52,Bricolage e giardinaggio
+53,Grandi magazzini
+54,Supermercati
+55,Concessionari e distributori di carburante
+56,Negozi di abbigliamento
+57,Negozi di arredamento ed elettronica
+58,Ristorazione
+59,Altro commercio al dettaglio
+60,Banche
+61,Credito non bancario
+62,Intermediari finanziari e borse
+63,Assicurazioni
+64,Agenti e broker assicurativi
+65,Immobiliare
+67,Holding e società d'investimento
+70,Alberghi
+72,Servizi alla persona
+73,Servizi alle imprese e software
+75,Noleggio e riparazione di auto
+76,Riparazioni
+78,Cinema e video
+79,Intrattenimento
+80,Sanità
+81,Servizi legali
+82,Istruzione
+83,Servizi sociali
+87,"Ingegneria, ricerca e consulenza"
+89,Altri servizi
+99,Non classificata

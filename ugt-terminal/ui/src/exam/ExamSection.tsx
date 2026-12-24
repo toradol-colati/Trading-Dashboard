@@ -9,9 +9,14 @@ import { DecisionView } from './DecisionView';
 import { JprView } from './JprView';
 import { PbfView } from './PbfView';
 import { SectionBoundary } from '../components/SectionBoundary';
+import { NetSection, summaryLine, serviceStopped, isFailed, isWaiting } from './net/NetSection';
+import { COURSES, courseOf } from './net/registry';
+import type { NetStatus } from './net/types';
 
-// Sezione Progetti d'esame: pagina separata dalla dashboard (#/esami/...), di sola lettura.
-// Indirizzi: #/esami/<progetto>/<scheda>[/<asset>], per esempio #/esami/bayesian/asset/BTC.
+// Sezione Progetti d'esame: pagina separata dalla dashboard (#/esami/...). In testa i quattro corsi.
+// Bayesian e PBF sono di sola lettura: #/esami/<progetto>/<scheda>[/<asset>], per esempio
+// #/esami/bayesian/asset/BTC. Network Analysis e Social Media hanno più progetti per corso:
+// #/esami/<na|smwa>/<numero>/<scheda>[/<elemento>], con i soli inserimenti descritti in net/Panels.
 
 const REFRESH = 10 * 60 * 1000;          // i file cambiano una volta al giorno; la pagina può restare aperta
 
@@ -49,6 +54,31 @@ const ServiceStatus = ({ load }: { load: Load<PipelineStatus> }) => {
   );
 };
 
+// stato del servizio exam-networks, per i corsi con più progetti
+const NetServiceStatus = ({ load }: { load: Load<NetStatus> }) => {
+  if (load.state === 'loading') return null;
+  if (load.state !== 'ok') {
+    return <span className="text-[10px] text-[#ffb800]">{load.state === 'missing' ? 'nessuna esecuzione completata finora' : load.message}</span>;
+  }
+  const steps = Array.isArray(load.data.steps) ? load.data.steps : [];
+  const failed = steps.filter(isFailed).length;
+  const waiting = steps.filter(isWaiting).length;
+  const done = steps.filter((s) => s.ok === true).length;
+  const running = steps.filter((s) => s.running);
+  const stopped = serviceStopped(load);
+  const next = steps.map((s) => s.next).filter((x): x is string => !!x).sort()[0];
+  return (
+    <div className="text-[10px] leading-relaxed text-[#8a8a8a] md:text-right">
+      <span className="inline-flex items-center gap-1.5">
+        <span className={clsx('h-1.5 w-1.5 rounded-full', stopped || (waiting && !failed) ? 'bg-[#ffb800]' : failed ? 'bg-[#ff3e3e]' : 'bg-neoGreen')} />
+        {stopped ? <span>servizio fermo dal {when(load.data.updated)}</span>
+          : <span>passi riusciti <b className={failed ? 'text-[#ff3e3e]' : 'text-neoGreen'}>{done} su {steps.length}</b>{failed ? `, falliti ${failed}` : ''}{waiting ? `, in attesa ${waiting}` : ''}</span>}
+      </span>
+      <div>{running.length ? `in corso: ${running.map((s) => s.title).join(', ')}` : next ? `prossima esecuzione ${when(next)}` : ''}</div>
+    </div>
+  );
+};
+
 const projectLine = (load: Load<Summary>) => {
   if (load.state === 'loading') return { dot: 'bg-[#444]', text: 'caricamento' };
   if (load.state === 'missing') return { dot: 'bg-[#444]', text: 'nessun risultato ancora' };
@@ -59,10 +89,12 @@ const projectLine = (load: Load<Summary>) => {
 };
 
 export default function ExamSection({ route, go }: Props) {
+  const course = courseOf(route[0]);
   const project = route[0] === 'pbf' ? 'pbf' : 'bayesian';
   const bayes = useJson<Summary>('/api/exam/bayesian/summary', { refreshMs: REFRESH });
   const pbf = useJson<Summary>('/api/exam/pbf/summary', { refreshMs: REFRESH });
   const status = useJson<PipelineStatus>('/api/exam/status', { refreshMs: REFRESH });
+  const net = useJson<NetStatus>('/api/exam/net/status', { refreshMs: course ? 15 * 1000 : REFRESH });
   const loads = { bayesian: bayes, pbf };
 
   const tab: TabId = (TABS.find((t) => t.id === route[1])?.id) || 'panoramica';
@@ -78,22 +110,22 @@ export default function ExamSection({ route, go }: Props) {
           <div className="min-w-0">
             <h1 className="text-xl max-md:text-base font-bold tracking-tight text-white uppercase">Progetti d'esame</h1>
             <p className="text-[10px] text-[#606060] font-bold uppercase tracking-[0.2em] max-md:tracking-[0.1em]">
-              Sola lettura · nessun ordine · modelli aggiornati ogni giorno
+              {course ? 'Nessun ordine · dati aggiornati ogni notte' : 'Sola lettura · nessun ordine · modelli aggiornati ogni giorno'}
             </p>
           </div>
         </div>
-        <ServiceStatus load={status} />
+        {course ? <NetServiceStatus load={net} /> : <ServiceStatus load={status} />}
       </header>
 
-      {status.state === 'ok' && !status.data.ok && (
+      {!course && status.state === 'ok' && !status.data.ok && (
         <Notice tone="error" text={<>L'ultima esecuzione del servizio exam-projects ({when(status.data.last_end)}) è fallita: i numeri sotto sono quelli
           dell'ultima esecuzione riuscita. Registro sul server: volume exam-data, file <code>{status.data.log}</code>.</>} />
       )}
 
-      <nav className="grid grid-cols-2 max-md:grid-cols-1 gap-2" aria-label="Progetti">
+      <nav className="grid grid-cols-4 max-xl:grid-cols-2 max-md:grid-cols-1 gap-2" aria-label="Corsi">
         {PROJECTS.map((p) => {
           const line = projectLine(loads[p.id]);
-          const active = project === p.id;
+          const active = !course && project === p.id;
           return (
             <button key={p.id} type="button" onClick={() => go(p.id)} aria-current={active ? 'page' : undefined}
               className={clsx('text-left px-4 py-3 border transition-colors',
@@ -105,9 +137,27 @@ export default function ExamSection({ route, go }: Props) {
             </button>
           );
         })}
+        {COURSES.map((c) => {
+          const line = summaryLine(net, c.projects.map((p) => p.id));
+          const active = course?.id === c.id;
+          return (
+            <button key={c.id} type="button" onClick={() => go(c.id)} aria-current={active ? 'page' : undefined}
+              className={clsx('text-left px-4 py-3 border transition-colors',
+                active ? 'border-neoGreen/50 bg-neoGreen/[0.06]' : 'border-[#1a1a1a] bg-[#0d0d0d] hover:border-white/20')}>
+              <div className={clsx('text-[11px] font-bold uppercase tracking-[0.18em]', active ? 'text-neoGreen' : 'text-[#bdbdbd]')}>{c.name}</div>
+              <div className="mt-1 flex items-center gap-2 text-[10px] text-[#7a7a7a]">
+                <span className={clsx('h-1.5 w-1.5 rounded-full', line.dot)} />{line.text}
+              </div>
+            </button>
+          );
+        })}
       </nav>
 
-      {project === 'pbf' ? <SectionBoundary name="Scheda PBF" resetKey={route.join('/')}><PbfView load={pbf} /></SectionBoundary> : (
+      {course ? (
+        <SectionBoundary name={course.name} resetKey={route.join('/')}>
+          <NetSection course={course} route={route.slice(1)} go={(path) => go(`${course.id}/${path}`)} status={net} />
+        </SectionBoundary>
+      ) : project === 'pbf' ? <SectionBoundary name="Scheda PBF" resetKey={route.join('/')}><PbfView load={pbf} /></SectionBoundary> : (
         <>
           <Tabs tabs={TABS.map((t) => ({ id: t.id, label: t.label }))} active={tab}
             onChange={(t) => sub(t === 'asset' && route[2] ? `asset/${route[2]}` : t)} />

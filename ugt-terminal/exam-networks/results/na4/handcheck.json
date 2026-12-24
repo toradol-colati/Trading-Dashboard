@@ -1,0 +1,51 @@
+{
+  "day": "2026-12-22",
+  "seed": 1,
+  "read_on": "2026-12-24",
+  "precision": {
+    "groups": 50,
+    "groups_all_same": 49,
+    "members_checked": 152,
+    "members_same": 149,
+    "classes": [
+      {"label": "2", "groups": 10, "checked": 10, "same": 10},
+      {"label": "3-4", "groups": 10, "checked": 22, "same": 22},
+      {"label": "5-9", "groups": 10, "checked": 40, "same": 40},
+      {"label": "10-29", "groups": 10, "checked": 40, "same": 37},
+      {"label": "30+", "groups": 10, "checked": 40, "same": 40}
+    ]
+  },
+  "recall": {
+    "articles": 40,
+    "pairs": 76,
+    "pairs_same": 53,
+    "pairs_found": 53,
+    "different": 19,
+    "rewrites": 1,
+    "uncertain": 3
+  },
+  "cases": [
+    {"what": "Due articoli diversi della stessa agenzia sportiva, la cronaca di una partita e il riepilogo della giornata, con le prime 14 parole uguali",
+     "verdict": "errore", "tone": "bad",
+     "note": "Uniti in un solo gruppo di 18 testate: 3 dei 4 articoli letti non sono lo stesso testo del primo. È l'unico gruppo sbagliato su 50."},
+    {"what": "Riassunto di un aggregatore che riporta alla lettera la prima frase dell'agenzia",
+     "verdict": "contato come copia", "tone": "info",
+     "note": "Il testo che segue è un riassunto, ma la notizia e la frase d'apertura sono dell'agenzia."},
+    {"what": "Titoli diversi o adattati alla città sopra lo stesso attacco",
+     "verdict": "contato come copia", "tone": "info",
+     "note": "Il titolo è scelto dalla testata, il testo è lo stesso."},
+    {"what": "Stesso titolo con una descrizione diversa (didascalia della foto, sommario del sito)",
+     "verdict": "contato come copia", "tone": "info",
+     "note": "GDELT riporta come attacco la descrizione della pagina, che a volte non è la prima frase dell'articolo."},
+    {"what": "Stessa notizia scritta da agenzie o redazioni diverse, con titoli simili",
+     "verdict": "separati, giusto", "tone": "good",
+     "note": "19 coppie proposte dalla regola larga e lasciate separate: testi diversi sullo stesso fatto."},
+    {"what": "Articolo riscritto con sinonimi frase per frase da un altro sito",
+     "verdict": "non trovato", "tone": "warn",
+     "note": "1 coppia: la regola riconosce solo i testi uguali alla lettera, non le riscritture."},
+    {"what": "Coppie non giudicabili da titolo e attacco",
+     "verdict": "dubbio", "tone": "warn",
+     "note": "3 coppie: stessa notizia con titoli quasi uguali e attacchi diversi (2), stesso comunicato con titoli diversi e attacco mancante (1). Se fossero tutte copie, quelle trovate sarebbero 53 su 57."}
+  ],
+  "note": "Campione estratto con tools/na4_handcheck.py 2026-12-22 --seed 1: dieci gruppi per classe di ampiezza, fino a cinque articoli per gruppo; poi 40 articoli, metà dentro un gruppo e metà fuori, ognuno con fino a quattro articoli simili secondo una regola più larga (metà delle parole del titolo in comune oppure otto parole consecutive dell'attacco). Ogni articolo è stato confrontato con il primo del gruppo su titolo e attacco."
+}

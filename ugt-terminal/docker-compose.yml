@@ -49,6 +49,8 @@ services:
       - kek.bin
     volumes:
       - exam-data:/exam-data:ro
+      - exam-net-data:/exam-net-data:ro
+      - exam-input:/exam-input
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -127,6 +129,37 @@ services:
     volumes:
       - exam-data:/data
 
+  # Exam projects (Network Analysis, Social Media and Web Analytics): networks in R (igraph) and
+  # collectors in Python, on public data and on the news UGT collects. Reads the API, writes only
+  # to its own volume, which the API reads (read-only). The values typed in the UGT page reach it
+  # through the volume exam-input, written by the API only. No ports, no secrets.
+  # The SEC asks automated readers for a contact: an address typed in the page (NA 1, tab Controllo),
+  # kept in the volume exam-input, or SEC_USER_AGENT ("name email") in the untracked .env. Without
+  # either, only the steps that read the SEC stop, and say so.
+  exam-networks:
+    build: ./exam-networks
+    restart: unless-stopped
+    init: true                    # reaps what a killed step leaves behind
+    stop_grace_period: 30s        # time to stop the step in course and write its state
+    environment:
+      TZ: UTC
+      XN_API: http://api:3001
+      SEC_USER_AGENT: ${SEC_USER_AGENT:-}
+    volumes:
+      - exam-net-data:/data
+      - exam-input:/input:ro
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      # the scheduler rewrites /data/status.json every minute: older than five minutes means it is stuck
+      test: ["CMD-SHELL", "test $$(( $$(date +%s) - $$(stat -c %Y /data/status.json) )) -lt 300"]
+      interval: 60s
+      timeout: 5s
+      retries: 2
+      start_period: 60s
+
   ui:
     build: ./ui
     restart: unless-stopped
@@ -143,6 +176,8 @@ secrets:
 
 volumes:
   exam-data:
+  exam-net-data:
+  exam-input:
   pgdata:
   redisdata:
   hf-models:

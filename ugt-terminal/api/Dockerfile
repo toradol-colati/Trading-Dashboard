@@ -21,6 +21,11 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY --from=builder /app/dist/ ./dist/
 COPY --from=builder /app/src/db/migrations/ ./dist/db/migrations/
 
+# Exam projects: /exam-input holds the values typed in the UGT page (written here, read by the
+# exam-networks service); /exam-net-data is the volume of that service, only read here. Both are
+# prepared so that the volumes work whichever container creates them first.
+RUN mkdir -p /exam-input /exam-net-data && chown ugt:ugt /exam-input && chmod 1777 /exam-net-data
+
 USER ugt
 EXPOSE 3001
 
