@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// Inserimenti a mano (posizioni, previsioni lette, ETF candidati, file, impostazioni): letti e
+// Inserimenti a mano (posizioni, previsioni lette, ETF candidati, token da seguire, file, impostazioni): letti e
 // scritti dall'API in un volume del server. Dopo ogni modifica il servizio ricalcola le schede.
 
 export type Item = Record<string, unknown> & { id: string; created_at: string; updated_at: string };
@@ -26,7 +26,7 @@ async function call(method: string, url: string, body?: unknown): Promise<any> {
   return data;
 }
 
-export function useInputList<T extends Item>(kind: 'positions' | 'forecasts' | 'candidates' | 'files') {
+export function useInputList<T extends Item>(kind: 'positions' | 'forecasts' | 'candidates' | 'tokens' | 'files') {
   const [list, setList] = useState<ListState<T>>({ state: 'loading' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

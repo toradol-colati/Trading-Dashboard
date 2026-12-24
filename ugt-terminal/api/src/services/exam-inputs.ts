@@ -48,6 +48,8 @@ const FORECAST_SUBSTANCE = ['asset', 'direction', 'horizon_days'] as const;
 const FUTURE_TOLERANCE_MS = 5 * 60_000;
 
 const candidate = z.object({ symbol, name: optionalText(80) }).strict();
+// a token to follow for the signs of a coordinated pump (SMWA 3), besides the watchlist and the positions
+const token = z.object({ symbol, note: optionalText(80) }).strict();
 
 const FILE_EXT = ['csv', 'xlsx', 'txt', 'tsv'] as const;
 export const MAX_FILE_BYTES = 700_000;
@@ -66,10 +68,10 @@ export const settingsSchema = z.object({
   alert_pct: z.number().min(0.5).max(100).optional(),
 }).strict();
 
-const LIST_SCHEMAS = { positions: position, forecasts: forecast, candidates: candidate } as const;
+const LIST_SCHEMAS = { positions: position, forecasts: forecast, candidates: candidate, tokens: token } as const;
 export type ListKind = keyof typeof LIST_SCHEMAS;
 export const LIST_KINDS = Object.keys(LIST_SCHEMAS) as ListKind[];
-const MAX_ITEMS: Record<ListKind | 'files', number> = { positions: 300, forecasts: 20000, candidates: 30, files: 40 };
+const MAX_ITEMS: Record<ListKind | 'files', number> = { positions: 300, forecasts: 20000, candidates: 30, tokens: 40, files: 40 };
 
 type Item = Record<string, unknown> & { id: string; created_at: string; updated_at: string; deleted_at?: string };
 type ListFile = { kind: string; version: number; updated_at: string | null; items: Item[] };

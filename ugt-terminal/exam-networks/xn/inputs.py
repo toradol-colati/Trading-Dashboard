@@ -19,7 +19,7 @@ def version(kind: str) -> int:
 
 
 def items(kind: str) -> list[dict]:
-    """Active items of a list (positions, forecasts, candidates, files); removed ones are skipped."""
+    """Active items of a list (positions, forecasts, candidates, tokens, files); removed ones are skipped."""
     return [i for i in _body(kind).get("items", []) if isinstance(i, dict) and not i.get("deleted_at")]
 
 

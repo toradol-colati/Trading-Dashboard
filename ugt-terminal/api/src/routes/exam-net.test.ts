@@ -233,6 +233,19 @@ describe('values entered by hand', () => {
     expect((await app.inject({ method: 'PUT', url: '/api/exam/input/settings', payload: { other: 1 } })).statusCode).toBe(400);
   });
 
+  it('keeps the tokens to follow', async () => {
+    const a = await post('/api/exam/input/tokens', { symbol: ' pepe ', note: 'visto su un canale' });
+    expect(a.statusCode).toBe(201);
+    expect(a.json().item.symbol).toBe('PEPE');
+    expect((await post('/api/exam/input/tokens', { symbol: 'not a symbol' })).statusCode).toBe(400);
+    expect((await post('/api/exam/input/tokens', { symbol: 'SOL', other: 1 })).statusCode).toBe(400);
+    const list = (await app.inject({ method: 'GET', url: '/api/exam/input/tokens' })).json();
+    expect(list.items.map((i: any) => i.symbol)).toEqual(['PEPE']);
+    const gone = await app.inject({ method: 'DELETE', url: `/api/exam/input/tokens/${a.json().item.id}` });
+    expect(gone.statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/api/exam/input/tokens' })).json().items).toEqual([]);
+  });
+
   it('serialises concurrent changes', async () => {
     const results = await Promise.all(Array.from({ length: 25 }, (_, i) => post('/api/exam/input/candidates', { symbol: `ETF${i}` })));
     expect(results.every((r) => r.statusCode === 201)).toBe(true);

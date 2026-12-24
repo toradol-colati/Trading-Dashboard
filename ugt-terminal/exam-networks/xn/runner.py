@@ -32,7 +32,7 @@ from .util import UTC, iso, log, now, parse_ts, read_json, write_json
 RUN_HOUR, RUN_MINUTE = 2, 30          # UTC
 WEEKLY_WEEKDAY = 6                    # Sunday (Monday is 0)
 POLL_SECONDS = 15
-INPUT_KINDS = ("positions", "forecasts", "candidates", "files", "settings")
+INPUT_KINDS = ("positions", "forecasts", "candidates", "tokens", "files", "settings")
 
 
 @dataclass(frozen=True)
@@ -60,6 +60,7 @@ STEPS: tuple[Step, ...] = (
     Step("na3_daily", "na3", "Parità delle stablecoin e posizioni", timeout=600, triggers=("positions", "step:feed", "step:na3_map")),
     Step("na4_copies", "na4", "Copie tra le notizie della UGT", timeout=600, triggers=("step:feed",)),
     Step("smwa1_daily", "smwa1", "Registro delle previsioni e punteggi", timeout=600, triggers=("forecasts",)),
+    Step("smwa3_daily", "smwa3", "Archivio dei pump e segni di oggi (Binance)", timeout=1200, triggers=("tokens", "positions", "step:feed")),
 )
 BY_NAME = {s.name: s for s in STEPS}
 

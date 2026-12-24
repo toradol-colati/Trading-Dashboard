@@ -7,8 +7,8 @@ import { grouped } from './Blocks';
 import { fileBase64, useInputList, useSettings, type Item } from './api';
 
 // Inserimenti a mano dei progetti: posizioni (NA 1), ETF candidati e versamento (NA 1), file degli
-// emittenti (NA 1), previsioni lette (SMWA 1). Ogni voce resta sul server, con lo storico delle
-// modifiche; una voce rimossa viene solo segnata come rimossa.
+// emittenti (NA 1), previsioni lette (SMWA 1), token da seguire (SMWA 3). Ogni voce resta sul server,
+// con lo storico delle modifiche; una voce rimossa viene solo segnata come rimossa.
 
 type PanelProps = { onChanged: (kind: string, version: number) => void };
 
@@ -377,6 +377,50 @@ export const ForecastsPanel = ({ onChanged }: PanelProps) => {
               )}
             </div>
           )}
+        </div>
+      )}
+    </Panel>
+  );
+};
+
+// --------------------------------------------------------------------------------------------
+// SMWA 3 · token da seguire
+// --------------------------------------------------------------------------------------------
+type Token = Item & { symbol: string; note?: string };
+
+export const TokensPanel = ({ onChanged }: PanelProps) => {
+  const { list, busy, error, add, remove } = useInputList<Token>('tokens');
+  const [symbol, setSymbol] = useState('');
+
+  return (
+    <Panel title="Token da seguire"
+      note={<>Sigla del token come su Binance (PEPE, WIF). I token della watchlist delle notizie e le cripto tra le posizioni sono già seguiti:
+        qui si aggiungono gli altri. Di ogni token seguito la scheda legge ogni notte i prezzi al minuto degli ultimi 30 giorni.</>}>
+      {list.state === 'loading' && <Loading />}
+      {list.state === 'error' && <Notice tone="error" text={list.message} />}
+      {list.state === 'ok' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {list.items.length === 0 && <span className="text-[11px] text-[#8a8a8a]">Nessun token aggiunto a mano.</span>}
+            {list.items.map((t) => (
+              <span key={t.id} className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.02] px-2 py-1 text-[11px] font-bold text-white">
+                {t.symbol}
+                <button type="button" title="Rimuovi" aria-label={`Rimuovi ${t.symbol}`} disabled={busy}
+                  onClick={async () => { const v = await remove(t.id); if (v !== null) onChanged('tokens', v); }}
+                  className="text-[#8a8a8a] hover:text-[#ff3e3e]"><Trash2 size={11} /></button>
+              </span>
+            ))}
+          </div>
+          <form className="flex items-end gap-2" onSubmit={async (e) => {
+            e.preventDefault();
+            if (!symbol.trim()) return;
+            const v = await add({ symbol: symbol.trim() });
+            if (v !== null) { setSymbol(''); onChanged('tokens', v); }
+          }}>
+            <Field label="Nuovo token" className="w-40"><input className={input} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="PEPE" maxLength={24} /></Field>
+            <button type="submit" disabled={busy || !symbol.trim()} className={button}>Aggiungi</button>
+          </form>
+          {error && <Notice tone="error" text={error} />}
         </div>
       )}
     </Panel>

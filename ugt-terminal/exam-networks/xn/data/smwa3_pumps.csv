@@ -1,0 +1,1388 @@
+id,day,time,clock,exchange,base,quote,groups,flags,jump,volume,shown,peak,peak_minutes,after_30,unchecked
+1,2017-06-29,2017-06-29T20:01:39Z,ok,bittrex,VRC,BTC,Alt the Way,,,,,,,,exchange
+2,2017-07-02,2017-07-02T16:00:32Z,ok,bittrex,SLS,BTC,Alt the Way,,,,,,,,exchange
+3,2017-07-03,2017-07-03T20:00:47Z,ok,bittrex,MEME,BTC,Alt the Way,,,,,,,,exchange
+4,2017-07-05,2017-07-05T20:00:50Z,ok,bittrex,BRX,BTC,Alt the Way,,,,,,,,exchange
+5,2017-07-08,2017-07-08T22:00:06Z,ok,bittrex,CURE,BTC,Alt the Way,,,,,,,,exchange
+6,2017-07-09,2017-07-09T17:00:12Z,ok,bittrex,BRK,BTC,Alt the Way,,,,,,,,exchange
+7,2017-07-10,2017-07-10T17:00:19Z,ok,bittrex,XST,BTC,Alt the Way,,,,,,,,exchange
+8,2017-07-11,2017-07-11T17:00:14Z,ok,yobit,FJC,BTC,Alt the Way,,,,,,,,exchange
+9,2017-07-12,2017-07-12T16:30:18Z,ok,yobit,SHRM,BTC,Alt the Way,,,,,,,,exchange
+10,2017-07-13,2017-07-13T13:00:05Z,ok,bittrex,ERC,BTC,Alt the Way,,,,,,,,exchange
+11,2017-07-13,2017-07-13T17:01:34Z,ok,yobit,GOON,BTC,Alt the Way,,,,,,,,exchange
+12,2017-07-14,2017-07-14T17:00:11Z,ok,yobit,STONK,BTC,Alt the Way,,,,,,,,exchange
+13,2017-07-15,2017-07-15T15:00:15Z,ok,bittrex,SPHR,BTC,Alt the Way,,,,,,,,exchange
+14,2017-07-16,2017-07-16T16:00:28Z,ok,yobit,SUB,BTC,Alt the Way,,,,,,,,exchange
+15,2017-07-17,2017-07-17T14:00:12Z,ok,yobit,NOTE,BTC,Alt the Way,,,,,,,,exchange
+16,2017-07-18,2017-07-18T14:00:14Z,ok,yobit,TAG,BTC,Alt the Way,,,,,,,,exchange
+17,2017-07-19,2017-07-19T14:00:13Z,ok,yobit,LIMX,BTC,Alt the Way,,,,,,,,exchange
+18,2017-07-20,2017-07-20T14:00:13Z,ok,yobit,ACP,BTC,Alt the Way,,,,,,,,exchange
+19,2017-07-20,2017-07-20T15:01:31Z,ok,yobit,DASHS,BTC,Alt the Way,,,,,,,,exchange
+20,2017-07-21,2017-07-21T14:00:08Z,ok,yobit,NODX,BTC,Alt the Way,,,,,,,,exchange
+21,2017-07-21,2017-07-21T14:59:59Z,ok,yobit,CUBE,BTC,Alt the Way,,,,,,,,exchange
+22,2017-07-22,2017-07-22T15:00:09Z,ok,yobit,FUZZ,BTC,Alt the Way,,,,,,,,exchange
+23,2017-07-22,2017-07-22T16:00:00Z,ok,yobit,WOK,BTC,Alt the Way,,,,,,,,exchange
+24,2017-07-23,2017-07-23T15:00:00Z,ok,yobit,DASHS,BTC,Alt the Way,,,,,,,,exchange
+25,2017-07-23,2017-07-23T16:00:00Z,ok,yobit,ODNT,BTC,Alt the Way,,,,,,,,exchange
+26,2017-07-24,2017-07-24T14:00:00Z,ok,yobit,UDOWN,BTC,Alt the Way,,,,,,,,exchange
+27,2017-07-24,2017-07-24T15:00:00Z,ok,yobit,MNM,BTC,Alt the Way,,,,,,,,exchange
+28,2017-07-24,2017-07-24T16:00:00Z,ok,yobit,HMC,BTC,Alt the Way,,,,,,,,exchange
+29,2017-07-25,2017-07-25T14:00:01Z,ok,yobit,HAWK,BTC,Alt the Way,,,,,,,,exchange
+30,2017-07-25,2017-07-25T15:00:00Z,ok,yobit,SUB,BTC,Alt the Way,,,,,,,,exchange
+31,2017-07-25,2017-07-25T16:00:01Z,ok,yobit,INFX,BTC,Alt the Way,,,,,,,,exchange
+32,2017-07-26,2017-07-26T14:00:00Z,ok,yobit,SEEDS,BTC,Alt the Way,,,,,,,,exchange
+33,2017-07-26,2017-07-26T15:00:08Z,ok,yobit,FUZZ,BTC,Alt the Way,,,,,,,,exchange
+34,2017-07-26,2017-07-26T16:00:00Z,ok,yobit,INFX,BTC,Alt the Way,,,,,,,,exchange
+35,2017-07-27,2017-07-27T14:00:00Z,ok,yobit,MOIN,BTC,Alt the Way,,,,,,,,exchange
+36,2017-07-27,2017-07-27T15:00:00Z,ok,yobit,XEM,BTC,Alt the Way,,,,,,,,exchange
+37,2017-07-27,2017-07-27T16:30:00Z,ok,yobit,DRACO,BTC,Alt the Way,,,,,,,,exchange
+38,2017-08-02,2017-08-02T14:00:00Z,ok,yobit,LIMX,BTC,Alt the Way,,,,,,,,exchange
+39,2017-08-03,2017-08-03T14:00:00Z,ok,yobit,PCM,BTC,Alt the Way,,,,,,,,exchange
+40,2017-08-04,2017-08-04T14:00:00Z,ok,yobit,SH,BTC,Alt the Way,,,,,,,,exchange
+41,2017-08-05,2017-08-05T14:00:00Z,ok,yobit,BRONZ,BTC,Alt the Way,,,,,,,,exchange
+42,2017-08-05,2017-08-05T16:00:02Z,ok,yobit,EXP,BTC,Alt the Way,,,,,,,,exchange
+43,2017-08-06,2017-08-06T14:00:02Z,ok,yobit,XMS,BTC,Alt the Way,,,,,,,,exchange
+44,2017-08-07,2017-08-07T14:00:00Z,ok,yobit,DRACO,BTC,Alt the Way,,,,,,,,exchange
+45,2017-08-08,2017-08-08T16:00:00Z,ok,yobit,TAG,BTC,Alt the Way,,,,,,,,exchange
+46,2017-08-09,2017-08-09T20:00:01Z,ok,bittrex,CURE,BTC,Alt the Way,,,,,,,,exchange
+47,2017-08-10,2017-08-10T14:00:00Z,ok,yobit,IVZ,BTC,Alt the Way,,,,,,,,exchange
+48,2017-08-10,2017-08-10T15:00:00Z,ok,yobit,MNM,BTC,Alt the Way,,,,,,,,exchange
+49,2017-08-12,2017-08-12T14:00:00Z,ok,yobit,RPC,BTC,Alt the Way,,,,,,,,exchange
+50,2017-08-13,2017-08-13T14:00:07Z,ok,yobit,CAPT,BTC,Alt the Way,,,,,,,,exchange
+51,2017-08-14,2017-08-14T14:00:00Z,ok,yobit,007,BTC,Alt the Way,,,,,,,,exchange
+52,2017-08-15,2017-08-15T14:00:00Z,ok,yobit,XPC,BTC,Alt the Way,,,,,,,,exchange
+53,2017-08-16,2017-08-16T14:00:00Z,ok,yobit,SYNX,BTC,Alt the Way,,,,,,,,exchange
+54,2017-08-17,2017-08-17T14:00:00Z,ok,yobit,HSP,BTC,Alt the Way,,,,,,,,exchange
+55,2017-08-18,2017-08-18T14:00:00Z,ok,yobit,CRIME,BTC,Alt the Way,,,,,,,,exchange
+56,2017-08-20,2017-08-20T14:10:00Z,ok,yobit,LIMX,BTC,Alt the Way,,,,,,,,exchange
+57,2017-08-21,2017-08-21T14:00:01Z,ok,yobit,007,BTC,Alt the Way,,,,,,,,exchange
+58,2017-08-22,2017-08-22T14:20:01Z,ok,yobit,FAZZ,BTC,Alt the Way,,,,,,,,exchange
+59,2017-08-23,2017-08-23T14:00:01Z,ok,yobit,OLIT,BTC,Alt the Way,,,,,,,,exchange
+60,2017-08-24,2017-08-24T14:01:40Z,ok,yobit,CAPT,BTC,Alt the Way,,,,,,,,exchange
+61,2017-08-25,2017-08-25T14:00:04Z,ok,yobit,EXT,BTC,Alt the Way,,,,,,,,exchange
+62,2017-08-25,2017-08-25T15:00:01Z,ok,yobit,XMS,BTC,Alt the Way,,,,,,,,exchange
+63,2017-08-26,2017-08-26T14:00:00Z,ok,yobit,EXP,BTC,Alt the Way,,,,,,,,exchange
+64,2017-08-26,2017-08-26T15:00:08Z,ok,yobit,MVR,BTC,Alt the Way,,,,,,,,exchange
+65,2017-08-27,2017-08-27T14:00:11Z,ok,yobit,ARPA,BTC,Alt the Way,,,,,,,,exchange
+66,2017-08-28,2017-08-28T14:00:06Z,ok,yobit,QTZ,BTC,Alt the Way,,,,,,,,exchange
+67,2017-08-28,2017-08-28T15:00:14Z,ok,yobit,TAG,BTC,Alt the Way,,,,,,,,exchange
+68,2017-08-29,2017-08-29T16:00:11Z,ok,yobit,ELC,BTC,Alt the Way,,,,,,,,exchange
+69,2017-08-30,2017-08-30T14:00:10Z,ok,yobit,SYNX,BTC,Alt the Way,,,,,,,,exchange
+70,2017-08-30,2017-08-30T15:00:23Z,ok,yobit,ZET2,BTC,Alt the Way,,,,,,,,exchange
+71,2017-09-04,2017-09-04T14:01:55Z,ok,yobit,VAPOR,BTC,Alt the Way,,,,,,,,exchange
+72,2017-09-05,2017-09-05T14:01:01Z,ok,yobit,TB,BTC,Alt the Way,,,,,,,,exchange
+73,2017-09-05,2017-09-05T18:00:07Z,ok,yobit,ANI,BTC,Alt the Way,,,,,,,,exchange
+74,2017-09-07,2017-09-07T15:30:02Z,ok,yobit,UTLE,BTC,Alt the Way,,,,,,,,exchange
+75,2017-09-07,2017-09-07T18:00:05Z,ok,yobit,SPT,BTC,Alt the Way,,,,,,,,exchange
+76,2017-09-08,2017-09-08T15:30:11Z,ok,yobit,SHRM,BTC,Alt the Way,,,,,,,,exchange
+77,2017-09-08,2017-09-08T18:00:02Z,ok,yobit,OBS,BTC,Alt the Way,,,,,,,,exchange
+78,2017-09-10,2017-09-10T15:29:59Z,ok,yobit,256,BTC,Alt the Way,,,,,,,,exchange
+79,2017-09-11,2017-09-11T15:30:20Z,ok,yobit,UIS,BTC,Alt the Way,,,,,,,,exchange
+80,2017-09-14,2017-09-14T15:30:03Z,ok,yobit,STHR,BTC,Alt the Way,,,,,,,,exchange
+81,2017-09-15,2017-09-15T15:30:27Z,ok,yobit,NPC,BTC,Alt the Way,,,,,,,,exchange
+82,2017-09-17,2017-09-17T15:30:21Z,ok,yobit,LITE,BTC,Alt the Way,,,,,,,,exchange
+83,2017-09-18,2017-09-18T15:30:10Z,ok,yobit,RUC,BTC,Alt the Way,,,,,,,,exchange
+84,2017-09-19,2017-09-19T15:30:12Z,ok,yobit,CMC,BTC,Alt the Way,,,,,,,,exchange
+85,2017-09-20,2017-09-20T15:29:46Z,ok,yobit,RUC,BTC,Alt the Way,,,,,,,,exchange
+86,2017-09-21,2017-09-21T14:00:18Z,ok,bittrex,ADT,BTC,Altcoins Trading Signals,,,,,,,,exchange
+87,2017-09-22,2017-09-22T14:00:31Z,ok,bittrex,BTA,BTC,Altcoins Trading Signals,,,,,,,,exchange
+88,2017-09-22,2017-09-22T15:30:10Z,ok,yobit,CHILL,BTC,Alt the Way,,,,,,,,exchange
+89,2017-09-22,2017-09-22T16:00:15Z,ok,bittrex,TKS,BTC,Altcoins Trading Signals,,,,,,,,exchange
+90,2017-09-23,2017-09-23T14:32:14Z,ok,bittrex,ERC,BTC,Altcoins Trading Signals,,,,,,,,exchange
+91,2017-09-23,2017-09-23T15:35:27Z,ok,yobit,BENJI,BTC,Alt the Way,,,,,,,,exchange
+92,2017-09-24,2017-09-24T15:30:13Z,ok,yobit,BENJI,BTC,Alt the Way,,,,,,,,exchange
+93,2017-09-24,2017-09-24T16:00:11Z,ok,bittrex,DOPE,BTC,Altcoins Trading Signals,,,,,,,,exchange
+94,2017-09-25,2017-09-25T13:13:14Z,ok,bittrex,SLS,BTC,Altcoins Trading Signals,,,,,,,,exchange
+95,2017-09-25,2017-09-25T15:30:10Z,ok,yobit,IXT,BTC,Alt the Way,,,,,,,,exchange
+96,2017-09-27,2017-09-27T15:41:30Z,ok,yobit,CHILL,BTC,Alt the Way,,,,,,,,exchange
+97,2017-09-28,2017-09-28T13:57:08Z,ok,bittrex,GLD,BTC,Altcoins Trading Signals,,,,,,,,exchange
+98,2017-09-28,2017-09-28T15:31:06Z,ok,yobit,GNO,BTC,Alt the Way,,,,,,,,exchange
+99,2017-09-30,2017-09-30T15:31:17Z,ok,yobit,SPT,BTC,Alt the Way,,,,,,,,exchange
+100,2017-10-02,2017-10-02T15:00:05Z,ok,yobit,LUNYR,BTC,Alt the Way,,,,,,,,exchange
+101,2017-10-03,2017-10-03T15:01:02Z,ok,yobit,STORJ,BTC,Alt the Way,,,,,,,,exchange
+102,2017-10-05,2017-10-05T14:01:21Z,ok,bittrex,RLC,BTC,Altcoins Trading Signals,,,,,,,,exchange
+103,2017-10-05,2017-10-05T15:04:47Z,ok,yobit,XDE,BTC,Alt the Way,,,,,,,,exchange
+104,2017-10-06,2017-10-06T14:59:58Z,ok,yobit,GNO,BTC,Alt the Way,,,,,,,,exchange
+105,2017-10-11,2017-10-11T14:03:16Z,ok,yobit,PKB,BTC,Alt the Way,,,,,,,,exchange
+106,2017-10-12,2017-10-12T14:00:37Z,ok,yobit,LITE,BTC,Alt the Way,,,,,,,,exchange
+107,2017-10-14,2017-10-14T14:02:06Z,ok,yobit,TUR,BTC,Alt the Way,,,,,,,,exchange
+108,2017-10-17,2017-10-17T14:00:47Z,ok,yobit,PULSE,,Alt the Way,,,,,,,,exchange
+109,2017-10-18,2017-10-18T14:07:12Z,ok,yobit,LIZI,BTC,Alt the Way,,,,,,,,exchange
+110,2017-10-20,2017-10-20T14:01:02Z,ok,yobit,CHILL,BTC,Alt the Way,,,,,,,,exchange
+111,2017-10-21,2017-10-21T14:00:14Z,ok,yobit,IND,BTC,Alt the Way,,,,,,,,exchange
+112,2017-10-22,2017-10-22T13:30:07Z,ok,yobit,UNIFY,BTC,Alt the Way,,,,,,,,exchange
+113,2017-10-24,2017-10-24T12:00:13Z,ok,bittrex,THC,BTC,Altcoins Trading Signals,,,,,,,,exchange
+114,2017-10-25,2017-10-25T13:00:19Z,ok,bittrex,FLDC,BTC,Altcoins Trading Signals,,,,,,,,exchange
+115,2017-10-25,2017-10-25T14:00:04Z,ok,yobit,SAN,BTC,Alt the Way,,,,,,,,exchange
+116,2017-10-26,2017-10-26T12:30:23Z,ok,bittrex,NEOS,BTC,Altcoins Trading Signals,,,,,,,,exchange
+117,2017-10-26,2017-10-26T14:00:08Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+118,2017-10-27,2017-10-27T12:30:07Z,ok,bittrex,ION,BTC,Altcoins Trading Signals,,,,,,,,exchange
+119,2017-10-27,2017-10-27T14:01:57Z,ok,yobit,LITE,BTC,Alt the Way,,,,,,,,exchange
+120,2017-10-28,2017-10-28T12:30:08Z,ok,bittrex,RADS,BTC,Altcoins Trading Signals,,,,,,,,exchange
+121,2017-10-28,2017-10-28T14:00:02Z,ok,yobit,IND,BTC,Alt the Way,,,,,,,,exchange
+122,2017-10-29,2017-10-29T10:30:07Z,ok,bittrex,SLR,BTC,Altcoins Trading Signals,,,,,,,,exchange
+123,2017-10-29,2017-10-29T14:00:07Z,ok,yobit,GUP,BTC,Alt the Way,,,,,,,,exchange
+124,2017-10-30,2017-10-30T11:35:40Z,ok,bittrex,PINK,BTC,Altcoins Trading Signals,,,,,,,,exchange
+125,2017-10-30,2017-10-30T14:00:27Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+126,2017-10-30,2017-10-30T14:00:30Z,ok,bittrex,PKB,BTC,Altcoins Trading Signals,,,,,,,,exchange
+127,2017-10-31,2017-10-31T13:30:31Z,ok,bittrex,CANN,BTC,Altcoins Trading Signals,,,,,,,,exchange
+128,2017-11-01,2017-11-01T13:30:24Z,ok,bittrex,SHIFT,BTC,Altcoins Trading Signals,,,,,,,,exchange
+129,2017-11-01,2017-11-01T14:07:59Z,ok,yobit,CHILL,BTC,Alt the Way,,,,,,,,exchange
+130,2017-11-02,2017-11-02T13:29:44Z,ok,bittrex,PTC,BTC,Altcoins Trading Signals,,,,,,,,exchange
+131,2017-11-02,2017-11-02T14:00:23Z,ok,yobit,IND,BTC,Alt the Way,,,,,,,,exchange
+132,2017-11-03,2017-11-03T14:00:10Z,ok,yobit,CHILL,BTC,Alt the Way,,,,,,,,exchange
+133,2017-11-04,2017-11-04T14:00:12Z,ok,yobit,TNT,BTC,Alt the Way,,,,,,,,exchange
+134,2017-11-09,2017-11-09T15:04:11Z,ok,bittrex,TKS,BTC,Alt the Way,,,,,,,,exchange
+135,2017-11-09,2017-11-09T16:00:11Z,ok,bittrex,ION,BTC,Altcoins Trading Signals,,,,,,,,exchange
+136,2017-11-10,2017-11-10T15:00:20Z,ok,bittrex,GBG,BTC,Alt the Way,,,,,,,,exchange
+137,2017-11-10,2017-11-10T17:00:13Z,ok,bittrex,ARGS,BTC,Alt the Way,,,,,,,,exchange
+138,2017-11-11,2017-11-11T15:00:15Z,ok,bittrex,TRUST,BTC,Alt the Way,,,,,,,,exchange
+139,2017-11-12,2017-11-12T17:30:01Z,ok,bittrex,ERC,BTC,Altcoins Trading Signals,,,,,,,,exchange
+140,2017-11-14,2017-11-14T15:00:24Z,ok,bittrex,PDC,BTC,Alt the Way,,,,,,,,exchange
+141,2017-11-16,2017-11-16T15:00:17Z,ok,bittrex,DTB,BTC,Alt the Way,,,,,,,,exchange
+142,2017-11-17,2017-11-17T15:30:08Z,ok,bittrex,SLS,BTC,Alt the Way,,,,,,,,exchange
+143,2017-11-18,2017-11-18T13:30:03Z,ok,bittrex,EXCL,BTC,Altcoins Trading Signals,,,,,,,,exchange
+144,2017-11-18,2017-11-18T15:30:03Z,ok,bittrex,GAM,BTC,Alt the Way,,,,,,,,exchange
+145,2017-11-19,2017-11-19T15:30:11Z,ok,bittrex,FLDC,BTC,Alt the Way,,,,,,,,exchange
+146,2017-11-20,2017-11-20T15:30:06Z,ok,bittrex,SPHR,BTC,Alt the Way,,,,,,,,exchange
+147,2017-11-21,2017-11-21T15:30:06Z,ok,bittrex,SPHR,BTC,Alt the Way,,,,,,,,exchange
+148,2017-11-22,2017-11-22T15:30:03Z,ok,bittrex,SWIFT,BTC,Alt the Way,,,,,,,,exchange
+149,2017-11-23,2017-11-23T15:30:11Z,ok,bittrex,NXC,BTC,Alt the Way,,,,,,,,exchange
+150,2017-11-24,2017-11-24T15:30:56Z,ok,bittrex,NLG,BTC,Alt the Way,,,,,,,,exchange
+151,2017-11-24,2017-11-24T16:00:05Z,ok,bittrex,GAM,BTC,Altcoins Trading Signals,,,,,,,,exchange
+152,2017-11-24,2017-11-24T16:59:55Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+153,2017-11-25,2017-11-25T16:59:32Z,ok,yobit,IND,BTC,Alt the Way,,,,,,,,exchange
+154,2017-11-26,2017-11-26T17:00:24Z,ok,yobit,SAN,BTC,Alt the Way,,,,,,,,exchange
+155,2017-11-27,2017-11-27T17:00:21Z,ok,yobit,CCT,BTC,Alt the Way,,,,,,,,exchange
+156,2017-11-28,2017-11-28T16:59:37Z,ok,yobit,SEL,BTC,Alt the Way,,,,,,,,exchange
+157,2017-11-29,2017-11-29T16:59:51Z,ok,yobit,XRL,BTC,Alt the Way,,,,,,,,exchange
+158,2017-11-30,2017-11-30T15:00:05Z,ok,coinexchange,ASN,BTC,Altcoins Trading Signals,,,,,,,,exchange
+159,2017-12-01,2017-12-01T16:59:49Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+160,2017-12-02,2017-12-02T15:00:04Z,ok,coinexchange,PIX,BTC,Altcoins Trading Signals,,,,,,,,exchange
+161,2017-12-02,2017-12-02T16:59:50Z,ok,yobit,IFT,BTC,Alt the Way,,,,,,,,exchange
+162,2017-12-04,2017-12-04T15:30:04Z,ok,coinexchange,IQT,BTC,Altcoins Trading Signals,,,,,,,,exchange
+163,2017-12-05,2017-12-05T16:00:09Z,ok,coinexchange,ZCL,BTC,Alt the Way,,,,,,,,exchange
+164,2017-12-06,2017-12-06T15:00:04Z,ok,coinexchange,CDX,BTC,Altcoins Trading Signals,,,,,,,,exchange
+165,2017-12-06,2017-12-06T15:59:46Z,ok,coinexchange,KOBO,BTC,Alt the Way,,,,,,,,exchange
+166,2017-12-07,2017-12-07T15:59:33Z,ok,coinexchange,GP,BTC,Alt the Way,,,,,,,,exchange
+167,2017-12-08,2017-12-08T16:00:07Z,ok,coinexchange,GP,BTC,Alt the Way,,,,,,,,exchange
+168,2017-12-09,2017-12-09T15:59:41Z,ok,yobit,UMC,BTC,Alt the Way,,,,,,,,exchange
+169,2017-12-09,2017-12-09T16:30:02Z,ok,coinexchange,EXCL,BTC,Altcoins Trading Signals,,,,,,,,exchange
+170,2017-12-10,2017-12-10T15:59:29Z,ok,yobit,TNT,BTC,Alt the Way,,,,,,,,exchange
+171,2017-12-11,2017-12-11T15:59:50Z,ok,yobit,XRL,BTC,Alt the Way,,,,,,,,exchange
+172,2017-12-12,2017-12-12T15:59:40Z,ok,yobit,ADT,BTC,Alt the Way,,,,,,,,exchange
+173,2017-12-13,2017-12-13T16:00:36Z,ok,yobit,CHILL,BTC,Alt the Way,,,,,,,,exchange
+174,2017-12-14,2017-12-14T13:00:19Z,ok,bittrex,INFX,BTC,Altcoins Trading Signals,,,,,,,,exchange
+175,2017-12-15,2017-12-15T15:59:44Z,ok,yobit,IXT,BTC,Alt the Way,,,,,,,,exchange
+176,2017-12-16,2017-12-16T16:00:11Z,ok,yobit,TNT,BTC,Alt the Way,,,,,,,,exchange
+177,2017-12-19,2017-12-19T15:59:57Z,ok,yobit,IXT,BTC,Alt the Way,,,,,,,,exchange
+178,2017-12-20,2017-12-20T15:59:46Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+179,2017-12-21,2017-12-21T15:59:49Z,ok,yobit,IXT,BTC,Alt the Way,,,,,,,,exchange
+180,2017-12-22,2017-12-22T16:00:09Z,ok,yobit,OTN,BTC,Alt the Way,,,,,,,,exchange
+181,2017-12-23,2017-12-23T15:59:50Z,ok,yobit,ONEK,BTC,Alt the Way,,,,,,,,exchange
+182,2017-12-26,2017-12-26T16:00:12Z,ok,yobit,R,BTC,Alt the Way,,,,,,,,exchange
+183,2017-12-27,2017-12-27T16:00:09Z,ok,yobit,LUNYR,BTC,Alt the Way,,,,,,,,exchange
+184,2017-12-28,2017-12-28T15:59:50Z,ok,yobit,STU,BTC,Alt the Way,,,,,,,,exchange
+185,2017-12-28,2017-12-28T20:30:37Z,ok,bittrex,BYC,BTC,Crypto Pump Squad,,,,,,,,exchange
+186,2017-12-29,2017-12-29T16:01:54Z,ok,yobit,R,BTC,Alt the Way,,,,,,,,exchange
+187,2017-12-29,2017-12-29T16:30:48Z,ok,bittrex,FAIR,BTC,Crypto Pump Squad,,,,,,,,exchange
+188,2017-12-30,2017-12-30T15:59:58Z,ok,yobit,SAN,BTC,Alt the Way,,,,,,,,exchange
+189,2017-12-31,2017-12-31T12:30:03Z,ok,bittrex,BRK,BTC,Altcoins Trading Signals,,,,,,,,exchange
+190,2017-12-31,2017-12-31T15:59:46Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+191,2018-01-01,2018-01-01T16:00:10Z,ok,yobit,R,BTC,Alt the Way,,,,,,,,exchange
+192,2018-01-02,2018-01-02T16:00:02Z,ok,yobit,DALC,BTC,Alt the Way,,,,,,,,exchange
+193,2018-01-03,2018-01-03T13:30:01Z,ok,bittrex,BRX,BTC,Altcoins Trading Signals,,,,,,,,exchange
+194,2018-01-03,2018-01-03T15:59:58Z,ok,yobit,LRC,BTC,Alt the Way,,,,,,,,exchange
+195,2018-01-04,2018-01-04T15:59:57Z,ok,yobit,SEL,BTC,Alt the Way,,,,,,,,exchange
+196,2018-01-05,2018-01-05T12:59:46Z,ok,bittrex,PKB,BTC,Altcoins Trading Signals,,,,,,,,exchange
+197,2018-01-05,2018-01-05T16:00:22Z,ok,yobit,LUNYR,BTC,Alt the Way,,,,,,,,exchange
+198,2018-01-06,2018-01-06T15:59:55Z,ok,yobit,PAL,BTC,Alt the Way,,,,,,,,exchange
+199,2018-01-07,2018-01-07T15:59:57Z,ok,yobit,ETL,BTC,Alt the Way,,,,,,,,exchange
+200,2018-01-08,2018-01-08T15:59:55Z,ok,yobit,ATMCHA,BTC,Alt the Way,,,,,,,,exchange
+201,2018-01-09,2018-01-09T15:59:59Z,ok,yobit,GELD,BTC,Alt the Way,,,,,,,,exchange
+202,2018-01-10,2018-01-10T16:00:04Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+203,2018-01-11,2018-01-11T16:00:11Z,ok,yobit,AMM,BTC,Alt the Way,,,,,,,,exchange
+204,2018-01-12,2018-01-12T12:30:02Z,ok,bittrex,CURE,BTC,Altcoins Trading Signals,,,,,,,,exchange
+205,2018-01-12,2018-01-12T16:00:02Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+206,2018-01-13,2018-01-13T16:00:03Z,ok,yobit,BNT,BTC,Alt the Way,,,,,,,,exchange
+207,2018-01-14,2018-01-14T16:00:03Z,ok,yobit,XRL,BTC,Alt the Way,,,,,,,,exchange
+208,2018-01-15,2018-01-15T16:00:08Z,ok,yobit,GELD,BTC,Alt the Way,,,,,,,,exchange
+209,2018-01-16,2018-01-16T16:00:01Z,ok,yobit,BNT,BTC,Alt the Way,,,,,,,,exchange
+210,2018-01-17,2018-01-17T16:00:01Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+211,2018-01-18,2018-01-18T16:00:10Z,ok,yobit,SAN,BTC,Alt the Way,,,,,,,,exchange
+212,2018-01-19,2018-01-19T13:00:07Z,ok,bittrex,DTB,BTC,Altcoins Trading Signals,,,,,,,,exchange
+213,2018-01-19,2018-01-19T16:00:11Z,ok,yobit,NET,BTC,Alt the Way,,,,,,,,exchange
+214,2018-01-20,2018-01-20T16:00:00Z,ok,yobit,MGO,BTC,Alt the Way,,,,,,,,exchange
+215,2018-01-21,2018-01-21T16:00:07Z,ok,yobit,IND,BTC,Alt the Way,,,,,,,,exchange
+216,2018-01-22,2018-01-22T17:30:00Z,ok,yobit,ADT,BTC,Alt the Way,,,,,,,,exchange
+217,2018-01-23,2018-01-23T14:02:34Z,ok,bittrex,BRK,BTC,Altcoins Trading Signals,,,,,,,,exchange
+218,2018-01-23,2018-01-23T17:30:03Z,ok,yobit,8BIT,BTC,Alt the Way,,,,,,,,exchange
+219,2018-01-24,2018-01-24T17:30:14Z,ok,yobit,HDG,BTC,Alt the Way,,,,,,,,exchange
+220,2018-01-25,2018-01-25T17:30:04Z,ok,yobit,EET,BTC,Alt the Way,,,,,,,,exchange
+221,2018-01-26,2018-01-26T17:30:04Z,ok,yobit,SBIT,BTC,Alt the Way,,,,,,,,exchange
+222,2018-01-27,2018-01-27T17:30:07Z,ok,yobit,SEL,BTC,Alt the Way,,,,,,,,exchange
+223,2018-01-28,2018-01-28T17:30:04Z,ok,yobit,ADT,BTC,Alt the Way,,,,,,,,exchange
+224,2018-01-29,2018-01-29T17:30:09Z,ok,yobit,8BIT,BTC,Alt the Way,,,,,,,,exchange
+225,2018-01-30,2018-01-30T17:30:11Z,ok,yobit,LOCK,BTC,Alt the Way,,,,,,,,exchange
+226,2018-01-31,2018-01-31T17:29:59Z,ok,yobit,NMR,BTC,Alt the Way,,,,,,,,exchange
+227,2018-02-01,2018-02-01T17:30:11Z,ok,yobit,SRNT,BTC,Alt the Way,,,,,,,,exchange
+228,2018-02-02,2018-02-02T17:30:03Z,ok,yobit,LOCX,BTC,Alt the Way,,,,,,,,exchange
+229,2018-02-03,2018-02-03T17:36:16Z,ok,yobit,STY,BTC,Alt the Way,,,,,,,,exchange
+230,2018-02-04,2018-02-04T17:30:06Z,ok,yobit,U,BTC,Alt the Way,,,,,,,,exchange
+231,2018-02-05,2018-02-05T17:30:20Z,ok,yobit,IND,BTC,Alt the Way,,,,,,,,exchange
+232,2018-02-06,2018-02-06T17:30:03Z,ok,yobit,MGO,BTC,Alt the Way,,,,,,,,exchange
+233,2018-02-07,2018-02-07T17:29:59Z,ok,yobit,BNT,BTC,Alt the Way,,,,,,,,exchange
+234,2018-02-08,2018-02-08T17:30:01Z,ok,yobit,SWT,BTC,Alt the Way,,,,,,,,exchange
+235,2018-02-09,2018-02-09T17:00:04Z,ok,yobit,OCEAN,BTC,Alt the Way,,,,,,,,exchange
+236,2018-02-10,2018-02-10T17:00:10Z,ok,yobit,GREENF,BTC,Alt the Way,,,,,,,,exchange
+237,2018-02-11,2018-02-11T17:00:02Z,ok,yobit,REA,BTC,Alt the Way,,,,,,,,exchange
+238,2018-02-12,2018-02-12T17:00:12Z,ok,yobit,SRNT,BTC,Alt the Way,,,,,,,,exchange
+239,2018-02-13,2018-02-13T17:00:02Z,ok,yobit,CLR,BTC,Alt the Way,,,,,,,,exchange
+240,2018-02-14,2018-02-14T17:00:03Z,ok,yobit,SEV,BTC,Alt the Way,,,,,,,,exchange
+241,2018-02-15,2018-02-15T17:00:06Z,ok,yobit,IND,BTC,Alt the Way,,,,,,,,exchange
+242,2018-02-15,2018-02-15T18:00:00Z,ok,yobit,TES,BTC,Alt the Way,,,,,,,,exchange
+243,2018-02-16,2018-02-16T17:00:02Z,ok,yobit,IND,BTC,Alt the Way,,,,,,,,exchange
+244,2018-02-17,2018-02-17T17:00:06Z,ok,yobit,NETKO,BTC,Alt the Way,,,,,,,,exchange
+245,2018-02-18,2018-02-18T17:00:02Z,ok,yobit,TES,BTC,Alt the Way,,,,,,,,exchange
+246,2018-02-19,2018-02-19T17:00:02Z,ok,yobit,XMG,BTC,Alt the Way,,,,,,,,exchange
+247,2018-02-21,2018-02-21T17:00:09Z,ok,yobit,DRACO,BTC,Alt the Way,,,,,,,,exchange
+248,2018-02-22,2018-02-22T17:00:01Z,ok,yobit,BNT,BTC,Alt the Way,,,,,,,,exchange
+249,2018-02-23,2018-02-23T17:00:03Z,ok,yobit,TIME,BTC,Alt the Way,,,,,,,,exchange
+250,2018-02-24,2018-02-24T17:00:12Z,ok,yobit,XRL,BTC,Alt the Way,,,,,,,,exchange
+251,2018-02-25,2018-02-25T17:00:04Z,ok,yobit,TIME,BTC,Alt the Way,,,,,,,,exchange
+252,2018-02-26,2018-02-26T17:00:34Z,ok,yobit,DCRE,BTC,Alt the Way,,,,,,,,exchange
+253,2018-02-27,2018-02-27T17:00:14Z,ok,yobit,TIE,BTC,Alt the Way,,,,,,,,exchange
+254,2018-02-28,2018-02-28T17:00:03Z,ok,yobit,BUM,BTC,Alt the Way,,,,,,,,exchange
+255,2018-03-01,2018-03-01T17:00:06Z,ok,yobit,REA,BTC,Alt the Way,,,,,,,,exchange
+256,2018-03-02,2018-03-02T17:00:04Z,ok,yobit,TNT,BTC,Alt the Way,,,,,,,,exchange
+257,2018-03-03,2018-03-03T17:00:00Z,ok,yobit,SMC,BTC,Alt the Way,,,,,,,,exchange
+258,2018-03-04,2018-03-04T17:00:03Z,ok,yobit,TDS,BTC,Alt the Way,,,,,,,,exchange
+259,2018-03-05,2018-03-05T17:00:07Z,ok,yobit,REA,BTC,Alt the Way,,,,,,,,exchange
+260,2018-03-06,2018-03-06T17:00:00Z,ok,yobit,LDM,BTC,Alt the Way,,,,,,,,exchange
+261,2018-03-07,2018-03-07T17:01:25Z,ok,yobit,UKG,BTC,Alt the Way,,,,,,,,exchange
+262,2018-03-08,2018-03-08T17:00:07Z,ok,yobit,NMR,BTC,Alt the Way,,,,,,,,exchange
+263,2018-03-09,2018-03-09T15:00:01Z,ok,yobit,BLN,BTC,Alt the Way,,,,,,,,exchange
+264,2018-03-11,2018-03-11T13:59:59Z,ok,yobit,CHSB,BTC,Alt the Way,,,,,,,,exchange
+265,2018-03-12,2018-03-12T14:00:08Z,ok,yobit,CHSB,BTC,Alt the Way,,,,,,,,exchange
+266,2018-03-13,2018-03-13T14:00:10Z,ok,yobit,CL,BTC,Alt the Way,,,,,,,,exchange
+267,2018-03-14,2018-03-14T13:59:58Z,ok,yobit,EMT,BTC,Alt the Way,,,,,,,,exchange
+268,2018-03-14,2018-03-14T16:00:06Z,ok,bittrex,RBY,BTC,Crypto Guru,,,,,,,,exchange
+269,2018-03-15,2018-03-15T14:00:02Z,ok,yobit,PPT,BTC,Alt the Way,,,,,,,,exchange
+270,2018-03-16,2018-03-16T14:00:09Z,ok,yobit,AE,BTC,Alt the Way,,,,,,,,exchange
+271,2018-03-17,2018-03-17T13:59:08Z,ok,yobit,CHSB,BTC,Alt the Way,,,,,,,,exchange
+272,2018-03-18,2018-03-18T14:00:03Z,ok,yobit,MGO,BTC,Alt the Way,,,,,,,,exchange
+273,2018-03-19,2018-03-19T14:00:02Z,ok,yobit,TORQ,BTC,Alt the Way,,,,,,,,exchange
+274,2018-03-19,2018-03-19T15:00:32Z,ok,binance,AE,BTC,Altcoins Trading Signals,,0.0921,134.2,1,0.1067,14,0.0032,
+275,2018-03-20,2018-03-20T14:00:01Z,ok,yobit,BLN,BTC,Alt the Way,,,,,,,,exchange
+276,2018-03-22,2018-03-22T14:00:20Z,ok,yobit,HQX,BTC,Alt the Way,,,,,,,,exchange
+277,2018-03-23,2018-03-23T14:00:03Z,ok,yobit,QTG,BTC,Alt the Way,,,,,,,,exchange
+278,2018-03-24,2018-03-24T13:59:59Z,ok,yobit,QTG,BTC,Alt the Way,,,,,,,,exchange
+279,2018-03-25,2018-03-25T14:00:09Z,ok,yobit,VEGA,BTC,Alt the Way,,,,,,,,exchange
+280,2018-03-29,2018-03-29T19:00:02Z,ok,yobit,VVI,BTC,Alt the Way,,,,,,,,exchange
+281,2018-03-30,2018-03-30T19:00:00Z,ok,yobit,SSH,BTC,Alt the Way,,,,,,,,exchange
+282,2018-03-30,2018-03-30T19:00:07Z,ok,cryptopia,SOIL,BTC,Hit Pump Angels,,,,,,,,exchange
+283,2018-03-31,2018-03-31T19:00:07Z,ok,yobit,VVI,BTC,Alt the Way,,,,,,,,exchange
+284,2018-04-01,2018-04-01T19:00:02Z,ok,yobit,MTH,BTC,Alt the Way,,,,,,,,exchange
+285,2018-04-02,2018-04-02T14:00:41Z,ok,binance,OST,BTC,Altcoins Trading Signals,,0.0228,106.1,0,0.0228,1,-0.0562,
+286,2018-04-02,2018-04-02T19:00:10Z,ok,yobit,ING,BTC,Alt the Way,,,,,,,,exchange
+287,2018-04-03,2018-04-03T16:00:04Z,ok,binance,CHAT,BTC,Altcoins Trading Signals,,0.0724,245.3,1,0.0724,1,-0.0934,
+288,2018-04-03,2018-04-03T16:30:26Z,ok,binance,QSP,BTC,Baby Crypto Channel;Coin Coach Signals,,0.0591,44.5,1,0.0591,0,0.0074,
+289,2018-04-03,2018-04-03T19:00:08Z,ok,yobit,NEU,BTC,Alt the Way,,,,,,,,exchange
+290,2018-04-04,2018-04-04T19:00:00Z,ok,yobit,FNTB,BTC,Alt the Way,,,,,,,,exchange
+291,2018-04-05,2018-04-05T14:00:00Z,ok,binance,BRD,BTC,Altcoins Trading Signals,,0.0490,385.5,1,0.0490,0,-0.0940,
+292,2018-04-06,2018-04-06T19:00:06Z,ok,yobit,SNT,BTC,Alt the Way,,,,,,,,exchange
+293,2018-04-07,2018-04-07T19:00:17Z,ok,yobit,AE,BTC,Alt the Way,,,,,,,,exchange
+294,2018-04-08,2018-04-08T19:01:55Z,ok,yobit,BTM,BTC,Alt the Way,,,,,,,,exchange
+295,2018-04-09,2018-04-09T17:59:59Z,ok,yobit,NEU,BTC,Alt the Way,,,,,,,,exchange
+296,2018-04-09,2018-04-09T20:00:08Z,ok,cryptopia,OPAL,BTC,Hit Pump Angels,,,,,,,,exchange
+297,2018-04-10,2018-04-10T16:30:27Z,ok,binance,ARN,BTC,Baby Crypto Channel;Coin Coach Signals,,0.0503,77.6,1,0.0569,34,-0.0172,
+298,2018-04-10,2018-04-10T18:00:00Z,ok,yobit,VEN,BTC,Alt the Way,,,,,,,,exchange
+299,2018-04-11,2018-04-11T18:00:00Z,ok,yobit,PKT,BTC,Alt the Way,,,,,,,,exchange
+300,2018-04-13,2018-04-13T17:00:08Z,ok,cryptopia,BSTY,BTC,Hit Pump Angels,,,,,,,,exchange
+301,2018-04-13,2018-04-13T18:00:01Z,ok,yobit,PKT,BTC,Alt the Way,,,,,,,,exchange
+302,2018-04-14,2018-04-14T13:30:13Z,ok,bittrex,SHIFT,BTC,Altcoins Trading Signals,,,,,,,,exchange
+303,2018-04-14,2018-04-14T19:00:02Z,ok,yobit,VVI,BTC,Alt the Way,,,,,,,,exchange
+304,2018-04-14,2018-04-14T19:00:08Z,ok,cryptopia,FLAX,BTC,Hit Pump Angels,,,,,,,,exchange
+305,2018-04-15,2018-04-15T18:00:06Z,ok,cryptopia,TRK,BTC,Hit Pump Angels,,,,,,,,exchange
+306,2018-04-17,2018-04-17T16:29:17Z,ok,binance,MDA,BTC,Baby Crypto Channel;Coin Coach Signals,,0.0796,88.1,1,0.0915,5,-0.0315,
+307,2018-04-17,2018-04-17T19:00:01Z,ok,yobit,ZRX,BTC,Alt the Way,,,,,,,,exchange
+308,2018-04-18,2018-04-18T12:59:43Z,ok,bittrex,BAT,BTC,Altcoins Trading Signals,,,,,,,,exchange
+309,2018-04-18,2018-04-18T16:45:07Z,ok,binance,LEND,BTC,Binance Trading 360,,0.0000,1.0,0,0.0084,35,-0.0168,
+310,2018-04-18,2018-04-18T19:00:06Z,ok,cryptopia,BOLI,BTC,Hit Pump Angels,,,,,,,,exchange
+311,2018-04-18,2018-04-18T19:00:09Z,ok,yobit,CYP,BTC,Alt the Way,,,,,,,,exchange
+312,2018-04-19,2018-04-19T18:00:39Z,ok,cryptopia,PLX,BTC,Binance Trading 360,,,,,,,,exchange
+313,2018-04-19,2018-04-19T19:00:06Z,ok,cryptopia,BEST,BTC,Hit Pump Angels,,,,,,,,exchange
+314,2018-04-20,2018-04-20T13:59:27Z,ok,bittrex,VRC,BTC,Altcoins Trading Signals,,,,,,,,exchange
+315,2018-04-20,2018-04-20T18:01:15Z,ok,binance,MDA,BTC,Binance Trading 360,,-0.0006,0.7,0,-0.0003,30,0.0072,
+316,2018-04-22,2018-04-22T12:59:59Z,ok,bittrex,DMT,BTC,Altcoins Trading Signals,,,,,,,,exchange
+317,2018-04-23,2018-04-23T19:00:12Z,ok,cryptopia,MNM,BTC,Hit Pump Angels,,,,,,,,exchange
+318,2018-04-23,2018-04-23T19:02:26Z,ok,yobit,XDE2,BTC,Alt the Way,,,,,,,,exchange
+319,2018-04-24,2018-04-24T15:30:03Z,ok,bittrex,BRK,BTC,Baby Crypto Channel;Coin Coach Signals,,,,,,,,exchange
+320,2018-04-24,2018-04-24T19:03:06Z,ok,yobit,ACSC,BTC,Alt the Way,,,,,,,,exchange
+321,2018-04-25,2018-04-25T17:00:56Z,ok,yobit,RR,BTC,Alt the Way,,,,,,,,exchange
+322,2018-04-26,2018-04-26T12:29:26Z,ok,bittrex,ENG,BTC,Altcoins Trading Signals,,,,,,,,exchange
+323,2018-04-27,2018-04-27T17:02:37Z,ok,yobit,PKT,BTC,Alt the Way,,,,,,,,exchange
+324,2018-04-27,2018-04-27T19:00:10Z,ok,cryptopia,EBG,BTC,Hit Pump Angels,,,,,,,,exchange
+325,2018-04-28,2018-04-28T17:00:09Z,ok,yobit,LOOM,BTC,Alt the Way,,,,,,,,exchange
+326,2018-04-28,2018-04-28T19:00:06Z,ok,cryptopia,BSTY,BTC,Hit Pump Angels,,,,,,,,exchange
+327,2018-04-30,2018-04-30T16:29:50Z,ok,binance,ICN,BTC,Baby Crypto Channel;Coin Coach Signals,,0.0494,119.3,1,0.0494,2,-0.0057,
+328,2018-04-30,2018-04-30T17:01:02Z,ok,yobit,ZRX,BTC,Alt the Way,,,,,,,,exchange
+329,2018-05-01,2018-05-01T17:01:17Z,ok,yobit,IOST,BTC,Alt the Way,,,,,,,,exchange
+330,2018-05-01,2018-05-01T19:00:08Z,ok,cryptopia,INPAY,BTC,Hit Pump Angels,,,,,,,,exchange
+331,2018-05-02,2018-05-02T17:00:01Z,ok,yobit,UFR,BTC,Alt the Way,,,,,,,,exchange
+332,2018-05-02,2018-05-02T18:59:16Z,ok,cryptopia,DARK,BTC,Hit Pump Angels,,,,,,,,exchange
+333,2018-05-03,2018-05-03T13:00:00Z,ok,bittrex,RLC,BTC,Altcoins Trading Signals,,,,,,,,exchange
+334,2018-05-04,2018-05-04T17:00:15Z,ok,yobit,VEGA,BTC,Alt the Way,,,,,,,,exchange
+335,2018-05-05,2018-05-05T19:00:13Z,ok,cryptopia,MARS,BTC,Hit Pump Angels,,,,,,,,exchange
+336,2018-05-07,2018-05-07T15:00:00Z,ok,binance,MTH,BTC,Altcoins Trading Signals,,0.0113,66.7,0,0.0424,17,0.0091,
+337,2018-05-07,2018-05-07T17:01:21Z,ok,yobit,RR,BTC,Alt the Way,,,,,,,,exchange
+338,2018-05-08,2018-05-08T17:00:51Z,ok,yobit,MTH,BTC,Alt the Way,,,,,,,,exchange
+339,2018-05-09,2018-05-09T17:01:49Z,ok,yobit,ZIPT,BTC,Alt the Way,,,,,,,,exchange
+340,2018-05-09,2018-05-09T18:00:04Z,ok,cryptopia,DAS,BTC,Hit Pump Angels,,,,,,,,exchange
+341,2018-05-10,2018-05-10T06:00:00Z,ok,binance,GRS,BTC,Altcoins Trading Signals,,0.0138,21.3,0,0.1401,57,0.0828,
+342,2018-05-10,2018-05-10T17:03:00Z,ok,yobit,UNITS,BTC,Alt the Way,,,,,,,,exchange
+343,2018-05-11,2018-05-11T16:59:53Z,ok,yobit,LOOM,BTC,Alt the Way,,,,,,,,exchange
+344,2018-05-12,2018-05-12T17:00:10Z,ok,yobit,MTH,BTC,Alt the Way,,,,,,,,exchange
+345,2018-05-13,2018-05-13T17:00:12Z,ok,cryptopia,ACOIN,BTC,Hit Pump Angels,,,,,,,,exchange
+346,2018-05-13,2018-05-13T17:15:19Z,ok,yobit,UFR,BTC,Alt the Way,,,,,,,,exchange
+347,2018-05-14,2018-05-14T17:00:26Z,ok,yobit,ZIPT,BTC,Alt the Way,,,,,,,,exchange
+348,2018-05-14,2018-05-14T18:00:11Z,ok,cryptopia,QTL,BTC,Hit Pump Angels,,,,,,,,exchange
+349,2018-05-15,2018-05-15T17:00:35Z,ok,yobit,LION,BTC,Alt the Way,,,,,,,,exchange
+350,2018-05-16,2018-05-16T18:00:10Z,ok,cryptopia,ZSE,BTC,Hit Pump Angels,,,,,,,,exchange
+351,2018-05-18,2018-05-18T17:00:29Z,ok,yobit,VEGA,BTC,Alt the Way,,,,,,,,exchange
+352,2018-05-18,2018-05-18T19:00:06Z,ok,cryptopia,MOJO,BTC,Hit Pump Angels,,,,,,,,exchange
+353,2018-05-19,2018-05-19T17:00:19Z,ok,yobit,QTG,BTC,Alt the Way,,,,,,,,exchange
+354,2018-05-20,2018-05-20T17:00:17Z,ok,yobit,MTH,BTC,Alt the Way,,,,,,,,exchange
+355,2018-05-20,2018-05-20T18:00:28Z,ok,cryptopia,IRL,BTC,Hit Pump Angels,,,,,,,,exchange
+356,2018-05-20,2018-05-20T19:00:04Z,ok,binance,EVX,BTC,Binance Crypto Pumps,,0.0683,442.4,1,0.0683,0,-0.0089,
+357,2018-05-22,2018-05-22T17:00:11Z,ok,yobit,SLING,BTC,Alt the Way,,,,,,,,exchange
+358,2018-05-23,2018-05-23T18:00:04Z,ok,cryptopia,CL,BTC,Hit Pump Angels,,,,,,,,exchange
+359,2018-05-25,2018-05-25T18:59:02Z,ok,cryptopia,UMO,BTC,Hit Pump Angels,,,,,,,,exchange
+360,2018-05-27,2018-05-27T16:00:12Z,ok,cryptopia,UMO,BTC,Hit Pump Angels,,,,,,,,exchange
+361,2018-05-27,2018-05-27T17:00:08Z,ok,cryptopia,LEMON,BTC,Hit Pump Angels,,,,,,,,exchange
+362,2018-05-27,2018-05-27T17:00:09Z,ok,yobit,MTH,BTC,Alt the Way,,,,,,,,exchange
+363,2018-05-29,2018-05-29T12:59:52Z,ok,bittrex,SWT,BTC,Altcoins Trading Signals,,,,,,,,exchange
+364,2018-05-30,2018-05-30T18:00:10Z,ok,cryptopia,HAL,BTC,Hit Pump Angels,,,,,,,,exchange
+365,2018-05-31,2018-05-31T18:59:59Z,ok,cryptopia,IRL,BTC,Hit Pump Angels,,,,,,,,exchange
+366,2018-06-03,2018-06-03T17:59:58Z,ok,cryptopia,ZSE,BTC,Hit Pump Angels,,,,,,,,exchange
+367,2018-06-05,2018-06-05T19:00:05Z,ok,cryptopia,UMO,BTC,Hit Pump Angels,,,,,,,,exchange
+368,2018-06-06,2018-06-06T18:00:09Z,ok,cryptopia,PCOIN,BTC,Hit Pump Angels,,,,,,,,exchange
+369,2018-06-10,2018-06-10T17:00:05Z,ok,cryptopia,ABC,BTC,Hit Pump Angels,,,,,,,,exchange
+370,2018-06-11,2018-06-11T15:00:07Z,ok,cryptopia,GPL,BTC,Hit Pump Angels,,,,,,,,exchange
+371,2018-06-13,2018-06-13T18:00:06Z,ok,cryptopia,PASL,BTC,Hit Pump Angels,,,,,,,,exchange
+372,2018-06-14,2018-06-14T17:00:29Z,ok,cryptopia,CC,BTC,Hit Pump Angels,,,,,,,,exchange
+373,2018-06-15,2018-06-15T14:59:23Z,ok,binance,MDA,BTC,Hit Pump Angels,,0.0063,44.7,0,0.0063,1,-0.0326,
+374,2018-06-16,2018-06-16T17:59:13Z,ok,cryptopia,XRE,BTC,Hit Pump Angels,,,,,,,,exchange
+375,2018-06-17,2018-06-17T18:00:05Z,ok,cryptopia,DAS,BTC,Hit Pump Angels,,,,,,,,exchange
+376,2018-06-18,2018-06-18T15:00:16Z,ok,binance,BCD,BTC,Hit Pump Angels,,0.0379,132.2,1,0.0379,1,-0.0357,
+377,2018-06-19,2018-06-19T18:00:57Z,ok,cryptopia,DAS,BTC,Hit Pump Angels,,,,,,,,exchange
+378,2018-06-20,2018-06-20T17:00:11Z,ok,yobit,CHP,BTC,Alt the Way,,,,,,,,exchange
+379,2018-06-21,2018-06-21T19:00:17Z,ok,cryptopia,BVB,BTC,Hit Pump Angels,,,,,,,,exchange
+380,2018-06-22,2018-06-22T17:01:50Z,ok,yobit,MTH,BTC,Alt the Way,,,,,,,,exchange
+381,2018-06-24,2018-06-24T17:00:23Z,ok,yobit,SIG,BTC,Alt the Way,,,,,,,,exchange
+382,2018-06-25,2018-06-25T19:00:13Z,ok,cryptopia,UMO,BTC,Hit Pump Angels,,,,,,,,exchange
+383,2018-06-27,2018-06-27T19:00:21Z,ok,cryptopia,KASH,BTC,Binance Crypto Pumps,,,,,,,,exchange
+384,2018-06-28,2018-06-28T17:30:00Z,ok,cryptopia,STV,BTC,Crypto Pump Squad,,,,,,,,exchange
+385,2018-07-02,2018-07-02T17:00:04Z,ok,cryptopia,SKIN,BTC,Hit Pump Angels,,,,,,,,exchange
+386,2018-07-03,2018-07-03T19:16:19Z,ok,binance,CLOAK,BTC,Binance Trading 360,,0.0029,0.4,0,0.0181,40,0.0072,
+387,2018-07-04,2018-07-04T19:00:11Z,ok,cryptopia,CC,BTC,Hit Pump Angels,,,,,,,,exchange
+388,2018-07-04,2018-07-04T19:10:00Z,ok,binance,NXS,BTC,Binance Trading 360,,,,,,,,prices
+389,2018-07-05,2018-07-05T17:30:00Z,ok,cryptopia,WW,BTC,Crypto Pump Squad,,,,,,,,exchange
+390,2018-07-05,2018-07-05T19:00:10Z,ok,cryptopia,ABC,BTC,Binance Crypto Pumps;Hit Pump Angels,,,,,,,,exchange
+391,2018-07-08,2018-07-08T17:00:11Z,ok,cryptopia,BON,BTC,Hit Pump Angels,,,,,,,,exchange
+392,2018-07-08,2018-07-08T19:00:07Z,ok,cryptopia,RIYA,BTC,Hit Pump Angels,,,,,,,,exchange
+393,2018-07-13,2018-07-13T19:30:06Z,ok,cryptopia,CAP,BTC,Hit Pump Angels,,,,,,,,exchange
+394,2018-07-14,2018-07-14T17:00:10Z,ok,binance,VIBE,BTC,Hit Pump Angels,,0.2101,1018.4,1,0.2101,0,-0.1449,
+395,2018-07-14,2018-07-14T19:00:08Z,ok,cryptopia,OSC,BTC,Hit Pump Angels,,,,,,,,exchange
+396,2018-07-16,2018-07-16T15:59:50Z,ok,yobit,SNPT,BTC,Alt the Way,,,,,,,,exchange
+397,2018-07-16,2018-07-16T16:00:01Z,ok,binance,ICN,BTC,Binance Profit Signal,,0.1729,541.3,1,0.2499,17,0.0519,
+398,2018-07-16,2018-07-16T16:14:07Z,ok,binance,ICN,BTC,Binance Trading 360,,0.0563,413.4,1,0.0563,3,-0.0766,
+399,2018-07-16,2018-07-16T17:55:37Z,ok,binance,WINGS,BTC,Binance Trading 360,,-0.0029,3.1,0,-0.0029,4,-0.0015,
+400,2018-07-18,2018-07-18T15:00:25Z,ok,cryptopia,CON,BTC,Bitcoin Pump Group,,,,,,,,exchange
+401,2018-07-18,2018-07-18T16:32:55Z,ok,binance,ADA,BTC,Binance Trading 360,,-0.0015,1.7,0,0.0015,36,-0.0050,
+402,2018-07-19,2018-07-19T16:53:41Z,ok,binance,WPR,BTC,Binance Trading 360,,0.0139,28.2,0,0.0324,24,0.0000,
+403,2018-07-20,2018-07-20T16:00:01Z,ok,binance,MTH,BTC,Binance Profit Signal,,0.2932,269.0,1,0.2932,0,-0.1959,
+404,2018-07-20,2018-07-20T16:51:34Z,ok,binance,MTH,BTC,Binance Trading 360,,-0.0037,3.0,0,-0.0037,0,-0.0206,
+405,2018-07-21,2018-07-21T15:00:24Z,ok,cryptopia,KRONE,BTC,Bitcoin Pump Group,,,,,,,,exchange
+406,2018-07-21,2018-07-21T16:00:05Z,ok,yobit,INFX,BTC,Alt the Way,,,,,,,,exchange
+407,2018-07-21,2018-07-21T18:00:12Z,ok,cryptopia,GRN,BTC,Hit Pump Angels,,,,,,,,exchange
+408,2018-07-22,2018-07-22T17:00:06Z,ok,cryptopia,OPCX,BTC,Hit Pump Angels,,,,,,,,exchange
+409,2018-07-23,2018-07-23T16:00:01Z,ok,binance,EVX,BTC,Binance Profit Signal;Binance Trading 360,,0.2548,342.3,1,0.2548,1,-0.1050,
+410,2018-07-25,2018-07-25T15:00:20Z,ok,cryptopia,BEEZ,BTC,Bitcoin Pump Group,,,,,,,,exchange
+411,2018-07-25,2018-07-25T18:00:02Z,ok,cryptopia,QBT,BTC,Hit Pump Angels,,,,,,,,exchange
+412,2018-07-26,2018-07-26T16:00:01Z,ok,binance,EVX,BTC,Binance Profit Signal,,0.1945,687.3,1,0.1945,0,-0.1158,
+413,2018-07-26,2018-07-26T16:00:48Z,ok,yobit,SLING,BTC,Alt the Way,,,,,,,,exchange
+414,2018-07-28,2018-07-28T15:00:26Z,ok,cryptopia,FC2,TBC,Bitcoin Pump Group,,,,,,,,exchange
+415,2018-07-28,2018-07-28T16:00:59Z,ok,yobit,HAC,BTC,Alt the Way,,,,,,,,exchange
+416,2018-07-28,2018-07-28T18:00:08Z,ok,cryptopia,SOON,BTC,Hit Pump Angels,,,,,,,,exchange
+417,2018-07-28,2018-07-28T19:01:00Z,ok,binance,QLC,BTC,Binance Trading 360,,0.2808,642.3,1,0.2808,0,-0.1213,
+418,2018-07-31,2018-07-31T14:59:50Z,ok,cryptopia,EDC,BTC,Bitcoin Pump Group,,,,,,,,exchange
+419,2018-07-31,2018-07-31T16:00:02Z,ok,binance,OAX,BTC,Binance Profit Signal,,0.1579,369.4,1,0.1579,0,-0.0350,
+420,2018-08-03,2018-08-03T15:00:06Z,ok,binance,SNGLS,BTC,Hit Pump Angels,,0.0788,210.2,1,0.0788,0,-0.0238,
+421,2018-08-03,2018-08-03T16:00:37Z,ok,yobit,CL,BTC,Alt the Way,,,,,,,,exchange
+422,2018-08-04,2018-08-04T15:00:16Z,ok,cryptopia,CQST,BTC,Bitcoin Pump Group,,,,,,,,exchange
+423,2018-08-04,2018-08-04T16:01:24Z,ok,yobit,SIG,BTC,Alt the Way,,,,,,,,exchange
+424,2018-08-05,2018-08-05T16:02:35Z,ok,yobit,GET,BTC,Alt the Way,,,,,,,,exchange
+425,2018-08-05,2018-08-05T18:00:09Z,ok,cryptopia,BNC,BTC,Hit Pump Angels,,,,,,,,exchange
+426,2018-08-07,2018-08-07T15:00:26Z,ok,cryptopia,ELM,BTC,Bitcoin Pump Group,,,,,,,,exchange
+427,2018-08-08,2018-08-08T15:59:44Z,ok,yobit,GET,BTC,Alt the Way,,,,,,,,exchange
+428,2018-08-08,2018-08-08T16:00:01Z,ok,binance,ICN,BTC,Binance Profit Signal,,0.1232,69.9,1,0.1232,0,-0.0506,
+429,2018-08-08,2018-08-08T18:00:31Z,ok,cryptopia,GNR,BTC,Hit Pump Angels,,,,,,,,exchange
+430,2018-08-09,2018-08-09T18:00:12Z,ok,yobit,TORQ,BTC,Alt the Way,,,,,,,,exchange
+431,2018-08-10,2018-08-10T15:00:06Z,ok,cryptopia,FC2,BTC,Bitcoin Pump Group,,,,,,,,exchange
+432,2018-08-10,,unknown,bittrex,KORE,BTC,Crown Signal Notifier,,,,,,,,exchange
+433,2018-08-11,2018-08-11T16:52:06Z,ok,binance,RDN,BTC,Binance Trading 360,,-0.0151,14.7,0,-0.0151,0,-0.0076,
+434,2018-08-12,2018-08-12T16:00:05Z,ok,yobit,HDG,BTC,Alt the Way,,,,,,,,exchange
+435,2018-08-12,2018-08-12T17:00:16Z,ok,cryptopia,OPCX,BTC,Hit Pump Angels,,,,,,,,exchange
+436,2018-08-13,2018-08-13T15:00:19Z,ok,cryptopia,BEEZ,BTC,Bitcoin Pump Group,,,,,,,,exchange
+437,2018-08-13,2018-08-13T18:01:00Z,ok,yobit,PAI,BTC,Alt the Way,,,,,,,,exchange
+438,2018-08-13,2018-08-13T19:01:24Z,ok,cryptopia,COAL,BTC,Hit Pump Angels,,,,,,,,exchange
+439,2018-08-14,2018-08-14T17:00:05Z,ok,yobit,PRO,BTC,Alt the Way,,,,,,,,exchange
+440,2018-08-16,2018-08-16T15:00:05Z,ok,cryptopia,ARI,BTC,Bitcoin Pump Group,,,,,,,,exchange
+441,2018-08-16,2018-08-16T16:00:02Z,ok,yobit,COINV,BTC,Alt the Way,,,,,,,,exchange
+442,2018-08-16,2018-08-16T17:27:27Z,ok,binance,AST,BTC,Binance Trading 360,,0.0033,1.3,0,0.0033,2,-0.0290,
+443,2018-08-16,2018-08-16T18:00:17Z,ok,cryptopia,BIP,BTC,Hit Pump Angels,,,,,,,,exchange
+444,2018-08-17,2018-08-17T15:03:36Z,ok,binance,TNB,BTC,Binance Trading 360,,0.1111,246.1,1,0.1111,0,-0.1121,
+445,2018-08-17,2018-08-17T16:00:01Z,ok,binance,OAX,BTC,Binance Profit Signal,,0.1941,605.8,1,0.2080,5,-0.0740,
+446,2018-08-17,2018-08-17T16:00:45Z,ok,yobit,HAC,BTC,Alt the Way,,,,,,,,exchange
+447,2018-08-17,2018-08-17T16:45:06Z,ok,binance,OAX,BTC,Binance Trading 360,,0.0216,11.7,0,0.0239,12,-0.0301,
+448,2018-08-18,2018-08-18T17:39:03Z,ok,binance,ICN,BTC,Binance Trading 360,,0.0240,10.4,0,0.0240,1,-0.0150,
+449,2018-08-19,2018-08-19T15:59:59Z,ok,yobit,MTH,BTC,Alt the Way,,,,,,,,exchange
+450,2018-08-20,2018-08-20T14:29:00Z,ok,binance,EVX,BTC,Altcoins Trading Signals,,0.0606,129.8,1,0.0606,0,-0.0246,
+451,2018-08-20,,unknown,bittrex,VRC,BTC,Crown Signal Notifier,,,,,,,,exchange
+452,2018-08-20,2018-08-20T15:00:19Z,ok,cryptopia,GRN,BTC,Bitcoin Pump Group,,,,,,,,exchange
+453,2018-08-21,2018-08-21T16:00:07Z,ok,yobit,LOOM,BTC,Alt the Way,,,,,,,,exchange
+454,2018-08-21,2018-08-21T16:00:31Z,ok,binance,RDN,BTC,Binance Profit Signal;Binance Trading 360,,0.1997,329.8,1,0.1997,1,-0.1118,
+455,2018-08-22,,unknown,bittrex,AID,BTC,Crown Signal Notifier,,,,,,,,exchange
+456,2018-08-22,2018-08-22T17:00:19Z,ok,yobit,MNZ,BTC,Alt the Way,,,,,,,,exchange
+457,2018-08-22,2018-08-22T18:00:55Z,ok,cryptopia,XZX,BTC,Hit Pump Angels,,,,,,,,exchange
+458,2018-08-23,2018-08-23T15:00:12Z,ok,cryptopia,LDC,BTC,Bitcoin Pump Group,,,,,,,,exchange
+459,2018-08-23,2018-08-23T16:00:00Z,ok,binance,DLT,BTC,Binance Profit Signal,,0.1271,807.5,1,0.1271,0,-0.0651,
+460,2018-08-23,2018-08-23T19:00:01Z,ok,cryptopia,BIP,BTC,Crypto Pump Squad,,,,,,,,exchange
+461,2018-08-24,2018-08-24T17:05:09Z,ok,binance,EVX,BTC,Binance Trading 360,,-0.0633,1356.6,0,-0.0633,0,-0.0572,
+462,2018-08-25,2018-08-25T18:00:13Z,ok,yobit,BNBX,BTC,Alt the Way,,,,,,,,exchange
+463,2018-08-26,2018-08-26T16:00:37Z,ok,yobit,IQT,BTC,Alt the Way,,,,,,,,exchange
+464,2018-08-26,2018-08-26T17:00:08Z,ok,cryptopia,XXX,BTC,Hit Pump Angels,,,,,,,,exchange
+465,2018-08-27,2018-08-27T15:00:10Z,ok,cryptopia,BERN,BTC,Bitcoin Pump Group,,,,,,,,exchange
+466,2018-08-28,2018-08-28T17:00:30Z,ok,yobit,HQX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+467,2018-08-28,,unknown,cryptopia,BNC,BTC,Crypto Profits,,,,,,,,exchange
+468,2018-08-29,,unknown,cryptopia,REP,BTC,Crypto Profits,,,,,,,,exchange
+469,2018-08-30,2018-08-30T15:00:05Z,ok,cryptopia,GRN,BTC,Bitcoin Pump Group,,,,,,,,exchange
+470,2018-08-30,2018-08-30T17:01:00Z,ok,yobit,AE,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+471,2018-08-30,2018-08-30T19:00:00Z,ok,cryptopia,FLAX,BTC,Crypto Pump Squad,,,,,,,,exchange
+472,2018-08-30,,unknown,cryptopia,BCPT,BTC,Crypto Profits,,,,,,,,exchange
+473,2018-08-30,2018-08-30T19:00:10Z,ok,cryptopia,ELM,BTC,Hit Pump Angels,,,,,,,,exchange
+474,2018-08-31,2018-08-31T18:30:04Z,ok,cryptopia,611,BTC,Hit Pump Angels,,,,,,,,exchange
+475,2018-08-31,,unknown,cryptopia,GAME,BTC,Crypto Profits,,,,,,,,exchange
+476,2018-09-01,2018-09-01T17:00:41Z,ok,yobit,TUSD,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+477,2018-09-01,,unknown,cryptopia,CLOAK,BTC,Crypto Profits,,,,,,,,exchange
+478,2018-09-02,,unknown,cryptopia,EMC2,BTC,Crypto Profits,,,,,,,,exchange
+479,2018-09-03,2018-09-03T15:00:16Z,ok,cryptopia,BDL,BTC,Bitcoin Pump Group,,,,,,,,exchange
+480,2018-09-03,,unknown,cryptopia,DUO,BTC,Crypto Profits,,,,,,,,exchange
+481,2018-09-04,2018-09-04T15:30:00Z,ok,binance,RDN,BTC,Binance Profit Signal,,0.1278,396.8,1,0.1278,0,-0.0552,
+482,2018-09-04,,unknown,cryptopia,VRC,BTC,Crypto Profits,,,,,,,,exchange
+483,2018-09-05,2018-09-05T18:30:10Z,ok,cryptopia,WHL,BTC,Hit Pump Angels,,,,,,,,exchange
+484,2018-09-05,,unknown,cryptopia,UMO,BTC,Crypto Profits,,,,,,,,exchange
+485,2018-09-06,2018-09-06T15:00:06Z,ok,cryptopia,ERY,BTC,Bitcoin Pump Group,,,,,,,,exchange
+486,2018-09-06,2018-09-06T17:00:13Z,ok,yobit,EMP,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+487,2018-09-06,,unknown,cryptopia,CCN,BTC,Crypto Profits,,,,,,,,exchange
+488,2018-09-06,2018-09-06T19:15:00Z,ok,cryptopia,BNC,BTC,Crypto Pump Squad,,,,,,,,exchange
+489,2018-09-07,2018-09-07T15:30:06Z,ok,binance,AST,BTC,Binance Profit Signal,,0.1120,648.0,1,0.1120,1,-0.0542,
+490,2018-09-07,2018-09-07T17:00:14Z,ok,yobit,UNITS,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+491,2018-09-07,,unknown,cryptopia,DOPE,BTC,Crypto Profits,,,,,,,,exchange
+492,2018-09-07,2018-09-07T19:00:13Z,ok,cryptopia,611,BTC,Hit Pump Angels,,,,,,,,exchange
+493,2018-09-08,2018-09-08T17:00:08Z,ok,yobit,PARTY,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+494,2018-09-08,,unknown,cryptopia,FUZZ,BTC,Crypto Profits,,,,,,,,exchange
+495,2018-09-09,,unknown,cryptopia,CHAN,BTC,Crypto Profits,,,,,,,,exchange
+496,2018-09-09,2018-09-09T19:00:45Z,ok,cryptopia,ALL,BTC,Hit Pump Angels,,,,,,,,exchange
+497,2018-09-10,2018-09-10T15:00:08Z,ok,cryptopia,FUZZ,BTC,Bitcoin Pump Group,,,,,,,,exchange
+498,2018-09-10,,unknown,cryptopia,ALT,BTC,Crypto Profits,,,,,,,,exchange
+499,2018-09-11,2018-09-11T15:30:05Z,ok,binance,ICN,BTC,Binance Profit Signal,,0.0684,498.6,1,0.0758,14,-0.0411,
+500,2018-09-11,2018-09-11T17:00:19Z,ok,yobit,BEEZ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+501,2018-09-11,,unknown,cryptopia,OPAL,BTC,Crypto Profits,,,,,,,,exchange
+502,2018-09-12,2018-09-12T18:30:11Z,ok,cryptopia,ATH,BTC,Hit Pump Angels,,,,,,,,exchange
+503,2018-09-12,,unknown,cryptopia,CHESS,BTC,Crypto Profits,,,,,,,,exchange
+504,2018-09-13,2018-09-13T15:00:13Z,ok,cryptopia,EVO,BTC,Bitcoin Pump Group,,,,,,,,exchange
+505,2018-09-13,2018-09-13T16:00:11Z,ok,yobit,SBIT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+506,2018-09-13,,unknown,cryptopia,LTCU,BTC,Crypto Profits,,,,,,,,exchange
+507,2018-09-13,2018-09-13T19:30:00Z,ok,cryptopia,BCS,BTC,Crypto Pump Squad,,,,,,,,exchange
+508,2018-09-14,,unknown,cryptopia,BNC,BTC,Crypto Profits,,,,,,,,exchange
+509,2018-09-15,2018-09-15T16:00:10Z,ok,yobit,SEL,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+510,2018-09-15,,unknown,cryptopia,AMP,BTC,Crypto Profits,,,,,,,,exchange
+511,2018-09-16,2018-09-16T16:00:23Z,ok,yobit,EQT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+512,2018-09-16,2018-09-16T18:30:06Z,ok,cryptopia,MAGE,BTC,Hit Pump Angels,,,,,,,,exchange
+513,2018-09-16,,unknown,cryptopia,SOIL,BTC,Crypto Profits,,,,,,,,exchange
+514,2018-09-17,2018-09-17T15:00:13Z,ok,cryptopia,UBT,BTC,Bitcoin Pump Group,,,,,,,,exchange
+515,2018-09-17,2018-09-17T16:00:17Z,ok,yobit,IQN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+516,2018-09-17,,unknown,cryptopia,XMG,BTC,Crypto Profits,,,,,,,,exchange
+517,2018-09-18,2018-09-18T16:00:22Z,ok,yobit,XMG,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+518,2018-09-18,,unknown,cryptopia,TX,BTC,Crypto Profits,,,,,,,,exchange
+519,2018-09-19,2018-09-19T17:00:06Z,ok,yobit,ALIS,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+520,2018-09-19,2018-09-19T18:22:03Z,ok,binance,ICN,BTC,Hit Pump Angels,,0.0958,325.6,1,0.1048,6,-0.0010,
+521,2018-09-19,,unknown,cryptopia,EGC,BTC,Crypto Profits,,,,,,,,exchange
+522,2018-09-19,2018-09-19T19:01:51Z,ok,cryptopia,REVAIN,BTC,Hit Pump Angels,,,,,,,,exchange
+523,2018-09-20,2018-09-20T15:00:10Z,ok,cryptopia,SPR,BTC,Bitcoin Pump Group,,,,,,,,exchange
+524,2018-09-20,,unknown,cryptopia,XST,BTC,Crypto Profits,,,,,,,,exchange
+525,2018-09-20,2018-09-20T19:30:01Z,ok,cryptopia,CAN,BTC,Crypto Pump Squad,,,,,,,,exchange
+526,2018-09-20,2018-09-20T20:11:26Z,ok,binance,KMD,BTC,Hit Pump Angels,,0.1259,475.1,1,0.1259,1,-0.1138,
+527,2018-09-21,2018-09-21T16:00:20Z,ok,yobit,XPRO,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+528,2018-09-21,,unknown,cryptopia,ZNY,BTC,Crypto Profits,,,,,,,,exchange
+529,2018-09-21,2018-09-21T19:00:09Z,ok,cryptopia,OSC,BTC,Hit Pump Angels,,,,,,,,exchange
+530,2018-09-22,2018-09-22T17:00:16Z,ok,yobit,ALIS,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+531,2018-09-22,,unknown,cryptopia,SKR,BTC,Crypto Profits,,,,,,,,exchange
+532,2018-09-22,2018-09-22T19:00:55Z,ok,binance,NAV,BTC,Hit Pump Angels,,1.2903,2497.1,1,1.2903,1,-0.0965,
+533,2018-09-23,2018-09-23T18:00:12Z,ok,cryptopia,SIB,BTC,Hit Pump Angels,,,,,,,,exchange
+534,2018-09-23,,unknown,cryptopia,GNO,BTC,Crypto Profits,,,,,,,,exchange
+535,2018-09-24,2018-09-24T15:00:11Z,ok,cryptopia,WSP,BTC,Bitcoin Pump Group,,,,,,,,exchange
+536,2018-09-24,,unknown,cryptopia,AUR,BTC,Crypto Profits,,,,,,,,exchange
+537,2018-09-24,2018-09-24T19:00:04Z,ok,cryptopia,YOVI,BTC,Hit Pump Angels,,,,,,,,exchange
+538,2018-09-25,2018-09-25T14:00:01Z,ok,binance,OAX,BTC,Binance Profit Signal,,0.2827,672.2,1,0.2827,4,-0.0342,
+539,2018-09-25,,unknown,cryptopia,SPR,BTC,Crypto Profits,,,,,,,,exchange
+540,2018-09-25,2018-09-25T19:00:12Z,ok,cryptopia,NEVA,BTC,Hit Pump Angels,,,,,,,,exchange
+541,2018-09-25,2018-09-25T19:30:00Z,ok,cryptopia,SPR,BTC,Crypto Pump Squad,,,,,,,,exchange
+542,2018-09-26,2018-09-26T17:00:23Z,ok,yobit,EMP,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+543,2018-09-26,,unknown,cryptopia,XID,BTC,Crypto Profits,,,,,,,,exchange
+544,2018-09-27,2018-09-27T13:39:10Z,ok,binance,TRIG,BTC,Binance Trading 360,,0.0099,1.4,0,0.0198,47,-0.0178,
+545,2018-09-27,2018-09-27T14:00:01Z,ok,binance,HC,BTC,Binance Profit Signal,,0.1834,1005.5,1,0.1834,1,-0.1098,
+546,2018-09-27,2018-09-27T14:17:13Z,ok,binance,BCC,BTC,Binance Trading 360,,0.0010,0.5,0,0.0073,11,-0.0009,
+547,2018-09-27,2018-09-27T15:00:03Z,ok,cryptopia,MATRX,BTC,Bitcoin Pump Group,,,,,,,,exchange
+548,2018-09-27,2018-09-27T16:59:57Z,ok,yobit,XPRO,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+549,2018-09-27,,unknown,cryptopia,SYNX,BTC,Crypto Profits,,,,,,,,exchange
+550,2018-09-28,2018-09-28T17:00:31Z,ok,yobit,FIRE,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+551,2018-09-28,2018-09-28T18:00:45Z,ok,cryptopia,BCPT,BTC,Hit Pump Angels,,,,,,,,exchange
+552,2018-09-28,,unknown,cryptopia,REP,BTC,Crypto Profits,,,,,,,,exchange
+553,2018-09-29,2018-09-29T17:00:11Z,ok,yobit,XPTX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+554,2018-09-29,2018-09-29T19:00:16Z,ok,binance,DATA,BTC,Binance Trading 360;Hit Pump Angels,,1.5302,1126.1,1,1.5302,0,-0.3408,
+555,2018-09-29,,unknown,cryptopia,OXY,BTC,Crypto Profits,,,,,,,,exchange
+556,2018-09-30,2018-09-30T15:00:04Z,ok,cryptopia,KING,BTC,Bitcoin Pump Group,,,,,,,,exchange
+557,2018-09-30,2018-09-30T17:00:36Z,ok,yobit,PLR,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+558,2018-09-30,2018-09-30T19:00:07Z,ok,cryptopia,SYNX,BTC,Hit Pump Angels,,,,,,,,exchange
+559,2018-09-30,,unknown,cryptopia,CAN,BTC,Crypto Profits,,,,,,,,exchange
+560,2018-10-01,2018-10-01T19:00:11Z,ok,binance,CLOAK,BTC,Hit Pump Angels,,0.4634,1374.3,1,0.4634,0,-0.0721,
+561,2018-10-01,,unknown,cryptopia,HST,BTC,Crypto Profits,,,,,,,,exchange
+562,2018-10-02,2018-10-02T17:00:02Z,ok,yobit,R,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+563,2018-10-02,,unknown,cryptopia,EGC,BTC,Crypto Profits,,,,,,,,exchange
+564,2018-10-03,2018-10-03T15:00:22Z,ok,cryptopia,BEEZ,BTC,Bitcoin Pump Group,,,,,,,,exchange
+565,2018-10-04,2018-10-04T18:59:37Z,ok,binance,BRD,BTC,Hit Pump Angels;Whales Crypto Guide,,0.3116,574.8,1,0.3116,1,-0.0706,
+566,2018-10-05,2018-10-05T17:00:20Z,ok,yobit,FRN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+567,2018-10-05,2018-10-05T19:30:00Z,ok,cryptopia,SIB,BTC,Crypto Pump Squad,,,,,,,,exchange
+568,2018-10-06,2018-10-06T19:00:33Z,ok,binance,EVX,BTC,Binance Trading 360;Hit Pump Angels,,0.8417,1964.8,1,0.8417,0,-0.3084,
+569,2018-10-06,,unknown,cryptopia,DOPE,BTC,Crypto Profits,,,,,,,,exchange
+570,2018-10-07,2018-10-07T15:00:13Z,ok,cryptopia,MARS,BTC,Bitcoin Pump Group,,,,,,,,exchange
+571,2018-10-07,,unknown,cryptopia,YOVI,BTC,Crypto Profits,,,,,,,,exchange
+572,2018-10-08,2018-10-08T14:00:01Z,ok,binance,BRD,BTC,Binance Profit Signal,,0.0865,148.1,1,0.0865,0,-0.0189,
+573,2018-10-08,2018-10-08T18:30:01Z,ok,cryptopia,BOLI,BTC,Hit Pump Angels,,,,,,,,exchange
+574,2018-10-08,,unknown,cryptopia,FUZZ,BTC,Crypto Profits,,,,,,,,exchange
+575,2018-10-09,2018-10-09T17:00:15Z,ok,binance,QLC,BTC,Hit Pump Angels,,0.0608,31.5,1,0.0608,1,-0.0165,
+576,2018-10-09,,unknown,cryptopia,CHAN,BTC,Crypto Profits,,,,,,,,exchange
+577,2018-10-09,2018-10-09T19:00:36Z,ok,binance,OAX,BTC,Hit Pump Angels;Whales Crypto Guide,,0.2064,448.6,1,0.2064,1,-0.0889,
+578,2018-10-10,2018-10-10T06:24:05Z,ok,cryptopia,XZX,,Coin Coach Signals,,,,,,,,exchange
+579,2018-10-10,2018-10-10T15:00:14Z,ok,cryptopia,SKR,BTC,Bitcoin Pump Group,,,,,,,,exchange
+580,2018-10-10,2018-10-10T16:30:35Z,ok,cryptopia,XZX,BTC,Baby Crypto Channel,,,,,,,,exchange
+581,2018-10-11,2018-10-11T19:30:01Z,ok,cryptopia,BUBO,BTC,Crypto Pump Squad,,,,,,,,exchange
+582,2018-10-11,,unknown,cryptopia,BUBO,BTC,Crypto Profits,,,,,,,,exchange
+583,2018-10-12,2018-10-12T19:30:04Z,ok,cryptopia,FT,BTC,Hit Pump Angels,,,,,,,,exchange
+584,2018-10-13,2018-10-13T17:00:08Z,ok,yobit,SRN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+585,2018-10-13,2018-10-13T19:00:09Z,ok,binance,EDO,BTC,Crypto Fox,,0.1011,289.7,1,0.1011,0,-0.0790,
+586,2018-10-14,2018-10-14T19:00:15Z,ok,cryptopia,ALL,BTC,Hit Pump Angels,,,,,,,,exchange
+587,2018-10-14,2018-10-14T19:03:29Z,ok,binance,REQ,BTC,Binance Trading 360,,0.0840,71.3,1,0.0840,1,0.0166,
+588,2018-10-16,2018-10-16T15:00:15Z,ok,cryptopia,DRXNE,BTC,Bitcoin Pump Group,,,,,,,,exchange
+589,2018-10-17,2018-10-17T19:01:11Z,ok,binance,POLY,BTC,Hit Pump Angels,,0.7302,1038.7,1,0.7302,0,-0.0935,
+590,2018-10-18,2018-10-18T17:00:16Z,ok,yobit,ELC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+591,2018-10-18,2018-10-18T19:30:01Z,ok,cryptopia,XID,BTC,Crypto Pump Squad,,,,,,,,exchange
+592,2018-10-19,2018-10-19T17:00:39Z,ok,yobit,UFR,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+593,2018-10-20,2018-10-20T15:00:11Z,ok,cryptopia,PCOIN,BTC,Bitcoin Pump Group,,,,,,,,exchange
+594,2018-10-20,2018-10-20T18:21:11Z,ok,binance,XZC,BTC,Binance Trading 360,,0.0000,0.0,0,0.0107,58,0.0027,
+595,2018-10-20,2018-10-20T20:05:24Z,ok,binance,XZC,BTC,Hit Pump Angels,,0.5505,737.8,1,0.5505,0,-0.1688,
+596,2018-10-22,2018-10-22T19:30:09Z,ok,cryptopia,FANS,BTC,Hit Pump Angels,,,,,,,,exchange
+597,2018-10-23,2018-10-23T15:00:09Z,ok,cryptopia,FLAX,BTC,Bitcoin Pump Group,,,,,,,,exchange
+598,2018-10-24,2018-10-24T19:00:08Z,ok,binance,DLT,BTC,Binance Trading 360,,0.0034,0.9,0,0.0290,44,-0.0020,
+599,2018-10-24,2018-10-24T19:00:15Z,ok,binance,GRS,BTC,Crypto Fox;Hit Pump Angels;Whales Crypto Guide,,0.0760,528.6,1,0.0760,0,0.0197,
+600,2018-10-25,2018-10-25T19:29:32Z,ok,cryptopia,XPTX,BTC,Crypto Pump Squad,,,,,,,,exchange
+601,2018-10-27,2018-10-27T15:00:14Z,ok,cryptopia,HAC,BTC,Bitcoin Pump Group,,,,,,,,exchange
+602,2018-10-27,2018-10-27T17:01:16Z,ok,cryptopia,ALIS,BTC,Crypto Ninja Official,,,,,,,,exchange
+603,2018-10-27,2018-10-27T17:01:40Z,ok,yobit,ALIS,BTC,Alt the Way,,,,,,,,exchange
+604,2018-10-29,,unknown,bittrex,EXCL,BTC,Crown Signal Notifier,,,,,,,,exchange
+605,2018-10-29,,unknown,crp,MAGN,BTC,Crypto Profits,,,,,,,,exchange
+606,2018-10-30,2018-10-30T15:00:18Z,ok,cryptopia,TAJ,BTC,Bitcoin Pump Group,,,,,,,,exchange
+607,2018-10-30,2018-10-30T19:30:08Z,ok,cryptopia,ETT,BTC,Crypto Pump Squad,,,,,,,,exchange
+608,2018-11-01,,unknown,cryptopia,ALL,BTC,Crypto Profits,,,,,,,,exchange
+609,2018-11-03,2018-11-03T15:00:16Z,ok,cryptopia,DRPU,BTC,Bitcoin Pump Group,,,,,,,,exchange
+610,2018-11-03,2018-11-03T17:59:34Z,ok,cryptopia,OXY,BTC,Crypto Pump Squad;Hit Pump Angels,,,,,,,,exchange
+611,2018-11-04,2018-11-04T18:00:20Z,ok,cryptopia,CNO,BTC,Hit Pump Angels,,,,,,,,exchange
+612,2018-11-06,2018-11-06T15:00:28Z,ok,cryptopia,TIX,BTC,Bitcoin Pump Group,,,,,,,,exchange
+613,2018-11-07,2018-11-07T16:56:16Z,ok,binance,WINGS,BTC,Binance Trading 360;Hit Pump Angels,,0.6019,1008.8,1,0.6019,4,0.3124,
+614,2018-11-07,2018-11-07T18:00:24Z,ok,binance,EVX,BTC,Hit Pump Angels,,0.0664,382.0,1,0.0664,0,-0.0745,
+615,2018-11-07,,unknown,cryptopia,BSTY,BTC,Crypto Profits,,,,,,,,exchange
+616,2018-11-09,2018-11-09T17:00:21Z,ok,yobit,ALIS,BTC,Alt the Way;Bitcoin Pump Group;Crypto Ninja Official,,,,,,,,exchange
+617,2018-11-09,2018-11-09T20:00:10Z,ok,cryptopia,ZNY,BTC,Hit Pump Angels,,,,,,,,exchange
+618,2018-11-09,2018-11-09T20:30:08Z,ok,cryptopia,BLOCK,BTC,Hit Pump Angels,,,,,,,,exchange
+619,2018-11-10,2018-11-10T15:00:31Z,ok,cryptopia,FLAX,BTC,Bitcoin Pump Group,,,,,,,,exchange
+620,2018-11-12,,unknown,binance,VIA,BTC,Crown Signal Notifier,,,,,,,,clock
+621,2018-11-12,,unknown,cryptopia,FLAX,BTC,Crypto Profits,,,,,,,,exchange
+622,2018-11-13,2018-11-13T15:00:23Z,ok,cryptopia,CTIC3,BTC,Bitcoin Pump Group,,,,,,,,exchange
+623,2018-11-13,2018-11-13T17:00:00Z,ok,binance,BRD,BTC,Binance Profit Signal;Binance Trading 360;Hit Pump Angels,,0.1573,1783.9,1,0.1573,2,-0.0421,
+624,2018-11-15,,unknown,cryptopia,MBRS,BTC,Crypto Profits,,,,,,,,exchange
+625,2018-11-20,2018-11-20T15:00:20Z,ok,cryptopia,CXT,BTC,Bitcoin Pump Group,,,,,,,,exchange
+626,2018-11-22,,unknown,binance,MOD,BTC,Crown Signal Notifier,,,,,,,,clock
+627,2018-11-22,,unknown,cryptopia,QBT,BTC,Crypto Profits,,,,,,,,exchange
+628,2018-11-24,2018-11-24T15:00:21Z,ok,cryptopia,QBT,BTC,Bitcoin Pump Group,,,,,,,,exchange
+629,2018-11-24,,unknown,cryptopia,UMO,BTC,Crypto Profits,,,,,,,,exchange
+630,2018-11-27,2018-11-27T15:00:13Z,ok,cryptopia,OSC,BTC,Bitcoin Pump Group,,,,,,,,exchange
+631,2018-11-27,2018-11-27T17:00:00Z,ok,binance,RDN,BTC,Binance Profit Signal;Hit Pump Angels,,0.1469,384.2,1,0.2199,17,-0.0180,
+632,2018-11-27,2018-11-27T17:12:33Z,ok,binance,RDN,BTC,Binance Trading 360,,0.0622,83.3,1,0.0707,5,0.0443,
+633,2018-11-30,2018-11-30T15:00:19Z,ok,cryptopia,MBRS,BTC,Bitcoin Pump Group,,,,,,,,exchange
+634,2018-12-04,2018-12-04T15:00:18Z,ok,cryptopia,DZC,BTC,Bitcoin Pump Group,,,,,,,,exchange
+635,2018-12-04,2018-12-04T19:59:00Z,ok,cryptopia,XBP,BTC,Crypto Pump Squad,,,,,,,,exchange
+636,2018-12-05,2018-12-05T19:00:08Z,ok,yobit,XPTX,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,,,,,,,exchange
+637,2018-12-06,2018-12-06T20:00:00Z,ok,cryptopia,OTN,BTC,Binance Crypto Pumps;Crypto Pump Squad,,,,,,,,exchange
+638,2018-12-07,2018-12-07T17:00:01Z,ok,binance,OAX,BTC,Binance Profit Signal;Hit Pump Angels,,0.2163,537.9,1,0.2163,1,-0.0530,
+639,2018-12-07,2018-12-07T19:00:08Z,ok,yobit,PLR,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,,,,,,,exchange
+640,2018-12-08,2018-12-08T18:45:00Z,ok,binance,STORJ,BTC,Mega Signals Group,,0.1195,306.2,1,0.1195,1,-0.0487,
+641,2018-12-08,2018-12-08T19:12:53Z,ok,binance,STORJ,BTC,Binance Trading 360,,0.0127,9.7,0,0.0127,3,-0.0245,
+642,2018-12-09,2018-12-09T19:00:05Z,ok,yobit,EQT,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,,,,,,,exchange
+643,2018-12-10,2018-12-10T17:00:01Z,ok,binance,EVX,BTC,Binance Crypto Pumps;Binance Profit Signal;Hit Pump Angels,,0.1141,587.7,1,0.1141,0,-0.0277,
+644,2018-12-10,2018-12-10T20:00:00Z,ok,cryptopia,ONT,BTC,Crypto Pump Squad,,,,,,,,exchange
+645,2018-12-13,2018-12-13T20:00:00Z,ok,cryptopia,CAN,BTC,Binance Crypto Pumps;Crypto Pump Squad,,,,,,,,exchange
+646,2018-12-16,2018-12-16T17:00:04Z,ok,binance,WABI,BTC,Mega Signals Group,,0.1371,735.4,1,0.1845,8,0.0375,
+647,2018-12-16,2018-12-16T17:00:07Z,ok,yobit,REQ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+648,2018-12-16,2018-12-16T17:13:48Z,ok,binance,WABI,BTC,Binance Trading 360,,0.0346,240.8,0,0.0346,4,-0.0306,
+649,2018-12-18,2018-12-18T18:00:07Z,ok,yobit,LOOM,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+650,2018-12-20,2018-12-20T17:00:04Z,ok,yobit,MTH,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+651,2018-12-20,2018-12-20T20:00:03Z,ok,cryptopia,XBP,BTC,Crypto Pump Squad,,,,,,,,exchange
+652,2018-12-22,2018-12-22T17:00:11Z,ok,binance,BRD,BTC,Alt the Way;Crypto Ninja Official,,0.0772,203.3,1,0.0772,2,-0.0167,
+653,2018-12-23,2018-12-23T16:59:55Z,ok,binance,NEBL,BTC,Binance Trading 360;Mega Signals Group,,0.1367,260.7,1,0.1367,1,-0.0167,
+654,2018-12-24,2018-12-24T19:00:38Z,ok,yobit,REQ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+655,2018-12-26,2018-12-26T17:00:37Z,ok,yobit,DLT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+656,2018-12-27,2018-12-27T12:30:24Z,ok,binance,SUB,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,0.1037,261.4,1,0.1037,1,-0.0332,
+657,2018-12-27,2018-12-27T16:59:57Z,ok,binance,HC,BTC,Binance Profit Signal;Binance Trading 360;Hit Pump Angels,,0.1118,596.0,1,0.1118,1,-0.0434,
+658,2018-12-28,2018-12-28T10:40:32Z,ok,binance,NULS,BTC,Coin Coach Signals,,0.0219,11.6,0,0.0307,16,-0.0024,
+659,2018-12-28,2018-12-28T16:00:10Z,ok,yobit,QKC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+660,2018-12-29,2018-12-29T17:00:41Z,ok,yobit,BNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+661,2018-12-30,2018-12-30T12:29:15Z,ok,binance,BQX,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,0.0503,54.2,1,0.0503,0,-0.0416,
+662,2018-12-30,2018-12-30T17:00:19Z,ok,binance,BRD,BTC,Hit Pump Angels,,0.0643,272.8,1,0.0643,0,-0.0643,
+663,2019-01-01,2019-01-01T14:30:04Z,ok,binance,AMB,BTC,Hit Pump Angels;Whales Crypto Guide,,0.1113,445.2,1,0.1113,1,-0.0756,
+664,2019-01-01,2019-01-01T17:00:08Z,ok,yobit,TNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+665,2019-01-02,2019-01-02T15:45:20Z,ok,binance,BRD,BTC,Baby Crypto Channel;Crypto Guru,,0.0165,69.5,0,0.0592,20,0.0359,
+666,2019-01-03,2019-01-03T15:45:31Z,ok,binance,NEBL,BTC,Baby Crypto Channel;Crypto Guru,,0.0435,197.1,1,0.0435,4,-0.0074,
+667,2019-01-03,2019-01-03T17:00:06Z,ok,yobit,WTC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+668,2019-01-03,2019-01-03T20:10:04Z,ok,cryptopia,DZC,BTC,Crypto Pump Squad;Hit Pump Angels,,,,,,,,exchange
+669,2019-01-06,2019-01-06T21:00:14Z,ok,binance,BNT,BTC,Binance Trading 360;Bitcoin Pump Group;Hit Pump Angels,,0.3253,2483.3,1,0.3253,0,-0.1721,
+670,2019-01-07,2019-01-07T14:27:13Z,ok,binance,LOOM,BTC,Hit Pump Angels;Whales Crypto Guide,,0.0767,237.3,1,0.0767,2,-0.0427,
+671,2019-01-08,2019-01-08T16:00:00Z,ok,binance,EVX,BTC,Binance Profit Signal;Bitcoin Pump Group;Hit Pump Angels,,0.0781,278.0,1,0.0781,0,-0.0156,
+672,2019-01-11,2019-01-11T20:00:03Z,ok,cryptopia,BBT,BTC,Crypto Pump Squad,,,,,,,,exchange
+673,2019-01-12,2019-01-12T17:00:12Z,ok,yobit,OK,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+674,2019-01-13,2019-01-13T13:45:43Z,ok,binance,BNT,BTC,Baby Crypto Channel;Crypto Guru,,0.0492,950.7,1,0.0492,0,-0.0384,
+675,2019-01-13,2019-01-13T17:00:25Z,ok,yobit,THETA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+676,2019-01-14,2019-01-14T17:00:07Z,ok,yobit,MTH,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+677,2019-01-17,2019-01-17T17:00:30Z,ok,yobit,REN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+678,2019-01-20,2019-01-20T17:00:12Z,ok,yobit,VIA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+679,2019-01-20,2019-01-20T17:59:19Z,ok,binance,GXS,BTC,Hit Pump Angels;Mega Signals Group,,0.4128,1735.7,1,0.4128,1,-0.0907,
+680,2019-01-23,2019-01-23T19:00:04Z,ok,yobit,TNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+681,2019-01-25,2019-01-25T17:00:24Z,ok,yobit,WTC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+682,2019-01-25,2019-01-25T17:59:58Z,ok,binance,HC,BTC,Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group,,0.2476,668.5,1,0.2476,2,-0.0684,
+683,2019-01-25,2019-01-25T18:13:54Z,ok,binance,HC,BTC,Binance Trading 360,,-0.0060,34.6,0,0.0060,12,-0.0253,
+684,2019-01-26,2019-01-26T16:29:55Z,ok,binance,BNT,BTC,Bitcoin Pump Group,,0.8357,5141.9,1,0.8357,3,-0.0914,
+685,2019-01-26,2019-01-26T19:00:11Z,ok,yobit,REN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+686,2019-01-27,2019-01-27T14:30:02Z,ok,binance,GXS,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,0.0929,446.4,1,0.0929,0,-0.0547,
+687,2019-01-27,2019-01-27T17:59:53Z,ok,binance,WINGS,BTC,Binance Trading 360;Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group,,0.3755,796.2,1,0.3755,1,-0.1329,
+688,2019-01-29,2019-01-29T14:00:18Z,ok,binance,BQX,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.0260,39.2,0,0.0260,0,-0.0619,
+689,2019-02-02,2019-02-02T16:59:47Z,ok,binance,RDN,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,0.0543,147.4,1,0.0565,39,0.0089,
+690,2019-02-02,2019-02-02T18:00:01Z,ok,binance,GRS,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.1509,975.8,1,0.1509,0,-0.0637,
+691,2019-02-03,2019-02-03T15:04:02Z,ok,binance,VIA,BTC,Hit Pump Angels;Whales Crypto Guide,,0.1837,1232.7,1,0.1837,1,-0.0915,
+692,2019-02-04,2019-02-04T16:00:20Z,ok,binance,ENG,BTC,Baby Crypto Channel;Crypto Guru,,0.0605,226.3,1,0.0605,0,-0.0500,
+693,2019-02-04,2019-02-04T16:30:25Z,ok,binance,STORJ,BTC,Bitcoin Pump Group,,0.8257,3210.2,1,0.8257,0,-0.2333,
+694,2019-02-06,2019-02-06T19:00:07Z,ok,yobit,TNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+695,2019-02-07,2019-02-07T17:00:04Z,ok,yobit,THETA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+696,2019-02-08,2019-02-08T16:30:43Z,ok,binance,SUB,BTC,Baby Crypto Channel;Crypto Guru,,0.0261,260.2,0,0.0261,0,-0.0231,
+697,2019-02-10,2019-02-10T16:00:28Z,ok,binance,PPT,BTC,Baby Crypto Channel;Crypto Guru,,0.0189,50.3,0,0.0189,1,-0.0100,
+698,2019-02-10,2019-02-10T17:59:59Z,ok,binance,GXS,BTC,Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group;Whales Crypto Guide,,0.2454,2295.9,1,0.2454,1,-0.1256,
+699,2019-02-10,2019-02-10T18:18:19Z,ok,binance,GXS,BTC,Binance Trading 360,,0.0077,100.8,0,0.0250,7,-0.0054,
+700,2019-02-12,2019-02-12T20:00:04Z,ok,bittrex,GAM,BTC,Crypto Pump Squad,,,,,,,,exchange
+701,2019-02-14,2019-02-14T15:00:29Z,ok,binance,REQ,BTC,Baby Crypto Channel;Crypto Guru,,0.0053,33.1,0,0.0053,0,-0.0107,
+702,2019-02-15,2019-02-15T17:01:15Z,ok,yobit,DADI,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+703,2019-02-16,2019-02-16T17:00:13Z,ok,yobit,AOA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+704,2019-02-16,2019-02-16T18:00:16Z,ok,binance,EDO,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.1648,334.8,1,0.1648,0,-0.0637,
+705,2019-02-16,2019-02-16T18:26:16Z,ok,binance,CMT,BTC,Binance Trading 360,,0.0028,0.4,0,0.0169,41,0.0000,
+706,2019-02-17,2019-02-17T17:00:06Z,ok,yobit,UKG,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+707,2019-02-18,2019-02-18T17:00:06Z,ok,yobit,WTC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+708,2019-02-19,2019-02-19T17:00:22Z,ok,yobit,BLZ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+709,2019-02-20,2019-02-20T17:01:11Z,ok,yobit,CRPT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+710,2019-02-21,2019-02-21T17:00:05Z,ok,yobit,STORJ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+711,2019-02-21,2019-02-21T20:00:04Z,ok,bittrex,GBG,BTC,Crypto Pump Squad;Hit Pump Angels,,,,,,,,exchange
+712,2019-02-23,2019-02-23T16:59:59Z,ok,binance,HC,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.1042,244.4,1,0.1042,0,-0.0417,
+713,2019-02-23,2019-02-23T17:00:19Z,ok,yobit,UKG,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+714,2019-02-23,2019-02-23T17:07:22Z,ok,binance,MTL,BTC,Binance Trading 360,,0.0011,0.7,0,0.0011,0,-0.0089,
+715,2019-02-24,2019-02-24T17:00:12Z,ok,binance,BQX,BTC,Alt the Way;Crypto Ninja Official,,0.0408,13.1,0,0.0858,41,0.0246,
+716,2019-02-25,2019-02-25T17:00:05Z,ok,yobit,STORJ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+717,2019-02-26,2019-02-26T20:00:02Z,ok,bittrex,BRX,BTC,Crypto Pump Squad,,,,,,,,exchange
+718,2019-02-27,2019-02-27T17:00:08Z,ok,binance,SYS,BTC,Alt the Way;Crypto Ninja Official,,0.1232,745.9,1,0.1232,2,-0.0293,
+719,2019-03-01,2019-03-01T17:00:09Z,ok,yobit,CRPT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+720,2019-03-02,2019-03-02T14:00:10Z,ok,binance,AST,BTC,Baby Crypto Channel;Hit Pump Angels;Mega Signals Group;Whales Crypto Guide,,0.1821,374.1,1,0.1821,0,-0.0372,
+721,2019-03-02,2019-03-02T14:19:08Z,ok,binance,AST,BTC,Binance Trading 360,,0.0017,21.3,0,0.0497,13,0.0341,
+722,2019-03-02,2019-03-02T16:37:58Z,ok,binance,AST,BTC,Bitcoin Pump Group,,0.0009,0.4,0,0.0080,14,-0.0108,
+723,2019-03-05,2019-03-05T16:30:15Z,ok,binance,GRS,BTC,Binance Crypto Signals;Bitcoin Pump Group;Coin Coach Signals;Hit Pump Angels;Mega Signals Group,,0.2827,1517.9,1,0.2929,9,-0.1110,
+724,2019-03-06,2019-03-06T17:00:03Z,ok,yobit,THETA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+725,2019-03-07,2019-03-07T17:00:11Z,ok,yobit,DADI,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+726,2019-03-08,2019-03-08T16:00:41Z,ok,binance,POLY,BTC,Coin Coach Signals,,0.0448,30.3,1,0.0448,0,-0.0162,
+727,2019-03-08,2019-03-08T18:00:00Z,ok,binance,BNT,BTC,Bitcoin Pump Group,early,0.0034,9.2,0,0.0034,0,-0.0093,
+728,2019-03-15,2019-03-15T10:00:47Z,ok,binance,ARDR,BTC,Baby Crypto Channel,,0.0187,25.7,0,0.0589,40,0.0000,
+729,2019-03-15,2019-03-15T15:28:52Z,ok,binance,BLZ,BTC,Bitcoin Pump Group;Whales Crypto Guide,,0.0938,474.8,1,0.0938,1,-0.0178,
+730,2019-03-15,2019-03-15T15:54:31Z,ok,binance,BLZ,BTC,Hit Pump Angels,early,0.0144,12.3,0,0.0223,8,0.0079,
+731,2019-03-16,2019-03-16T17:00:03Z,ok,yobit,ING,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+732,2019-03-17,2019-03-17T14:00:00Z,ok,binance,BNT,BTC,Bitcoin Pump Group,early,0.0024,0.5,0,0.0047,57,0.0027,
+733,2019-03-17,2019-03-17T18:59:31Z,ok,binance,BRD,BTC,Hit Pump Angels,,0.0578,267.8,1,0.0580,5,-0.0114,
+734,2019-03-19,2019-03-19T17:00:03Z,ok,yobit,REN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+735,2019-03-19,2019-03-19T20:00:00Z,ok,bittrex,CURE,BTC,Crypto Profits;Crypto Pump Squad;Hit Pump Angels,,,,,,,,exchange
+736,2019-03-20,2019-03-20T17:00:02Z,ok,binance,ONT,BTC,Bitcoin Pump Group,early,0.0158,8.6,0,0.0158,1,-0.0268,
+737,2019-03-20,2019-03-20T17:00:04Z,ok,yobit,ING,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+738,2019-03-21,2019-03-21T17:00:03Z,ok,yobit,DADI,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+739,2019-03-23,2019-03-23T09:30:38Z,ok,binance,PIVX,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,0.0167,44.4,0,0.0225,42,0.0047,
+740,2019-03-23,2019-03-23T17:00:04Z,ok,yobit,FC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+741,2019-03-24,2019-03-24T17:00:04Z,ok,yobit,HQX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+742,2019-03-24,2019-03-24T18:59:57Z,ok,binance,RDN,BTC,Hit Pump Angels,,0.0275,90.0,0,0.0354,12,0.0034,
+743,2019-03-25,2019-03-25T17:00:08Z,ok,yobit,DADI,BTC,Alt the Way,,,,,,,,exchange
+744,2019-03-26,2019-03-26T17:00:06Z,ok,yobit,HQX,BTC,Alt the Way,,,,,,,,exchange
+745,2019-03-27,2019-03-27T16:00:14Z,ok,binance,POWR,BTC,Baby Crypto Channel;Crypto Guru,,0.1219,293.5,1,0.1286,7,-0.0436,
+746,2019-03-27,2019-03-27T16:30:14Z,ok,binance,GXS,BTC,Whales Crypto Guide,,0.0952,72.8,1,0.0952,0,-0.0630,
+747,2019-03-28,,unknown,bittrex,DTB,BTC,Crypto Profits,,,,,,,,exchange
+748,2019-03-29,2019-03-29T17:00:04Z,ok,yobit,BNT,BTC,Alt the Way,,,,,,,,exchange
+749,2019-03-30,2019-03-30T17:00:10Z,ok,yobit,TFD,BTC,Alt the Way,,,,,,,,exchange
+750,2019-03-31,2019-03-31T18:00:18Z,ok,binance,XMR,BTC,Bitcoin Pump Group,,0.0055,6.7,0,0.0073,10,0.0024,
+751,2019-04-01,2019-04-01T17:00:12Z,ok,binance,BQX,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,0.0662,74.1,1,0.0914,44,-0.0078,
+752,2019-04-04,2019-04-04T13:29:16Z,ok,binance,SNM,BTC,Hit Pump Angels;Whales Crypto Guide,,0.1159,218.4,1,0.1159,0,0.0084,
+753,2019-04-04,2019-04-04T17:00:05Z,ok,yobit,BNT,BTC,Alt the Way,,,,,,,,exchange
+754,2019-04-04,2019-04-04T18:00:29Z,ok,binance,VIB,BTC,Bitcoin Pump Group,,0.0028,0.4,0,0.0028,1,-0.0083,
+755,2019-04-04,,unknown,bittrex,BRX,BTC,Crypto Profits,,,,,,,,exchange
+756,2019-04-05,2019-04-05T17:00:04Z,ok,yobit,HQX,BTC,Alt the Way;Bitcoin Pump Group,,,,,,,,exchange
+757,2019-04-06,2019-04-06T17:00:05Z,ok,yobit,BNT,BTC,Alt the Way;Bitcoin Pump Group,,,,,,,,exchange
+758,2019-04-06,2019-04-06T17:04:16Z,ok,binance,APPC,BTC,Coin Coach Signals;Crypto Guru,late,0.0771,144.6,1,0.0771,1,0.0005,
+759,2019-04-07,2019-04-07T17:00:05Z,ok,yobit,AOA,BTC,Alt the Way,,,,,,,,exchange
+760,2019-04-08,2019-04-08T16:30:38Z,ok,binance,NEBL,BTC,Bitcoin Pump Group,,0.2957,1172.1,1,0.2957,0,-0.1262,
+761,2019-04-08,2019-04-08T17:00:01Z,ok,yobit,PPT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+762,2019-04-09,2019-04-09T17:00:03Z,ok,yobit,QKC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+763,2019-04-09,2019-04-09T19:00:11Z,ok,binance,RDN,BTC,Bitcoin Pump Group,,0.0714,134.6,1,0.0714,3,-0.0157,
+764,2019-04-10,2019-04-10T17:03:13Z,ok,binance,ADX,BTC,Bitcoin Pump Group,,-0.0166,15.0,0,-0.0166,0,-0.0375,
+765,2019-04-11,2019-04-11T17:00:04Z,ok,yobit,SNM,BTC,Alt the Way;Bitcoin Pump Group;Crypto Ninja Official,,,,,,,,exchange
+766,2019-04-11,,unknown,yobit,MET,BTC,Crypto Profits,,,,,,,,exchange
+767,2019-04-12,2019-04-12T16:05:39Z,ok,binance,DNT,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,late,0.0299,189.8,0,0.0299,1,-0.0183,
+768,2019-04-13,2019-04-13T16:59:57Z,ok,binance,BLZ,BTC,Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group,,0.1820,465.9,1,0.1820,2,0.0601,
+769,2019-04-13,2019-04-13T17:00:08Z,ok,yobit,BNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+770,2019-04-14,2019-04-14T17:00:03Z,ok,yobit,DAI,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+771,2019-04-14,2019-04-14T19:01:19Z,ok,binance,BRD,BTC,Bitcoin Pump Group,,0.0647,231.0,1,0.0647,0,-0.0542,
+772,2019-04-15,2019-04-15T17:00:08Z,ok,yobit,TNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+773,2019-04-17,2019-04-17T17:00:04Z,ok,binance,ARDR,BTC,Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group,,0.1205,647.3,1,0.1205,0,-0.0712,
+774,2019-04-19,2019-04-19T17:00:01Z,ok,yobit,PPT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+775,2019-04-20,2019-04-20T17:00:02Z,ok,yobit,STORM,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+776,2019-04-21,2019-04-21T19:00:42Z,ok,binance,NEBL,BTC,Bitcoin Pump Group,,0.0038,0.2,0,0.0057,33,-0.0003,
+777,2019-04-22,2019-04-22T16:00:03Z,ok,kucoin,SOUL,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+778,2019-04-22,2019-04-22T17:29:51Z,ok,binance,BQX,BTC,Crypto Guru,,0.0463,146.0,1,0.0463,3,-0.0401,
+779,2019-04-23,2019-04-23T15:00:39Z,ok,binance,SNM,BTC,Bitcoin Pump Group,,0.0838,200.1,1,0.0838,1,-0.0428,
+780,2019-04-23,2019-04-23T17:00:02Z,ok,yobit,ENJ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+781,2019-04-24,2019-04-24T17:00:01Z,ok,binance,RDN,BTC,Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group,,0.1546,316.4,1,0.1546,0,-0.1087,
+782,2019-04-24,2019-04-24T17:00:02Z,ok,yobit,PAX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+783,2019-04-27,2019-04-27T17:00:03Z,ok,yobit,UKG,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+784,2019-04-28,2019-04-28T17:00:02Z,ok,yobit,CTX,BTC,Crypto Ninja Official,,,,,,,,exchange
+785,2019-04-28,2019-04-28T17:00:04Z,ok,yobit,CTXC,BTC,Alt the Way,,,,,,,,exchange
+786,2019-04-29,2019-04-29T15:00:09Z,ok,binance,REQ,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.0698,79.8,1,0.0698,0,-0.0228,
+787,2019-04-30,2019-04-30T17:00:01Z,ok,yobit,BLZ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+788,2019-05-01,2019-05-01T17:00:02Z,ok,yobit,PPT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+789,2019-05-03,2019-05-03T17:59:27Z,ok,binance,NAV,BTC,Crypto Guru,,0.0480,79.5,1,0.1045,43,0.0218,
+790,2019-05-04,2019-05-04T17:00:05Z,ok,yobit,PPT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+791,2019-05-05,2019-05-05T16:00:13Z,ok,binance,DLT,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,0.0959,229.9,1,0.3471,16,0.1609,
+792,2019-05-05,2019-05-05T17:00:03Z,ok,yobit,ENJ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+793,2019-05-08,2019-05-08T17:00:01Z,ok,yobit,PAX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+794,2019-05-10,2019-05-10T16:00:00Z,ok,binance,RDN,BTC,Binance Profit Signal;Bitcoin Pump Group;Hit Pump Angels,,0.1769,321.3,1,0.1769,0,-0.0769,
+795,2019-05-10,2019-05-10T17:00:03Z,ok,yobit,PAX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+796,2019-05-12,2019-05-12T17:00:01Z,ok,binance,HC,BTC,Alt the Way;Crypto Ninja Official,,0.0546,152.0,1,0.0546,0,-0.0502,
+797,2019-05-13,2019-05-13T14:58:08Z,ok,binance,BLZ,BTC,Altcoins Trading Signals,,0.1499,430.1,1,0.1499,1,-0.1091,
+798,2019-05-13,2019-05-13T15:00:13Z,ok,binance,CDT,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.2000,149.0,1,0.2000,0,-0.1043,
+799,2019-05-15,2019-05-15T14:59:57Z,ok,binance,RDN,BTC,Altcoins Trading Signals,,,,,,,,prices
+800,2019-05-16,2019-05-16T16:59:14Z,ok,binance,HC,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,late,0.3879,382.1,1,0.3879,1,-0.1244,
+801,2019-05-18,2019-05-18T15:30:09Z,ok,binance,HC,BTC,Whales Crypto Guide,,0.1157,204.7,1,0.1157,0,-0.0210,
+802,2019-05-18,2019-05-18T16:58:01Z,ok,binance,APPC,BTC,Altcoins Trading Signals,,0.0502,88.7,1,0.0502,1,-0.0411,
+803,2019-05-18,2019-05-18T16:59:59Z,ok,binance,NAV,BTC,Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group,,0.1896,387.8,1,0.1896,1,0.0302,
+804,2019-05-18,2019-05-18T17:00:02Z,ok,yobit,PAX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+805,2019-05-19,2019-05-19T17:00:02Z,ok,yobit,LEND,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+806,2019-05-20,2019-05-20T16:00:06Z,ok,binance,ONG,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,0.2560,941.0,1,0.2560,0,-0.0794,
+807,2019-05-21,2019-05-21T13:30:19Z,ok,binance,CND,BTC,Whales Crypto Guide,,0.0636,97.1,1,0.0636,0,-0.0163,
+808,2019-05-21,2019-05-21T18:01:01Z,ok,binance,VIA,BTC,Bitcoin Pump Group,,0.1278,142.2,1,0.1278,0,-0.0275,
+809,2019-05-23,2019-05-23T17:00:01Z,ok,binance,SYS,BTC,Bitcoin Pump Group,,0.0808,56.2,1,0.0917,9,-0.0144,
+810,2019-05-23,2019-05-23T17:01:30Z,ok,yobit,PAX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+811,2019-05-23,2019-05-23T20:00:04Z,ok,bittrex,TKS,BTC,Crypto Pump Squad,,,,,,,,exchange
+812,2019-05-24,2019-05-24T12:59:54Z,ok,hitbtc,VRA,BTC,Crypto Guru,,,,,,,,exchange
+813,2019-05-25,2019-05-25T16:00:06Z,ok,binance,BRD,BTC,Alt the Way,,0.0240,37.7,0,0.0240,1,-0.0172,
+814,2019-05-26,2019-05-26T21:00:26Z,ok,binance,POA,BTC,Hit Pump Angels,,0.8078,730.2,1,0.8078,1,-0.0750,
+815,2019-05-27,2019-05-27T17:00:05Z,ok,binance,BLZ,BTC,Bitcoin Pump Group,,0.1007,53.4,1,0.1007,1,-0.0668,
+816,2019-05-31,2019-05-31T14:59:35Z,ok,binance,PPT,BTC,Binance Profit Signal;Hit Pump Angels,,0.0907,128.3,1,0.0907,0,-0.0530,
+817,2019-05-31,2019-05-31T17:00:02Z,ok,binance,ARDR,BTC,Bitcoin Pump Group,,0.0582,112.2,1,0.0582,0,-0.0411,
+818,2019-06-02,2019-06-02T16:00:10Z,ok,binance,PIVX,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru;Trading Crypto Guide,,0.1754,842.9,1,0.1754,0,-0.0717,
+819,2019-06-02,2019-06-02T21:00:35Z,ok,binance,SNM,BTC,Hit Pump Angels,,0.6888,1959.3,1,0.6888,0,-0.1898,
+820,2019-06-03,2019-06-03T16:00:03Z,ok,binance,CND,BTC,Altcoins Trading Signals,,0.0756,237.6,1,0.0840,6,0.0000,
+821,2019-06-05,2019-06-05T16:00:15Z,ok,binance,CDT,BTC,Altcoins Trading Signals,,0.0602,92.5,1,0.0602,0,-0.0643,
+822,2019-06-08,2019-06-08T16:59:30Z,ok,binance,REN,BTC,Bitcoin Pump Group,,0.1054,391.2,1,0.1054,3,0.0221,
+823,2019-06-11,2019-06-11T16:00:07Z,ok,binance,EDO,BTC,Altcoins Trading Signals,,0.0304,171.2,0,0.0304,4,-0.0317,
+824,2019-06-11,2019-06-11T17:00:01Z,ok,yobit,PAX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+825,2019-06-11,2019-06-11T18:00:49Z,ok,binance,STORJ,BTC,Bitcoin Pump Group,,0.7499,2383.9,1,0.7499,4,-0.1030,
+826,2019-06-12,2019-06-12T17:00:02Z,ok,yobit,DLT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+827,2019-06-13,2019-06-13T20:00:03Z,ok,bittrex,IOC,BTC,Crypto Pump Squad,,,,,,,,exchange
+828,2019-06-14,2019-06-14T17:00:03Z,ok,yobit,PPT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+829,2019-06-15,2019-06-15T17:00:05Z,ok,yobit,LEND,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+830,2019-06-17,2019-06-17T14:59:25Z,ok,binance,BRD,BTC,Binance Profit Signal;Hit Pump Angels,,0.0818,110.4,1,0.0818,0,-0.0395,
+831,2019-06-17,2019-06-17T16:00:06Z,ok,binance,APPC,BTC,Altcoins Trading Signals,,0.0717,203.8,1,0.1566,21,0.0292,
+832,2019-06-18,2019-06-18T16:00:11Z,ok,binance,BNT,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,0.1646,605.2,1,0.1646,0,-0.1326,
+833,2019-06-18,2019-06-18T17:00:01Z,ok,yobit,LEND,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+834,2019-06-19,2019-06-19T15:00:03Z,ok,binance,REN,BTC,Bitcoin Pump Group,,0.1329,276.2,1,0.1329,0,-0.1107,
+835,2019-06-20,2019-06-20T17:00:03Z,ok,yobit,PAX,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+836,2019-06-20,2019-06-20T20:00:03Z,ok,bittrex,PINK,BTC,Crypto Pump Squad;Hit Pump Angels,,,,,,,,exchange
+837,2019-06-21,2019-06-21T17:00:02Z,ok,yobit,REQ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+838,2019-06-22,2019-06-22T17:00:01Z,ok,yobit,BLZ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+839,2019-06-23,2019-06-23T15:00:02Z,ok,binance,BCPT,BTC,Baby Crypto Channel,,0.0223,15.4,0,0.0372,54,-0.0037,
+840,2019-06-24,2019-06-24T17:00:04Z,ok,binance,NAV,BTC,Bitcoin Pump Group,,0.2341,341.9,1,0.2341,0,-0.1116,
+841,2019-06-24,2019-06-24T18:30:15Z,ok,binance,BLZ,BTC,Bitcoin Pump Group,,0.3400,825.3,1,0.3400,0,-0.1181,
+842,2019-06-25,2019-06-25T16:00:04Z,ok,binance,INS,BTC,Altcoins Trading Signals;Hit Pump Angels,,0.0857,123.2,1,0.0857,0,-0.0776,
+843,2019-06-25,2019-06-25T16:00:07Z,ok,binance,OAX,BTC,Baby Crypto Channel;Crypto Guru,,0.0532,27.3,1,0.0532,0,-0.0025,
+844,2019-06-25,2019-06-25T16:02:02Z,ok,bittrex,SLR,BTC,Trading Crypto Guide,,,,,,,,exchange
+845,2019-06-25,2019-06-25T17:00:57Z,ok,yobit,BAT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+846,2019-06-25,2019-06-25T17:01:12Z,ok,binance,KNC,BTC,COIN TRADING PLATFORM,,0.2970,316.6,1,0.2970,0,-0.0514,
+847,2019-06-25,2019-06-25T19:59:57Z,ok,bittrex,GRC,BTC,Crypto Pump Squad,,,,,,,,exchange
+848,2019-06-25,,unknown,coineal,VC,USDT,Crypto Profits,,,,,,,,exchange
+849,2019-06-26,2019-06-26T17:00:02Z,ok,yobit,PPT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+850,2019-06-26,2019-06-26T17:00:03Z,ok,binance,DNT,BTC,Bitcoin Pump Group,,0.2348,66.5,1,0.2348,0,-0.0930,
+851,2019-06-27,2019-06-27T19:59:57Z,ok,bittrex,NLG,BTC,Crypto Pump Squad;Hit Pump Angels,,,,,,,,exchange
+852,2019-06-28,2019-06-28T17:00:31Z,ok,binance,SNGLS,BTC,Bitcoin Pump Group,,0.2101,258.7,1,0.2101,1,-0.0551,
+853,2019-06-29,2019-06-29T16:00:44Z,ok,binance,DNT,BTC,Bitcoin Pump Group,,0.2576,383.7,1,0.2576,1,-0.0260,
+854,2019-06-30,2019-06-30T17:29:38Z,ok,binance,EDO,BTC,Altcoins Trading Signals,,0.0325,61.6,0,0.0325,1,-0.0402,
+855,2019-07-01,2019-07-01T16:02:24Z,ok,bittrex,SEQ,BTC,Trading Crypto Guide,,,,,,,,exchange
+856,2019-07-01,2019-07-01T16:59:32Z,ok,binance,REQ,BTC,Bitcoin Pump Group,,0.0421,49.9,1,0.0421,0,-0.0510,
+857,2019-07-02,2019-07-02T16:30:05Z,ok,binance,INS,BTC,Altcoins Trading Signals,,0.0601,76.6,1,0.0791,34,0.0334,
+858,2019-07-02,2019-07-02T17:00:10Z,ok,binance,VIB,BTC,Bitcoin Pump Group,,0.1429,149.6,1,0.1429,0,-0.0815,
+859,2019-07-03,2019-07-03T21:00:42Z,ok,binance,POWR,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.5561,1294.2,1,0.5561,0,-0.2642,
+860,2019-07-05,2019-07-05T12:30:02Z,ok,binance,CND,BTC,Altcoins Trading Signals,,0.0813,189.9,1,0.0813,0,-0.0902,
+861,2019-07-05,2019-07-05T16:00:09Z,ok,binance,PIVX,BTC,Bitcoin Pump Group,,0.1252,276.2,1,0.1252,0,-0.0191,
+862,2019-07-05,2019-07-05T17:00:03Z,ok,yobit,LEND,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+863,2019-07-05,2019-07-05T17:00:15Z,ok,binance,ADX,BTC,Mega Signals Group,,0.1730,435.4,1,0.1730,1,-0.1385,
+864,2019-07-06,2019-07-06T17:00:03Z,ok,yobit,FUN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+865,2019-07-07,2019-07-07T17:00:04Z,ok,yobit,PPT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+866,2019-07-07,2019-07-07T17:59:56Z,ok,binance,SYS,BTC,Bitcoin Pump Group,,0.1022,277.5,1,0.1022,1,-0.0835,
+867,2019-07-09,2019-07-09T17:00:18Z,ok,binance,CND,BTC,Bitcoin Pump Group,,0.1837,80.2,1,0.1837,0,-0.0901,
+868,2019-07-09,2019-07-09T20:00:03Z,ok,bittrex,GEO,BTC,Crypto Pump Squad;Hit Pump Angels,,,,,,,,exchange
+869,2019-07-11,2019-07-11T15:59:03Z,ok,binance,POE,BTC,Altcoins Trading Signals,,0.0500,55.5,1,0.0500,0,-0.0244,
+870,2019-07-11,2019-07-11T17:00:04Z,ok,yobit,FUN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+871,2019-07-13,2019-07-13T16:57:13Z,ok,binance,NAV,BTC,Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group,,0.1928,849.8,1,0.1928,0,-0.1111,
+872,2019-07-13,2019-07-13T17:00:04Z,ok,yobit,BLZ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+873,2019-07-14,2019-07-14T16:59:48Z,ok,binance,VIA,BTC,Bitcoin Pump Group,,0.0798,125.7,1,0.0798,1,-0.0179,
+874,2019-07-16,2019-07-16T16:59:42Z,ok,binance,RDN,BTC,Bitcoin Pump Group,,0.1023,150.6,1,0.1023,0,-0.0946,
+875,2019-07-18,2019-07-18T17:00:22Z,ok,binance,RDN,BTC,Bitcoin Pump Group,,0.0638,37.2,1,0.0638,1,-0.0281,
+876,2019-07-19,2019-07-19T18:00:04Z,ok,binance,BLZ,BTC,Bitcoin Pump Group,,0.0085,42.5,0,0.0085,0,-0.0285,
+877,2019-07-21,2019-07-21T17:00:02Z,ok,yobit,FUN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+878,2019-07-22,2019-07-22T16:00:03Z,ok,binance,SNT,BTC,Baby Crypto Channel;Crypto Guru,,0.1058,474.9,1,0.1058,0,-0.0461,
+879,2019-07-22,2019-07-22T16:59:53Z,ok,binance,RDN,BTC,Bitcoin Pump Group,,0.0591,180.4,1,0.0591,1,-0.0323,
+880,2019-07-23,2019-07-23T16:00:45Z,ok,binance,DLT,BTC,Bitcoin Pump Group,,0.0127,10.5,0,0.0746,50,-0.0031,
+881,2019-07-25,2019-07-25T17:01:04Z,ok,binance,APPC,BTC,Bitcoin Pump Group,,0.0685,72.9,1,0.0685,0,0.0000,
+882,2019-07-25,2019-07-25T20:00:02Z,ok,binance,LRC,BTC,Crypto Pump Squad;Hit Pump Angels,,0.7778,1281.1,1,0.7778,0,-0.1941,
+883,2019-07-27,2019-07-27T17:00:03Z,ok,yobit,MATIC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+884,2019-07-28,2019-07-28T17:00:00Z,ok,binance,BLZ,BTC,Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group,,0.1891,779.9,1,0.1891,0,-0.0609,
+885,2019-07-28,2019-07-28T17:00:02Z,ok,yobit,QKC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+886,2019-07-29,2019-07-29T15:00:02Z,ok,binance,RDN,BTC,Binance Profit Signal;Bitcoin Pump Group;Hit Pump Angels,,0.0379,130.6,1,0.0379,0,-0.0206,
+887,2019-07-29,2019-07-29T17:00:06Z,ok,yobit,MANA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+888,2019-08-01,2019-08-01T20:00:03Z,ok,binance,NAV,BTC,Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels,,0.6378,1372.3,1,0.6378,1,-0.1765,
+889,2019-08-02,2019-08-02T15:33:15Z,ok,binance,CND,BTC,Bitcoin Pump Group,,0.0476,210.7,1,0.0571,6,-0.0374,
+890,2019-08-03,2019-08-03T17:00:03Z,ok,yobit,FUN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+891,2019-08-04,2019-08-04T17:00:03Z,ok,yobit,REQ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+892,2019-08-04,2019-08-04T17:00:06Z,ok,binance,APPC,BTC,Bitcoin Pump Group,,0.1017,159.0,1,0.1017,1,-0.0754,
+893,2019-08-07,2019-08-07T16:59:51Z,ok,binance,SNM,BTC,Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group,,0.2018,121.0,1,0.2018,0,-0.1418,
+894,2019-08-08,2019-08-08T17:59:29Z,ok,binance,REQ,BTC,Bitcoin Pump Group,,0.0948,132.7,1,0.0948,0,-0.0244,
+895,2019-08-09,2019-08-09T15:00:20Z,ok,binance,CDT,BTC,Bitcoin Pump Group,,0.1793,442.6,1,0.2276,19,-0.0301,
+896,2019-08-09,2019-08-09T17:00:06Z,ok,yobit,MANA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+897,2019-08-10,2019-08-10T20:00:04Z,ok,binance,STORJ,BTC,Crypto Ninja Official,,0.0893,670.6,1,0.0893,0,-0.0553,
+898,2019-08-11,2019-08-11T17:00:03Z,ok,yobit,MANA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+899,2019-08-12,2019-08-12T17:00:04Z,ok,yobit,WPR,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+900,2019-08-13,2019-08-13T20:00:02Z,ok,binance,CVC,BTC,Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels;Trading Crypto Guide,,0.6456,914.9,1,0.6456,0,-0.1035,
+901,2019-08-15,2019-08-15T17:00:08Z,ok,yobit,DLT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+902,2019-08-15,2019-08-15T20:00:07Z,ok,binance,DATA,BTC,COIN TRADING PLATFORM;Hit Pump Angels;Mega Signals Group,,,,,,,,prices
+903,2019-08-16,2019-08-16T16:00:05Z,ok,binance,VIA,BTC,Bitcoin Pump Group,,0.2163,933.7,1,0.2163,2,-0.0877,
+904,2019-08-16,2019-08-16T16:59:50Z,ok,binance,SNT,BTC,Trading Crypto Guide,,0.0930,462.9,1,0.0930,1,-0.0281,
+905,2019-08-16,2019-08-16T17:00:06Z,ok,yobit,DLT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+906,2019-08-17,2019-08-17T17:00:04Z,ok,yobit,TFD,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+907,2019-08-19,2019-08-19T16:00:10Z,ok,binance,QLC,BTC,Binance Crypto Signals;Crypto Fox,,0.1154,312.1,1,0.1154,1,-0.0355,
+908,2019-08-21,2019-08-21T17:59:59Z,ok,binance,VIB,BTC,Baby Crypto Channel;Bitcoin Pump Group;Hit Pump Angels;Mega Signals Group;Whales Crypto Guide,,0.4458,571.0,1,0.4458,1,-0.0909,
+909,2019-08-21,2019-08-21T17:59:59Z,ok,exchange,VIB,BTC,Coin Coach Signals,,,,,,,,exchange
+910,2019-08-22,2019-08-22T16:01:09Z,ok,binance,BTS,BTC,Binance Crypto Signals;Crypto Fox,,0.0278,593.6,0,0.0278,1,-0.0174,
+911,2019-08-22,2019-08-22T20:00:03Z,ok,binance,SNT,BTC,Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels;Trading Crypto Guide,,0.4754,1288.4,1,0.4754,0,-0.0859,
+912,2019-08-23,2019-08-23T16:00:02Z,ok,binance,OST,BTC,Binance Crypto Signals,,0.0625,62.7,1,0.0625,0,-0.0174,
+913,2019-08-24,2019-08-24T16:59:07Z,ok,binance,POWR,BTC,Bitcoin Pump Group,,0.2275,369.0,1,0.2275,0,-0.0849,
+914,2019-08-24,2019-08-24T17:00:04Z,ok,yobit,GVT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+915,2019-08-29,2019-08-29T18:00:05Z,ok,binance,QSP,BTC,Baby Crypto Channel;Binance Pump Signals;Bitcoin Pump Group;COIN TRADING PLATFORM;Coin Coach Signals;Hit Pump Angels;Mega Signals Group;Whales Crypto Guide,,0.4035,695.5,1,0.4035,1,-0.0863,
+916,2019-09-02,2019-09-02T16:00:20Z,ok,binance,LRC,BTC,Bitcoin Pump Group,,0.0873,481.8,1,0.0873,0,-0.0537,
+917,2019-09-04,2019-09-04T16:59:50Z,ok,binance,POA,BTC,Bitcoin Pump Group,,0.0560,61.6,1,0.0800,31,0.0551,
+918,2019-09-04,2019-09-04T17:00:04Z,ok,yobit,SNM,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+919,2019-09-05,2019-09-05T16:00:20Z,ok,binance,LRC,BTC,Baby Crypto Channel;Crypto Guru,,0.1012,629.6,1,0.1012,0,0.0000,
+920,2019-09-06,2019-09-06T17:00:05Z,ok,yobit,MTH,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+921,2019-09-07,2019-09-07T17:00:07Z,ok,binance,BNT,BTC,Alt the Way,,0.0257,883.2,0,0.0257,0,-0.0065,
+922,2019-09-07,2019-09-07T18:00:24Z,ok,binance,APPC,BTC,Bitcoin Pump Group,,0.0727,426.7,1,0.0727,0,-0.0217,
+923,2019-09-08,2019-09-08T18:00:04Z,ok,binance,DATA,BTC,Baby Crypto Channel;Bitcoin Pump Group;COIN TRADING PLATFORM;Coin Coach Signals;Mega Signals Group;Whales Crypto Guide,,0.2969,2028.0,1,0.2969,0,-0.1720,
+924,2019-09-09,2019-09-09T20:00:04Z,ok,binance,BNT,BTC,Binance Pump Signals;Bitcoin Pump Group;Crypto Pump Squad;Trading Crypto Guide,,0.4111,649.8,1,0.4111,0,-0.0757,
+925,2019-09-11,2019-09-11T17:00:44Z,ok,binance,POWR,BTC,Bitcoin Pump Group,,0.1144,390.0,1,0.1144,0,-0.0591,
+926,2019-09-12,2019-09-12T14:59:53Z,ok,binance,ARK,BTC,Binance Profit Signal,,0.0588,81.2,1,0.0814,31,0.0356,
+927,2019-09-12,2019-09-12T17:00:04Z,ok,yobit,LINK,BTC,Alt the Way;Baby Crypto Channel;Coin Coach Signals;Crypto Guru;Crypto Ninja Official,,,,,,,,exchange
+928,2019-09-14,2019-09-14T15:09:34Z,ok,yobit,MDA,BTC,Crypto Ninja Official,,,,,,,,exchange
+929,2019-09-15,2019-09-15T17:00:04Z,ok,yobit,QKC,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+930,2019-09-17,2019-09-17T16:00:01Z,ok,binance,BLZ,BTC,Binance Pump Signals,,0.0732,250.9,1,0.0732,0,-0.0240,
+931,2019-09-18,2019-09-18T13:00:37Z,ok,binance,POA,BTC,Binance Pump Signals;Bitcoin Pump Group,,0.1341,184.0,1,0.1788,9,0.0745,
+932,2019-09-19,2019-09-19T17:00:25Z,ok,binance,ONG,BTC,Baby Crypto Channel;Binance Crypto Signals;Bitcoin Pump Group;COIN TRADING PLATFORM;Coin Coach Signals;Crypto Fox,,0.1218,718.0,1,0.1485,6,-0.0021,
+933,2019-09-23,2019-09-23T17:00:07Z,ok,yobit,MANA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+934,2019-09-24,2019-09-24T17:00:06Z,ok,yobit,BAT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+935,2019-09-25,2019-09-25T16:00:17Z,ok,binance,EDO,BTC,Binance Pump Signals,,0.1163,188.1,1,0.1163,2,-0.0356,
+936,2019-09-26,2019-09-26T15:56:25Z,ok,binance,BLZ,BTC,Binance Pump Signals,,0.0476,56.6,1,0.0508,5,-0.0128,
+937,2019-09-26,2019-09-26T17:00:07Z,ok,yobit,GVT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+938,2019-09-28,2019-09-28T17:00:05Z,ok,yobit,FUN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+939,2019-09-30,2019-09-30T17:00:05Z,ok,yobit,MDA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+940,2019-10-02,2019-10-02T17:00:06Z,ok,yobit,SNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+941,2019-10-02,2019-10-02T17:35:56Z,ok,binance,POA,BTC,Bitcoin Pump Group,,0.0901,137.1,1,0.5270,35,0.2076,
+942,2019-10-02,2019-10-02T18:00:06Z,ok,binance,NSX,BTC,Baby Crypto Channel,,,,,,,,prices
+943,2019-10-02,2019-10-02T18:00:06Z,ok,binance,NXS,BTC,Binance Pump Signals;Coin Coach Signals;Mega Signals Group;Whales Crypto Guide,,0.2025,935.3,1,0.2025,0,-0.2092,
+944,2019-10-03,2019-10-03T14:59:45Z,ok,binance,BRD,BTC,Binance Profit Signal,,0.0231,58.3,0,0.0231,1,-0.0087,
+945,2019-10-05,2019-10-05T17:00:04Z,ok,yobit,SNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+946,2019-10-12,2019-10-12T17:00:05Z,ok,yobit,BLZ,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+947,2019-10-14,2019-10-14T16:29:36Z,ok,binance,BNT,BTC,Altcoins Trading Signals;Crypto Ninja Official,,0.3024,865.7,1,0.3024,1,-0.1555,
+948,2019-10-15,,unknown,binance,RDN,BTC,Fat Cat Crypto,,,,,,,,clock
+949,2019-10-18,2019-10-18T16:31:03Z,ok,binance,EDO,BTC,Altcoins Trading Signals,,-0.0700,168.7,0,-0.0700,0,-0.0517,
+950,2019-10-22,2019-10-22T17:00:04Z,ok,yobit,FUN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+951,2019-10-22,2019-10-22T18:00:05Z,ok,binance,OST,BTC,Baby Crypto Channel;Binance Pump Signals;Bitcoin Pump Group;Mega Signals Group;Whales Crypto Guide,,0.1325,1140.1,1,0.1325,0,-0.0798,
+952,2019-10-24,2019-10-24T17:00:04Z,ok,yobit,MDA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+953,2019-10-29,2019-10-29T18:00:23Z,ok,binance,ONG,BTC,Binance Pump Signals,,0.0669,95.2,1,0.0669,1,-0.0154,
+954,2019-10-30,2019-10-30T20:02:46Z,ok,binance,SNT,BTC,Bitcoin Pump Group,,0.0282,94.0,0,0.0282,2,-0.0210,
+955,2019-11-02,2019-11-02T17:29:43Z,ok,binance,DGD,BTC,Altcoins Trading Signals,,0.1534,280.9,1,0.1534,0,-0.0217,
+956,2019-11-05,2019-11-05T16:00:30Z,ok,binance,NEBL,BTC,Binance Pump Signals,,0.0449,125.5,1,0.0449,2,-0.0326,
+957,2019-11-11,2019-11-11T17:01:33Z,ok,binance,BCD,BTC,Binance Pump Signals,,-0.0138,122.8,0,-0.0138,0,-0.0215,
+958,2019-11-12,2019-11-12T17:00:04Z,ok,yobit,MDA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+959,2019-11-15,2019-11-15T17:01:48Z,ok,yobit,BNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+960,2019-11-16,,unknown,binance,LRC,BTC,Fat Cat Crypto,,,,,,,,clock
+961,2019-11-21,2019-11-21T18:00:20Z,ok,binance,EDO,BTC,Binance Pump Signals,,0.0953,123.1,1,0.0998,5,-0.0304,
+962,2019-11-27,2019-11-27T20:00:03Z,ok,bittrex,MORE,BTC,Crypto Pump Squad;Trading Crypto Guide,,,,,,,,exchange
+963,2019-12-08,2019-12-08T21:01:51Z,ok,binance,EDO,BTC,Hit Pump Angels,,0.2166,1761.2,1,0.3364,13,-0.0488,
+964,2019-12-12,2019-12-12T20:00:03Z,ok,bittrex,CURE,BTC,Crypto Pump Squad;Hit Pump Angels;Trading Crypto Guide,,,,,,,,exchange
+965,2019-12-13,2019-12-13T17:00:04Z,ok,yobit,BNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+966,2019-12-16,2019-12-16T16:00:02Z,ok,binance,EDO,BTC,Trading Crypto Guide,,0.2142,1275.0,1,0.2142,3,-0.0640,
+967,2019-12-17,2019-12-17T17:00:07Z,ok,yobit,REN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+968,2019-12-19,2019-12-19T17:00:23Z,ok,binance,NAV,BTC,Binance Pump Signals,,0.2478,1158.3,1,0.2478,3,0.1369,
+969,2019-12-29,2019-12-29T17:00:08Z,ok,yobit,BNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+970,2020-01-08,2020-01-08T17:00:43Z,ok,binance,EDO,BTC,Binance Pump Signals,,0.1326,155.6,1,0.1326,2,-0.0621,
+971,2020-01-09,2020-01-09T17:00:19Z,ok,binance,ONG,BTC,Binance Pump Signals,,0.1449,535.4,1,0.1449,1,-0.0208,
+972,2020-01-10,2020-01-10T18:00:16Z,ok,binance,GNT,BTC,Binance Pump Signals,,0.0854,215.4,1,0.0854,0,-0.0584,
+973,2020-01-12,2020-01-12T20:00:11Z,ok,binance,VIB,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.2121,390.7,1,0.2121,1,-0.0882,
+974,2020-01-15,2020-01-15T17:00:06Z,ok,yobit,FUN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+975,2020-01-16,2020-01-16T19:00:06Z,ok,binance,NAV,BTC,Baby Crypto Channel;Hit Pump Angels;Mega Signals Group;Whales Crypto Guide,,0.2481,722.4,1,0.2481,0,-0.0315,
+976,2020-01-20,2020-01-20T16:00:31Z,ok,binance,BRD,BTC,Coin Coach Signals;Hit Pump Angels;Trading Crypto Guide,,0.1868,657.5,1,0.1868,1,-0.0378,
+977,2020-01-20,2020-01-20T19:00:10Z,ok,binance,NXS,BTC,Hit Pump Angels,,0.2065,1039.9,1,0.2065,0,-0.0455,
+978,2020-01-30,2020-01-30T17:00:16Z,ok,binance,NULS,BTC,Binance Pump Signals;Hit Pump Angels,,0.0660,227.8,1,0.0660,0,-0.0449,
+979,2020-01-30,2020-01-30T20:00:03Z,ok,bittrex,VRC,BTC,Crypto Pump Squad;Hit Pump Angels,,,,,,,,exchange
+980,2020-02-01,2020-02-01T13:00:10Z,ok,binance,RDN,BTC,Hit Pump Angels,,0.2698,1216.3,1,0.2698,4,-0.0336,
+981,2020-02-10,2020-02-10T20:00:14Z,ok,binance,WPR,BTC,Hit Pump Angels,,0.4792,1498.9,1,0.6250,6,-0.0222,
+982,2020-02-13,2020-02-13T20:00:06Z,ok,bittrex,MORE,BTC,Crypto Pump Squad;Hit Pump Angels,,,,,,,,exchange
+983,2020-02-16,2020-02-16T10:00:16Z,ok,crex24,CGEN,BTC,Hit Pump Angels,,,,,,,,exchange
+984,2020-02-20,2020-02-20T16:00:19Z,ok,binance,NAV,BTC,Coin Coach Signals;Hit Pump Angels,,0.3047,1192.0,1,0.3047,1,-0.0094,
+985,2020-02-26,2020-02-26T18:00:20Z,ok,binance,SYS,BTC,Binance Pump Signals,,0.1863,347.2,1,0.1863,1,-0.0836,
+986,2020-02-27,2020-02-27T16:00:17Z,ok,binance,DNT,BTC,Hit Pump Angels,,0.2000,1369.2,1,0.2000,0,-0.0250,
+987,2020-03-03,2020-03-03T15:59:54Z,ok,binance,NXS,BTC,Coin Coach Signals;Hit Pump Angels;Trading Crypto Guide,,0.2778,2446.0,1,0.2778,3,-0.0781,
+988,2020-03-04,2020-03-04T19:00:49Z,ok,binance,DNT,BTC,Hit Pump Angels,,0.1892,539.1,1,0.1892,0,-0.0723,
+989,2020-03-05,2020-03-05T15:59:23Z,ok,binance,VIA,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Fox;Crypto Guru,,0.1237,191.2,1,0.1451,13,0.0238,
+990,2020-03-08,2020-03-08T18:59:46Z,ok,binance,SNGLS,BTC,Baby Crypto Channel;Coin Coach Signals;Hit Pump Angels;Mega Signals Group;Whales Crypto Guide,,0.1805,1020.1,1,0.1805,1,-0.1503,
+991,2020-03-12,2020-03-12T16:02:07Z,ok,binance,QLC,BTC,Binance Pump Signals,,0.1690,129.9,1,0.1690,0,-0.1329,
+992,2020-03-12,2020-03-12T19:00:17Z,ok,binance,POA,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.2903,245.8,1,0.4129,24,0.0893,
+993,2020-03-13,2020-03-13T16:00:10Z,ok,binance,RDN,BTC,Coin Coach Signals;Trading Crypto Guide,,0.4386,925.8,1,0.4386,1,-0.1262,
+994,2020-03-13,2020-03-13T16:00:15Z,ok,binance,TCT,BTC,Binance Pump Signals,,0.1711,16.6,1,0.1711,0,-0.0588,
+995,2020-03-15,2020-03-15T20:00:13Z,ok,binance,NEBL,BTC,Hit Pump Angels;WHALE BINANCE GROUP PUMP,,0.0036,244.4,0,0.0036,0,-0.0563,
+996,2020-03-17,2020-03-17T15:55:01Z,ok,binance,BNT,BTC,Hit Pump Angels,,0.0113,285.0,0,0.0113,0,-0.0312,
+997,2020-03-18,2020-03-18T19:00:04Z,ok,binance,LUN,BTC,Crypto Pump Squad;Hit Pump Angels,,0.2223,891.4,1,0.2223,0,-0.0997,
+998,2020-03-19,2020-03-19T15:58:36Z,ok,binance,STORJ,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Fox;Crypto Guru,early,0.0651,80.3,1,0.1609,25,-0.0111,
+999,2020-03-21,2020-03-21T16:00:10Z,ok,binance,TNB,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.0500,588.0,1,0.0500,0,-0.1429,
+1000,2020-03-23,2020-03-23T16:00:17Z,ok,binance,TCT,BTC,Bitcoin Pump Group,,0.3580,110.1,1,0.5185,7,0.1429,
+1001,2020-03-24,2020-03-24T15:58:59Z,ok,binance,OAX,BTC,Binance Pump Signals;Bitcoin Pump Group,,0.2046,876.8,1,0.2046,1,-0.1346,
+1002,2020-03-24,2020-03-24T16:00:05Z,ok,binance,BRD,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru;Hit Pump Angels,,0.2074,175.1,1,0.2514,17,0.0379,
+1003,2020-03-25,2020-03-25T15:57:41Z,ok,binance,NXS,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Fox;Crypto Guru;Hit Pump Angels;WHALE BINANCE GROUP PUMP,early,0.1891,165.3,1,0.1891,2,-0.0473,
+1004,2020-03-26,2020-03-26T15:59:39Z,ok,binance,EDO,BTC,Binance Pump Signals;Bitcoin Pump Group;Hit Pump Angels;Trading Crypto Guide,,0.2178,989.0,1,0.4473,24,0.1744,
+1005,2020-03-27,2020-03-27T15:57:40Z,ok,binance,RLC,BTC,Baby Crypto Channel;Bitcoin Pump Group;Coin Coach Signals;Crypto Guru;Hit Pump Angels,early,0.4525,1238.4,1,0.4923,5,0.0158,
+1006,2020-03-27,2020-03-27T21:00:20Z,ok,binance,FUEL,BTC,Bitcoin Pump Group,,0.2895,248.2,1,0.2895,0,-0.1875,
+1007,2020-03-28,2020-03-28T17:00:13Z,ok,yobit,FUN,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+1008,2020-04-01,2020-04-01T17:00:04Z,ok,yobit,AOA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+1009,2020-04-02,2020-04-02T15:59:58Z,ok,binance,GRS,BTC,Binance Pump Signals;Bitcoin Pump Group;Hit Pump Angels;Trading Crypto Guide;WHALE BINANCE GROUP PUMP,,0.4362,1058.3,1,0.4362,1,0.0343,
+1010,2020-04-04,2020-04-04T15:58:08Z,ok,binance,GVT,BTC,Baby Crypto Channel;Bitcoin Pump Group;Coin Coach Signals;Crypto Guru;Hit Pump Angels,early,0.2449,1308.5,1,0.2449,0,-0.1689,
+1011,2020-04-04,2020-04-04T17:00:39Z,ok,yobit,MTH,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+1012,2020-04-07,2020-04-07T18:00:06Z,ok,binance,ARN,BTC,Crypto Pump Squad;Hit Pump Angels,,0.2526,314.5,1,0.2526,0,-0.0515,
+1013,2020-04-09,2020-04-09T20:00:01Z,ok,bittrex,AEON,BTC,Crypto Pump Squad,,,,,,,,exchange
+1014,2020-04-10,2020-04-10T15:58:17Z,ok,binance,ELF,BTC,Baby Crypto Channel;Crypto Guru;Hit Pump Angels,early,0.0883,572.2,1,0.0883,1,-0.0269,
+1015,2020-04-10,2020-04-10T16:00:20Z,ok,binance,GNT,BTC,Binance Pump Signals;Bitcoin Pump Group,,0.4519,1479.6,1,0.4519,1,0.0243,
+1016,2020-04-10,2020-04-10T17:00:05Z,ok,yobit,WPR,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+1017,2020-04-13,2020-04-13T11:59:07Z,ok,binance,VITE,BTC,Binance Trading 360,,0.1720,783.6,1,0.1720,0,-0.1243,
+1018,2020-04-14,2020-04-14T16:00:19Z,ok,binance,MITH,BTC,Binance Pump Signals;Bitcoin Pump Group,,0.0645,42.3,1,0.0645,0,-0.0484,
+1019,2020-04-14,2020-04-14T17:00:07Z,ok,yobit,SNT,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+1020,2020-04-15,2020-04-15T15:56:33Z,ok,binance,GVT,BTC,Binance Crypto Pumps;Binance Pump Signals;Bitcoin Pump Group;Hit Pump Angels;Trading Crypto Guide,,0.1686,1082.4,1,0.1686,1,-0.1074,
+1021,2020-04-19,2020-04-19T17:00:05Z,ok,yobit,WPR,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+1022,2020-04-20,2020-04-20T16:00:02Z,ok,binance,RLC,BTC,Baby Crypto Channel;Binance Crypto Pumps;Crypto Guru,,0.0253,244.9,0,0.0253,0,-0.0148,
+1023,2020-04-21,,unknown,binance,RDN,BTC,Crypto SignalT,,,,,,,,clock
+1024,2020-04-21,2020-04-21T20:00:02Z,ok,bittrex,MORE,BTC,Crypto Pump Squad,,,,,,,,exchange
+1025,2020-04-22,2020-04-22T17:00:44Z,ok,yobit,AOA,BTC,Alt the Way;Crypto Ninja Official,,,,,,,,exchange
+1026,2020-04-24,2020-04-24T15:59:21Z,ok,binance,BNT,BTC,Binance Crypto Pumps;Binance Pump Signals;Hit Pump Angels,,0.1277,1600.8,1,0.1277,0,-0.0677,
+1027,2020-05-04,2020-05-04T19:01:23Z,ok,binance,MDA,BTC,Binance Crypto Pumps;Bitcoin Pump Group;Hit Pump Angels,,0.0975,1161.6,1,0.0975,0,-0.0520,
+1028,2020-05-05,2020-05-05T16:00:30Z,ok,binance,CVC,BTC,Binance Pump Signals,,0.0747,270.5,1,0.0747,0,-0.0281,
+1029,2020-05-09,2020-05-09T16:00:24Z,ok,binance,AST,BTC,Binance Pump Signals;Bitcoin Pump Group,,0.1364,757.7,1,0.1364,0,-0.0694,
+1030,2020-05-14,2020-05-14T16:00:21Z,ok,binance,YOYO,BTC,Binance Pump Signals,,0.1558,299.3,1,0.1688,6,0.0244,
+1031,2020-05-14,2020-05-14T20:00:01Z,ok,bittrex,SIB,BTC,Crypto Pump Squad,,,,,,,,exchange
+1032,2020-05-19,2020-05-19T17:00:04Z,ok,yobit,LOOM,BTC,Crypto Ninja Official,,,,,,,,exchange
+1033,2020-05-19,2020-05-19T17:00:06Z,ok,yobit,ZLOOM,BTC,Alt the Way,,,,,,,,exchange
+1034,2020-05-19,2020-05-19T20:00:01Z,ok,bittrex,MORE,BTC,Crypto Pump Squad,,,,,,,,exchange
+1035,2020-05-26,2020-05-26T16:00:12Z,ok,binance,ONG,BTC,Altcoins Trading Signals;Hit Pump Angels,,0.6340,737.8,1,1.0890,15,0.1677,
+1036,2020-05-29,2020-05-29T15:59:47Z,ok,binance,VIA,BTC,Altcoins Trading Signals;Binance Crypto Pumps;Binance Pump Signals;Crypto SignalT;Hit Pump Angels;Mega Signals Group,,1.8650,1462.4,1,1.8650,1,0.1083,
+1037,2020-05-30,2020-05-30T16:00:14Z,ok,binance,NAS,BTC,Hit Pump Angels;Trading Crypto Guide,,0.8868,507.9,1,0.8868,0,-0.3659,
+1038,2020-06-02,2020-06-02T16:00:26Z,ok,binance,ARK,BTC,Coin Coach Signals,,0.3358,683.1,1,0.3358,1,-0.1883,
+1039,2020-06-03,2020-06-03T16:00:24Z,ok,binance,CTXC,BTC,Altcoins Trading Signals;Binance Crypto Pump Signals;Binance Pump Signals;Binance Signals;Binance Trading 360;Bitcoin Pump Group;Hit Pump Angels;Trading Crypto Guide,,2.1214,2991.9,1,2.1214,0,-0.4007,
+1040,2020-06-08,2020-06-08T16:05:40Z,ok,binance,PPT,BTC,Binance Crypto Pumps;Binance Pump Signals;Bitcoin Pump Group;Hit Pump Angels;Trading Crypto Guide,,0.6581,1638.1,1,0.6581,0,-0.2635,
+1041,2020-06-10,2020-06-10T15:59:36Z,ok,binance,VIA,BTC,Binance Crypto Pump Signals;Binance Pump Signals;Binance Signals;Bitcoin Pump Group,,0.4487,448.1,1,0.4487,0,-0.2958,
+1042,2020-06-13,2020-06-13T16:00:22Z,ok,binance,QSP,BTC,Binance Crypto Pump Signals;Binance Pump Signals;Binance Signals;Bitcoin Pump Group;Hit Pump Angels,,0.4258,240.6,1,0.4306,12,0.0225,
+1043,2020-06-14,2020-06-14T16:00:08Z,ok,binance,NEBL,BTC,Bitcoin Pump Group;Bitmex Binance Whales Signals,,0.2797,648.0,1,0.2797,0,-0.1163,
+1044,2020-06-15,2020-06-15T16:00:24Z,ok,binance,GXS,BTC,Binance Pump Signals;Binance Signals;Bitcoin Pump Group;Hit Pump Angels;Whales Crypto Guide,,0.3197,930.8,1,0.3197,0,-0.1054,
+1045,2020-06-15,2020-06-15T16:17:03Z,ok,binance,GXS,BTC,Binance Crypto Pump Signals,,0.0279,37.8,0,0.0279,0,-0.0360,
+1046,2020-06-24,2020-06-24T16:00:28Z,ok,binance,EVX,BTC,Binance Crypto Pump Signals;Binance Pump Signals;Binance Signals;Bitcoin Pump Group,,0.1254,35.8,1,0.1254,0,-0.0330,
+1047,2020-06-24,,unknown,binance,EVX,BTC,Binance Pump Coin,,,,,,,,clock
+1048,2020-06-28,2020-06-28T16:00:08Z,ok,binance,OAX,BTC,Bitmex Binance Whales Signals;Coin Coach Signals;Whales Crypto Guide,,0.4948,2232.9,1,0.4948,3,-0.1118,
+1049,2020-06-29,2020-06-29T16:00:26Z,ok,binance,QSP,BTC,Hit Pump Angels,,0.2740,1596.5,1,0.3379,8,0.0000,
+1050,2020-07-02,,unknown,binance,TCT,BTC,Crypto SignalT,,,,,,,,clock
+1051,2020-07-04,2020-07-04T15:59:51Z,ok,binance,GVT,BTC,Binance Crypto Pump Signals;Binance Pump Coin;Binance Signals;Binance Trading 360;Hit Pump Angels,,0.1720,2050.7,1,0.1720,3,-0.1185,
+1052,2020-07-07,2020-07-07T16:00:07Z,ok,binance,ADX,BTC,Binance Crypto Pump Signals;Binance Pump Coin;Binance Signals;Bitmex Binance Whales Signals;Coin Coach Signals;Hit Pump Angels,,0.2658,2547.2,1,0.2658,0,-0.1094,
+1053,2020-07-07,2020-07-07T16:00:37Z,ok,binance,CTXC,BTC,Bitcoin Pump Group,,0.0873,210.0,1,0.0873,0,-0.0323,
+1054,2020-07-10,2020-07-10T17:00:45Z,ok,binance,CTXC,BTC,Hit Pump Angels,,0.1907,378.7,1,0.1907,0,0.0099,
+1055,2020-07-10,,unknown,binance,GO,BTC,Crypto SignalT,,,,,,,,clock
+1056,2020-07-13,2020-07-13T15:55:27Z,ok,binance,SNM,BTC,Bitcoin Pump Group;WHALE BINANCE GROUP PUMP,,0.0248,5.3,0,0.0248,1,-0.0164,
+1057,2020-07-14,,unknown,binance,OST,BTC,Crypto SignalT,,,,,,,,clock
+1058,2020-07-16,2020-07-16T18:00:02Z,ok,binance,SYS,BTC,Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels,,0.2570,1560.1,1,0.2570,2,-0.1370,
+1059,2020-07-21,2020-07-21T16:00:15Z,ok,binance,NXS,BTC,Binance Trading 360;Bitcoin Pump Group;Hit Pump Angels,,0.2234,981.6,1,0.2234,1,-0.1235,
+1060,2020-07-22,,unknown,binance,SNT,BTC,Crypto SignalT,,,,,,,,clock
+1061,2020-07-24,2020-07-24T17:00:12Z,ok,binance,ELF,BTC,Binance Pump Coin;Binance Pump Signals;Hit Pump Angels,,0.1305,443.7,1,0.1305,0,0.0041,
+1062,2020-07-28,2020-07-28T16:00:25Z,ok,binance,POA,BTC,Binance Pump Signals,,0.1608,92.5,1,0.2238,5,0.0408,
+1063,2020-07-30,2020-07-30T18:00:03Z,ok,binance,VIB,BTC,Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels,,0.6180,638.8,1,0.6180,2,-0.0735,
+1064,2020-08-02,2020-08-02T16:00:22Z,ok,binance,NXS,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.3333,1894.6,1,0.3333,0,-0.1548,
+1065,2020-08-04,2020-08-04T18:00:02Z,ok,binance,PPT,BTC,Binance Pump Signals;Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels,,0.4879,886.8,1,0.4879,0,0.0338,
+1066,2020-08-09,,unknown,binance,GVT,BTC,Binance Top Signals,,,,,,,,clock
+1067,2020-08-09,,unknown,binance,ADX,BTC,Binance Top Signals,,,,,,,,clock
+1068,2020-08-25,2020-08-25T18:00:02Z,ok,binance,RDN,BTC,Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels,,0.3829,468.6,1,0.3840,5,-0.1969,
+1069,2020-09-06,2020-09-06T16:00:17Z,ok,binance,QLC,BTC,Binance Trading 360;Hit Pump Angels,,0.2737,224.5,1,0.2737,0,0.0000,
+1070,2020-09-06,2020-09-06T18:00:05Z,ok,binance,RDN,BTC,Bitcoin Pump Group,,0.0766,38.8,1,0.0850,5,-0.0249,
+1071,2020-09-08,2020-09-08T16:00:13Z,ok,binance,STPT,BTC,Binance Trading 360;Hit Pump Angels,,0.1696,65.3,1,0.1696,2,0.0000,
+1072,2020-09-10,2020-09-10T18:00:45Z,ok,binance,QSP,BTC,Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels,late,0.2966,606.6,1,0.2966,3,-0.0664,
+1073,2020-09-16,2020-09-16T16:00:25Z,ok,binance,CDT,BTC,Binance Pump Signals,,0.1912,265.2,1,0.1912,1,-0.1169,
+1074,2020-09-17,2020-09-17T17:59:57Z,ok,binance,GVT,BTC,Binance Pump Signals;Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels,,0.3534,995.2,1,0.3534,1,-0.1782,
+1075,2020-10-17,2020-10-17T16:00:06Z,ok,binance,RDN,BTC,Binance Trading 360;Crypto Pump Squad;Hit Pump Angels,,0.2926,1055.8,1,0.2926,0,-0.1118,
+1076,2020-10-18,2020-10-18T18:00:00Z,ok,binance,OAX,BTC,Binance Trading 360;Crypto Pump Squad;Hit Pump Angels,,0.4147,1833.7,1,0.4147,2,-0.0234,
+1077,2020-10-21,2020-10-21T18:00:10Z,ok,binance,PPT,BTC,Crypto Pump Squad,,0.2638,903.7,1,0.2638,0,-0.1678,
+1078,2020-10-30,2020-10-30T16:00:28Z,ok,binance,DUSK,BTC,Binance Trading 360;Hit Pump Angels,late,0.8092,421.6,1,0.9243,5,0.1200,
+1079,2020-10-31,2020-10-31T17:00:15Z,ok,kucoin,NWC,BTC,Crypto Ninja Official,,,,,,,,exchange
+1080,2020-10-31,2020-10-31T17:00:18Z,ok,yobit,NWC,BTC,Alt the Way,,,,,,,,exchange
+1081,2020-11-01,2020-11-01T18:00:10Z,ok,binance,YOYO,BTC,Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels,,0.2787,803.8,1,0.2787,2,-0.1351,
+1082,2020-11-02,2020-11-02T06:59:48Z,ok,binance,ARDR,BTC,Altcoins Trading Signals,,0.0267,349.2,0,0.0267,1,-0.0551,
+1083,2020-11-02,2020-11-02T16:00:21Z,ok,binance,ARDR,BTC,Binance Trading 360;Bitcoin Pump Group;Hit Pump Angels,,0.5952,403.9,1,0.5952,1,-0.2813,
+1084,2020-11-04,2020-11-04T17:00:07Z,ok,binance,APPC,BTC,Binance Trading 360;Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels;Mega Signals Group;Whales Crypto Guide,,0.2137,1479.5,1,0.2137,2,-0.1596,
+1085,2020-11-05,2020-11-05T16:00:04Z,ok,binance,OAX,BTC,Bitcoin Pump Group;Crypto Pump Squad;Hit Pump Angels,,0.2278,438.7,1,0.2278,0,-0.0146,
+1086,2020-11-06,2020-11-06T20:00:10Z,ok,binance,NXS,BTC,Crypto Pump Squad;Hit Pump Angels,,0.2634,253.7,1,0.2634,2,-0.1222,
+1087,2020-11-09,2020-11-09T16:00:25Z,ok,binance,BRD,BTC,Binance Trading 360;Hit Pump Angels,,0.4920,932.9,1,0.4920,0,-0.2221,
+1088,2020-11-14,2020-11-14T18:00:19Z,ok,binance,BCPT,BTC,Hit Pump Angels,,0.1377,218.8,1,0.1377,1,-0.1097,
+1089,2020-11-18,2020-11-18T18:00:16Z,ok,binance,APPC,BTC,Binance Crypto Pumps;Hit Pump Angels,,0.2031,543.3,1,0.2031,0,-0.1307,
+1090,2020-11-27,2020-11-27T18:00:12Z,ok,binance,APPC,BTC,Cryptic Trading,,0.2667,355.7,1,0.2667,2,-0.0132,
+1091,2020-11-27,2020-11-27T21:00:06Z,ok,binance,MDA,BTC,BINANCE_DAY;Binance Crypto Pumps;Hit Pump Angels,,0.1138,811.8,1,0.1173,10,-0.0053,
+1092,2020-12-02,2020-12-02T18:00:13Z,ok,binance,NEBL,BTC,Binance Crypto Pumps;Hit Pump Angels,,0.1485,1117.2,1,0.1485,0,-0.1591,
+1093,2020-12-03,2020-12-03T18:00:05Z,ok,binance,NXS,BTC,Cryptic Trading,,0.1814,168.7,1,0.1814,0,-0.0615,
+1094,2020-12-04,2020-12-04T23:01:50Z,ok,binance,PNT,BTC,Hit Pump Angels,,0.6942,1304.9,1,0.6942,1,-0.2438,
+1095,2020-12-06,2020-12-06T18:00:21Z,ok,binance,BRD,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.0825,243.4,1,0.0825,3,-0.0598,
+1096,2020-12-11,2020-12-11T18:00:22Z,ok,binance,PIVX,BTC,Hit Pump Angels,,0.0398,307.6,1,0.0631,8,-0.0297,
+1097,2020-12-15,2020-12-15T18:00:35Z,ok,binance,NEBL,BTC,Hit Pump Angels,,0.1077,833.4,1,0.1077,0,-0.1924,
+1098,2020-12-20,2020-12-20T18:00:11Z,ok,binance,VIB,BTC,Hit Pump Angels,,0.1275,76.8,1,0.1275,2,-0.1712,
+1099,2020-12-23,2020-12-23T18:00:11Z,ok,binance,NAS,BTC,Binance Trading 360;Hit Pump Angels,,0.1594,202.8,1,0.2319,5,-0.1319,
+1100,2020-12-26,2020-12-26T18:00:18Z,ok,binance,EVX,BTC,Hit Pump Angels,,0.1561,190.3,1,0.1561,2,-0.1599,
+1101,2020-12-26,2020-12-26T21:00:16Z,ok,binance,DLT,BTC,Hit Pump Angels,,5.3494,7582.5,1,5.3494,1,-0.2336,
+1102,2020-12-27,2020-12-27T18:00:15Z,ok,binance,NXS,BTC,Binance Crypto Pumps;Cryptic Trading,,0.3678,1023.0,1,0.3678,0,-0.1686,
+1103,2020-12-29,2020-12-29T18:00:10Z,ok,binance,EVX,BTC,Bitcoin Pump Group;Hit Pump Angels,,0.0879,218.1,1,0.0879,0,-0.0871,
+1104,2020-12-31,2020-12-31T17:00:19Z,ok,binance,IDEX,BTC,Bitcoin Pump Group;Coin Coach Signals;Hit Pump Angels;Mega Signals Group,,1.0000,2306.1,1,1.0000,3,-0.0899,
+1105,2021-01-01,2021-01-01T21:00:25Z,ok,binance,APPC,BTC,Cryptic Trading,,0.2766,751.1,1,0.2766,1,-0.1739,
+1106,2021-01-02,2021-01-02T21:00:22Z,ok,binance,NEBL,BTC,Bitcoin Pump Group;Hit Pump Angels,,9.1238,7249.3,1,9.1238,0,-0.8348,
+1107,2021-01-03,2021-01-03T17:00:11Z,ok,binance,MDA,BTC,Binance Trading 360;Hit Pump Angels,,0.1314,192.7,1,0.1314,0,-0.3136,
+1108,2021-01-06,2021-01-06T16:00:04Z,ok,binance,QLC,BTC,Binance Trading 360;Trading Crypto Guide,,1.0698,2170.6,1,1.0698,2,-0.0645,
+1109,2021-01-07,2021-01-07T15:59:28Z,ok,binance,CTXC,BTC,Binance Trading 360;Hit Pump Angels,,0.7126,1261.1,1,0.7126,0,-0.2444,
+1110,2021-01-07,2021-01-07T21:00:07Z,ok,binance,RCN,BTC,Binance Crypto Pumps;Hit Pump Angels,,1.5745,1831.5,1,1.5745,0,-0.3600,
+1111,2021-01-08,2021-01-08T17:00:14Z,ok,binance,VIB,BTC,Hit Pump Angels,,0.1667,155.3,1,0.1667,0,-0.1884,
+1112,2021-01-08,2021-01-08T21:00:07Z,ok,binance,SNM,BTC,Cryptic Trading;WHALE BINANCE GROUP PUMP,early,0.5217,538.6,1,0.5217,0,-0.2941,
+1113,2021-01-09,2021-01-09T13:00:23Z,ok,binance,BCPT,BTC,Binance Trading 360,,0.6625,1062.7,1,0.6625,1,-0.1553,
+1114,2021-01-09,2021-01-09T21:00:18Z,ok,binance,EVX,BTC,Binance Crypto Pumps;Binance Trading 360;Hit Pump Angels;WHALE BINANCE GROUP PUMP,,2.3607,4396.1,1,2.3607,0,-0.5963,
+1115,2021-01-10,2021-01-10T17:00:15Z,ok,binance,RCN,BTC,Hit Pump Angels,,0.1154,235.6,1,0.1154,0,-0.2023,
+1116,2021-01-10,2021-01-10T18:00:25Z,ok,binance,STPT,BTC,BINANCE_DAY,,0.0652,47.9,1,0.0652,0,-0.0208,
+1117,2021-01-11,2021-01-11T16:00:17Z,ok,binance,ONG,BTC,Binance Crypto Pumps;Binance Trading 360;Hit Pump Angels,,0.3323,439.8,1,0.3323,0,-0.0307,
+1118,2021-01-11,2021-01-11T21:00:05Z,ok,binance,SNGLS,BTC,Cryptic Trading,,0.6000,1041.2,1,0.6000,0,-0.2174,
+1119,2021-01-13,2021-01-13T21:00:06Z,ok,binance,APPC,BTC,Binance Trading 360;Cryptic Trading,,0.4217,342.8,1,0.4217,0,-0.2407,
+1120,2021-01-14,2021-01-14T21:00:15Z,ok,binance,NAS,BTC,Binance Crypto Pumps;WHALE BINANCE GROUP PUMP,early,1.6667,1102.1,1,1.6667,0,-0.0641,
+1121,2021-01-15,2021-01-15T17:00:15Z,ok,binance,NXS,BTC,Hit Pump Angels,,0.1516,443.9,1,0.1516,4,-0.1610,
+1122,2021-01-17,2021-01-17T17:00:15Z,ok,binance,IDEX,BTC,Hit Pump Angels,,0.0526,254.4,1,0.1404,16,-0.0583,
+1123,2021-01-18,2021-01-18T17:00:39Z,ok,binance,STEEM,BTC,Binance Crypto Pumps,,0.2210,300.6,1,0.2210,0,-0.0825,
+1124,2021-01-20,2021-01-20T17:00:00Z,ok,binance,SNM,BTC,Binance Crypto Pumps;Cryptic Trading;WHALE BINANCE GROUP PUMP,,0.5714,1643.5,1,0.5714,1,-0.2791,
+1125,2021-01-23,2021-01-23T21:00:25Z,ok,binance,GVT,BTC,Binance Crypto Pumps;Hit Pump Angels;WHALE BINANCE GROUP PUMP,early,0.9042,2380.0,1,0.9042,0,-0.4176,
+1126,2021-01-27,2021-01-27T19:00:43Z,ok,binance,DLT,BTC,Binance Crypto Pumps,,0.3041,452.7,1,0.3041,0,-0.1799,
+1127,2021-01-30,,unknown,binance,EVX,BTC,Crypto SignalT,,,,,,,,clock
+1128,2021-01-31,2021-01-31T17:00:19Z,ok,binance,APPC,BTC,WHALE BINANCE GROUP PUMP,early,3.3478,1981.0,1,3.3478,0,-0.2035,
+1129,2021-01-31,2021-01-31T21:00:05Z,ok,binance,PNT,BTC,Binance Crypto Pumps;Hit Pump Angels;WHALE BINANCE GROUP PUMP,early,11.6984,9279.5,1,11.6984,0,-0.0610,
+1130,2021-02-02,2021-02-02T18:00:35Z,ok,binance,RDN,BTC,Trading Crypto Guide,,0.2908,189.6,1,0.2908,0,-0.1606,
+1131,2021-02-03,2021-02-03T21:00:11Z,ok,binance,SKY,BTC,Binance Crypto Pumps;Hit Pump Angels,,16.2382,4867.7,1,16.2382,0,-0.7638,
+1132,2021-02-04,2021-02-04T17:00:13Z,ok,binance,FIO,BTC,Binance Trading 360;Hit Pump Angels,,0.2956,414.7,1,0.2956,1,-0.2604,
+1133,2021-02-04,2021-02-04T20:00:01Z,ok,bittrex,AEON,BTC,Crypto Pump Squad,,,,,,,,exchange
+1134,2021-02-05,2021-02-05T21:00:08Z,ok,binance,VIB,BTC,Binance Crypto Pumps;Hit Pump Angels;WHALE BINANCE GROUP PUMP,,5.0885,4400.7,1,5.0885,0,-0.4817,
+1135,2021-02-09,,unknown,binance,ARDR,BTC,Crypto SignalT,,,,,,,,clock
+1136,2021-02-10,2021-02-10T21:00:14Z,ok,binance,MDA,BTC,Binance Crypto Pumps;WHALE BINANCE GROUP PUMP,,2.7920,3291.1,1,2.7920,0,-0.4573,
+1137,2021-02-13,2021-02-13T17:00:05Z,ok,binance,SKY,BTC,Coin Coach Signals;Cryptic Trading;Mega Signals Group,,1.0532,461.9,1,1.0532,0,-0.4335,
+1138,2021-02-13,2021-02-13T21:00:09Z,ok,binance,NEBL,BTC,Binance Crypto Pumps;Hit Pump Angels;WHALE BINANCE GROUP PUMP,,0.8886,686.9,1,0.8886,0,-0.0779,
+1139,2021-02-16,2021-02-16T17:00:16Z,ok,binance,VIB,BTC,Trading Crypto Guide,,0.4915,204.0,1,0.5085,8,-0.0602,
+1140,2021-02-18,2021-02-18T18:00:09Z,ok,binance,WPR,BTC,Trading Crypto Guide,,0.4773,751.7,1,0.4773,0,-0.0508,
+1141,2021-02-20,2021-02-20T17:00:05Z,ok,binance,GVT,BTC,Hit Pump Angels;WHALE BINANCE GROUP PUMP,,0.7965,928.8,1,0.7965,0,-0.1467,
+1142,2021-02-21,2021-02-21T17:00:04Z,ok,binance,NXS,BTC,Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Hit Pump Angels;Mega Signals Group;WHALE BINANCE GROUP PUMP,,2.4014,2076.6,1,2.4014,0,-0.5605,
+1143,2021-02-22,2021-02-22T17:00:39Z,ok,binance,RDN,BTC,Hit Pump Angels,,0.7304,537.6,1,0.7696,17,-0.0957,
+1144,2021-02-23,2021-02-23T16:00:07Z,ok,binance,CDT,BTC,Trading Crypto Guide,,0.6176,1019.7,1,0.6176,0,-0.0476,
+1145,2021-02-24,2021-02-24T17:00:13Z,ok,binance,BRD,BTC,Hit Pump Angels,,0.4138,831.2,1,0.4138,0,-0.2321,
+1146,2021-03-01,2021-03-01T17:00:14Z,ok,binance,MTH,BTC,Hit Pump Angels,,0.2830,948.2,1,0.2830,0,-0.1552,
+1147,2021-03-07,2021-03-07T17:00:04Z,ok,binance,PPT,BTC,Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Hit Pump Angels;Mega Signals Group;WHALE BINANCE GROUP PUMP,,2.5314,931.7,1,2.5314,0,-0.4358,
+1148,2021-03-07,,unknown,binance,BTS,BTC,Crypto SignalT,,,,,,,,clock
+1149,2021-03-10,2021-03-10T16:00:06Z,ok,binance,NXS,BTC,Trading Crypto Guide,,0.3573,639.0,1,0.3573,1,-0.1282,
+1150,2021-03-13,,unknown,binance,VIA,BTC,Crypto SignalT,,,,,,,,clock
+1151,2021-03-18,2021-03-18T17:00:14Z,ok,binance,CTXC,BTC,Hit Pump Angels,,0.2316,686.8,1,0.3768,6,-0.0067,
+1152,2021-03-21,2021-03-21T17:00:21Z,ok,binance,MDA,BTC,WHALE BINANCE GROUP PUMP,,0.4589,191.2,1,0.4589,0,0.1130,
+1153,2021-03-27,2021-03-27T18:30:00Z,ok,binance,REQ,BTC,Crypto Coin Pump Signals,,0.1071,129.2,1,0.1071,0,-0.0302,
+1154,2021-03-27,2021-03-27T20:00:25Z,ok,binance,GVT,BTC,BINANCE_DAY,,0.1261,117.7,1,0.1261,0,-0.0248,
+1155,2021-03-28,2021-03-28T17:00:04Z,ok,binance,PIVX,BTC,Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Hit Pump Angels;Mega Signals Group,early,1.4197,5559.4,1,1.4197,0,-0.5272,
+1156,2021-03-28,,unknown,binance,LRC,BTC,Crypto SignalT,,,,,,,,clock
+1157,2021-04-04,2021-04-04T20:00:01Z,ok,kucoin,BCHA,USDT,Crypto Coin Pump Signals,,,,,,,,exchange
+1158,2021-04-11,2021-04-11T17:00:05Z,ok,binance,VIA,BTC,Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Mega Signals Group;WHALE BINANCE GROUP PUMP,,1.6221,956.1,1,1.6221,0,-0.4279,
+1159,2021-04-12,2021-04-12T17:00:20Z,ok,binance,ONG,BTC,Hit Pump Angels,,0.1429,607.0,1,0.1534,8,-0.0577,
+1160,2021-04-15,2021-04-15T13:41:58Z,ok,binance,PPT,BTC,Binance Pump Time CZ,,-0.0004,0.3,0,0.0299,52,0.0034,
+1161,2021-04-15,2021-04-15T18:00:10Z,ok,binance,CDT,BTC,Trading Crypto Guide,,0.6974,1882.0,1,0.6974,2,0.0594,
+1162,2021-04-21,2021-04-21T16:00:12Z,ok,binance,WPR,BTC,Trading Crypto Guide,,0.6500,2948.9,1,0.6500,0,-0.0690,
+1163,2021-04-21,2021-04-21T21:00:13Z,ok,binance,VIA,BTC,Binance Crypto Pumps,,1.1304,1585.4,1,1.1304,0,-0.5223,
+1164,2021-04-23,2021-04-23T16:00:07Z,ok,binance,QLC,BTC,Trading Crypto Guide,,0.5252,762.7,1,0.5252,1,-0.1579,
+1165,2021-04-24,2021-04-24T21:00:12Z,ok,binance,RDN,BTC,WHALE BINANCE GROUP PUMP,,0.2704,470.0,1,0.2704,0,-0.2286,
+1166,2021-04-25,2021-04-25T17:00:10Z,ok,binance,IDEX,BTC,Binance Crypto Pumps;Binance Pump Time CZ;Coin Coach Signals;Cryptic Trading;Mega Signals Group;WHALE BINANCE GROUP PUMP,,0.5244,2772.1,1,0.5244,0,-0.3191,
+1167,2021-05-01,2021-05-01T17:00:08Z,ok,binance,DLT,BTC,Binance Pump Time CZ;WHALE BINANCE GROUP PUMP,,0.6705,2686.9,1,0.6705,0,-0.1425,
+1168,2021-05-01,2021-05-01T18:00:00Z,ok,kucoin,SDT,USDT,Crypto Coin Pump Signals,,,,,,,,exchange
+1169,2021-05-03,,unknown,binance,DLT,BTC,Crypto SignalT,,,,,,,,clock
+1170,2021-05-08,2021-05-08T18:00:00Z,ok,kucoin,SDT,USDT,Crypto Coin Pump Signals,,,,,,,,exchange
+1171,2021-05-09,2021-05-09T17:00:02Z,ok,binance,WPR,BTC,Binance Crypto Pumps;Binance Pump Time CZ,,0.2927,1141.0,1,0.2927,1,-0.1584,
+1172,2021-05-11,2021-05-11T16:00:08Z,ok,binance,QLC,BTC,BINANCE_DAY;Trading Crypto Guide,,0.4599,713.8,1,0.4599,0,-0.1639,
+1173,2021-05-15,2021-05-15T18:00:00Z,ok,kucoin,JST,USDT,Crypto Coin Pump Signals,,,,,,,,exchange
+1174,2021-05-16,2021-05-16T17:00:01Z,ok,binance,DLT,BTC,Binance Crypto Pumps;Binance Pump Time CZ,,0.2101,1181.0,1,0.2101,0,-0.0534,
+1175,2021-05-21,2021-05-21T16:00:07Z,ok,binance,NEBL,BTC,BINANCE_DAY;Trading Crypto Guide,,0.2402,1060.3,1,0.3321,6,-0.1115,
+1176,2021-05-21,2021-05-21T20:00:00Z,ok,kucoin,DODO,USDT,Crypto Coin Pump Signals,,,,,,,,exchange
+1177,2021-05-23,,unknown,kucoin,MXC,USDT,Crypto Haven Signals,,,,,,,,exchange
+1178,2021-05-26,2021-05-26T17:00:02Z,ok,binance,NXS,BTC,Binance Crypto Pumps;Cryptic Trading,,0.4582,2042.2,1,0.4582,0,-0.2841,
+1179,2021-05-30,2021-05-30T17:00:02Z,ok,binance,OAX,BTC,Binance Crypto Pumps;Binance Pump Time CZ;Coin Coach Signals;Crypto Coin Pump Signals;Mega Signals Group;WHALE BINANCE GROUP PUMP,,0.4957,1375.7,1,0.4957,0,-0.3942,
+1180,2021-05-30,,unknown,binance,DLT,BTC,Crypto SignalT,,,,,,,,clock
+1181,2021-06-05,2021-06-05T18:00:00Z,ok,kucoin,WOM,USDT,Crypto Coin Pump Signals;Crypto Haven Signals,,,,,,,,exchange
+1182,2021-06-06,2021-06-06T17:00:02Z,ok,binance,MTH,BTC,Binance Crypto Pumps,,0.1714,804.6,1,0.1714,0,-0.0513,
+1183,2021-06-06,2021-06-06T17:00:08Z,ok,binance,CND,BTC,Binance Pump Time CZ;WHALE BINANCE GROUP PUMP,,0.3788,2905.1,1,0.3788,0,-0.2727,
+1184,2021-06-10,,unknown,hotbit,BDO,USDT,Crypto Haven Signals,,,,,,,,exchange
+1185,2021-06-13,2021-06-13T16:00:03Z,ok,binance,QSP,BTC,Trading Crypto Guide,,0.1724,931.9,1,0.1724,0,-0.0775,
+1186,2021-06-13,2021-06-13T17:01:25Z,ok,binance,FIO,BTC,Binance Crypto Pumps,,0.1659,155.5,1,0.1659,2,-0.0297,
+1187,2021-06-14,,unknown,binance,STMX,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1188,2021-06-15,2021-06-15T16:00:01Z,ok,binance,REP,BTC,Trading Crypto Guide,,0.0941,182.3,1,0.0941,0,0.0008,
+1189,2021-06-16,,unknown,binance,BLZ,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1190,2021-06-16,2021-06-16T16:00:01Z,ok,binance,ARK,BTC,Trading Crypto Guide,,0.0660,189.1,1,0.0660,0,-0.0323,
+1191,2021-06-17,,unknown,binance,NKN,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1192,2021-06-19,,unknown,kucoin,CGG,USDT,Crypto Haven Signals,,,,,,,,exchange
+1193,2021-06-20,2021-06-20T17:00:04Z,ok,binance,WABI,BTC,Binance Crypto Pumps;Binance Pump Time CZ;Crypto Coin Pump Signals;Mega Signals Group,,0.2745,1235.3,1,0.2745,0,-0.3475,
+1194,2021-06-21,,unknown,binance,INJ,USDT,Wisdom Community ( Crypto Won ),late,,,,,,,clock
+1195,2021-06-23,,unknown,hotbit,XTK,USDT,Crypto Haven Signals,,,,,,,,exchange
+1196,2021-06-27,2021-06-27T17:00:03Z,ok,binance,MTH,BTC,Binance Crypto Pumps;Binance Pump Time CZ,,0.2600,1528.5,1,0.2600,1,-0.1639,
+1197,2021-06-27,,unknown,kucoin,FLY,USDT,Crypto Haven Signals,,,,,,,,exchange
+1198,2021-07-05,,unknown,binance,NKN,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1199,2021-07-10,,unknown,pancakeswap,SHRF,BTC,Cake Moon Pumps,,,,,,,,exchange
+1200,2021-07-11,,unknown,pancakeswap,MCT,BTC,Cake Moon Pumps,,,,,,,,exchange
+1201,2021-07-11,2021-07-11T17:00:02Z,ok,binance,POA,BTC,Binance Crypto Pumps;Binance Pump Time CZ;Cryptic Trading;Crypto Coin Pump Signals;Mega Signals Group;WHALE BINANCE GROUP PUMP,,0.3208,1903.3,1,0.3208,0,-0.2907,
+1202,2021-07-11,,unknown,binance,BTS,USDT,Crypto SignalT,,,,,,,,clock
+1203,2021-07-14,,unknown,pancakeswap,BBEL,BTC,Cake Moon Pumps,,,,,,,,exchange
+1204,2021-07-15,,unknown,pancakeswap,SDOGE,BTC,Cake Moon Pumps,,,,,,,,exchange
+1205,2021-07-19,,unknown,pancakeswap,HRCL,BTC,Cake Moon Pumps,,,,,,,,exchange
+1206,2021-07-25,,unknown,pancakeswap,RYTK,BTC,Cake Moon Pumps,,,,,,,,exchange
+1207,2021-07-25,2021-07-25T17:00:01Z,ok,binance,DREP,BTC,Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Crypto Coin Pump Signals;Mega Signals Group;WHALE BINANCE GROUP PUMP,,0.3699,5510.4,1,0.3699,3,-0.1779,
+1208,2021-07-25,,unknown,binance,BZRX,USDT,Crypto SignalT,,,,,,,,clock
+1209,2021-07-26,,unknown,pancakeswap,CRUMB,BTC,Cake Moon Pumps,,,,,,,,exchange
+1210,2021-07-27,,unknown,pancakeswap,HONOR,BTC,Cake Moon Pumps,,,,,,,,exchange
+1211,2021-07-28,,unknown,pancakeswap,CREA,BTC,Cake Moon Pumps,,,,,,,,exchange
+1212,2021-07-28,,unknown,kucoin,DORA,USDT,Crypto Haven Signals,,,,,,,,exchange
+1213,2021-07-29,,unknown,pancakeswap,FAST,BTC,Cake Moon Pumps,,,,,,,,exchange
+1214,2021-08-01,2021-08-01T17:00:02Z,ok,binance,NXS,BTC,Binance Crypto Pumps,,0.0784,149.4,1,0.0784,0,-0.0689,
+1215,2021-08-02,2021-08-02T12:00:03Z,ok,binance,FUN,BTC,Baby Crypto Channel;Crypto Guru,,0.2083,329.7,1,0.2083,4,0.0000,
+1216,2021-08-03,,unknown,pancakeswap,GUA,BTC,Cake Moon Pumps,,,,,,,,exchange
+1217,2021-08-07,,unknown,pancakeswap,CRACK,BTC,Cake Moon Pumps,,,,,,,,exchange
+1218,2021-08-08,,unknown,binance,LIT,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1219,2021-08-08,2021-08-08T17:00:08Z,ok,binance,EZ,BTC,Binance Trading 360;Cryptic Trading;Crypto Coin Pump Signals;Mega Signals Group,,2.9086,5151.0,1,2.9086,0,-0.6671,
+1220,2021-08-09,,unknown,pancakeswap,GTEA,BTC,Cake Moon Pumps,,,,,,,,exchange
+1221,2021-08-10,,unknown,binance,HBAR,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1222,2021-08-11,,unknown,binance,OCEAN,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1223,2021-08-11,,unknown,binance,BTS,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1224,2021-08-12,,unknown,pancakeswap,HGR,BTC,Cake Moon Pumps,,,,,,,,exchange
+1225,2021-08-13,,unknown,pancakeswap,GIN,BTC,Cake Moon Pumps,,,,,,,,exchange
+1226,2021-08-14,,unknown,binance,UNFI,USDT,Wisdom Community ( Crypto Won ),futures;late,,,,,,,futures
+1227,2021-08-16,,unknown,binance,SKL,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1228,2021-08-16,,unknown,pancakeswap,ORB,BTC,Cake Moon Pumps,,,,,,,,exchange
+1229,2021-08-17,,unknown,pancakeswap,SBSC,BTC,Cake Moon Pumps,,,,,,,,exchange
+1230,2021-08-17,2021-08-17T15:00:02Z,ok,binance,BRD,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru,,1.0091,12413.0,1,1.0091,1,-0.3161,
+1231,2021-08-19,,unknown,binance,SFP,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1232,2021-08-22,2021-08-22T17:00:09Z,ok,binance,NAS,BTC,Binance Crypto Pumps;Binance Trading 360;Cryptic Trading;Crypto Coin Pump Signals;Mega Signals Group;WHALE BINANCE GROUP PUMP,,1.4733,6377.5,1,1.4733,0,-0.3400,
+1233,2021-08-24,,unknown,pancakeswap,SBSC,BTC,Cake Moon Pumps,,,,,,,,exchange
+1234,2021-08-24,2021-08-24T15:00:03Z,ok,binance,NEBL,BTC,Baby Crypto Channel;Coin Coach Signals;Crypto Guru;Crypto Signals,,0.5709,2481.6,1,0.5709,0,-0.3735,
+1235,2021-08-25,,unknown,binance,BZRX,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1236,2021-08-26,,unknown,kucoin,MXC,USDT,Crypto Haven Signals,,,,,,,,exchange
+1237,2021-08-29,2021-08-29T17:00:16Z,ok,binance,BRD,BTC,Binance Crypto Pumps;WHALE BINANCE GROUP PUMP,,0.5338,1850.7,1,0.5338,0,-0.1737,
+1238,2021-08-31,,unknown,binance,KEEP,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1239,2021-09-05,2021-09-05T17:00:05Z,ok,binance,VIB,BTC,Baby Crypto Channel;Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Crypto Coin Pump Signals;Crypto Guru;Hit Pump Angels;Mega Signals Group;WHALE BINANCE GROUP PUMP,,0.6158,1103.9,1,0.6158,0,-0.1514,
+1240,2021-09-19,2021-09-19T17:00:11Z,ok,binance,FXS,BTC,Baby Crypto Channel;Binance Crypto Pumps;Bitcoin Pump Group;Coin Coach Signals;Cryptic Trading;Crypto Coin Pump Signals;Crypto Guru;Mega Signals Group;WHALE BINANCE GROUP PUMP,,0.8994,22935.6,1,0.8994,1,-0.1631,
+1241,2021-09-22,2021-09-22T16:00:01Z,ok,binance,NXS,BTC,Trading Crypto Guide,,0.5000,5185.4,1,0.5000,1,-0.2238,
+1242,2021-09-30,,unknown,binance,IOTX,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1243,2021-10-03,2021-10-03T16:47:50Z,ok,binance,NXS,BTC,Crypto Coin Pump Signals,,0.3343,3589.2,1,0.3343,1,-0.0079,
+1244,2021-10-03,2021-10-03T17:00:06Z,ok,binance,EZ,BTC,Baby Crypto Channel;Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Crypto Coin Pump Signals;Crypto Guru;Mega Signals Group,,0.4839,1619.2,1,0.4839,0,-0.3324,
+1245,2021-10-05,2021-10-05T15:00:40Z,ok,binance,SKY,BTC,Bitmex Binance Whales Signals,,0.3137,1313.5,1,0.4062,8,-0.1402,
+1246,2021-10-10,2021-10-10T17:00:04Z,ok,binance,WNXM,BTC,Baby Crypto Channel;Binance Crypto Pump Signals;Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Crypto Coin Pump Signals;Crypto Guru;Mega Signals Group,early,0.3784,18034.6,1,0.3784,0,-0.0906,
+1247,2021-10-14,2021-10-14T15:00:08Z,ok,binance,WABI,BTC,Bitmex Binance Whales Signals;Coin Coach Signals;Crypto Guru,,0.4545,1609.6,1,0.4545,1,-0.3594,
+1248,2021-10-21,2021-10-21T16:00:07Z,ok,binance,POA,BTC,Trading Crypto Guide,,0.5397,2116.0,1,0.5397,0,-0.2043,
+1249,2021-10-24,2021-10-24T17:00:06Z,ok,binance,EVX,BTC,Baby Crypto Channel;Binance Crypto Pump Signals;Binance Crypto Pumps;Bitcoin Pump Group;Coin Coach Signals;Cryptic Trading;Crypto Coin Pump Signals;Crypto Guru;Crypto Signals;Mega Signals Group;WHALE BINANCE GROUP PUMP,,0.6608,12600.9,1,0.7538,8,0.0139,
+1250,2021-10-24,,unknown,binance,PIVX,BTC,Crypto SignalT,,,,,,,,clock
+1251,2021-10-31,2021-10-31T15:00:01Z,ok,binance,BRD,BTC,Bitmex Binance Whales Signals;COIN TRADING PLATFORM,,0.4953,2120.8,1,0.4953,1,-0.3234,
+1252,2021-10-31,2021-10-31T17:00:04Z,ok,binance,EZ,BTC,Baby Crypto Channel;Binance Crypto Pump Signals;Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Crypto Coin Pump Signals;Crypto Guru;Mega Signals Group;WHALE BINANCE GROUP PUMP,,0.7490,4204.9,1,0.7490,0,-0.4401,
+1253,2021-11-07,2021-11-07T17:00:03Z,ok,binance,MTH,BTC,Baby Crypto Channel;Binance Crypto Pump Signals;Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Crypto Coin Pump Signals;Crypto Guru;Mega Signals Group;WHALE BINANCE GROUP PUMP,,1.2931,5295.7,1,1.2931,2,-0.3984,
+1254,2021-11-12,2021-11-12T16:00:05Z,ok,binance,EVX,BTC,Trading Crypto Guide,,0.4340,1929.7,1,0.4340,0,-0.1450,
+1255,2021-11-14,2021-11-14T15:00:17Z,ok,binance,NAS,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps;WHALE BINANCE GROUP PUMP,,0.6322,3199.0,1,0.6322,0,-0.3788,
+1256,2021-11-16,2021-11-16T16:00:04Z,ok,binance,NXS,BTC,Trading Crypto Guide,,0.1709,447.2,1,0.1709,0,-0.0347,
+1257,2021-11-21,2021-11-21T18:00:08Z,ok,kucoin,MODEFI,USDT,Crypto Bitcoin Pumps & Trading,,,,,,,,exchange
+1258,2021-11-22,,unknown,binance,BTS,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1259,2021-11-23,2021-11-23T15:00:13Z,ok,binance,MDA,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps;Bitmex Binance Whales Signals,,0.4003,809.1,1,0.4003,0,-0.3265,
+1260,2021-11-28,2021-11-28T17:00:05Z,ok,binance,PHB,BTC,Baby Crypto Channel;Binance Crypto Pump Signals;Binance Crypto Pumps;Coin Coach Signals;Cryptic Trading;Crypto Coin Pump Signals;Crypto Guru;Mega Signals Group,,0.7617,2425.6,1,0.7617,0,-0.3058,
+1261,2021-12-05,2021-12-05T15:00:48Z,ok,binance,NEBL,BTC,WHALE BINANCE GROUP PUMP,,0.1891,953.4,1,0.2426,23,0.0221,
+1262,2021-12-06,2021-12-06T16:00:03Z,ok,binance,GRS,BTC,Trading Crypto Guide,,0.4478,816.3,1,0.4478,3,-0.0450,
+1263,2021-12-07,2021-12-07T16:00:22Z,ok,binance,SNM,BTC,WHALE BINANCE GROUP PUMP,,0.0704,121.4,1,0.0704,0,-0.1211,
+1264,2021-12-19,2021-12-19T15:00:16Z,ok,binance,APPC,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps,,0.3620,2564.6,1,0.3620,0,-0.2091,
+1265,2021-12-28,2021-12-28T15:00:13Z,ok,binance,OAX,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps,,0.1201,735.0,1,0.1201,0,-0.1481,
+1266,2022-01-01,2022-01-01T18:00:04Z,ok,kucoin,GENS,USDT,Crypto Bitcoin Pumps & Trading,,,,,,,,exchange
+1267,2022-01-02,2022-01-02T17:00:07Z,ok,binance,NEBL,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps;Cryptic Trading;Crypto Coin Pump Signals;Mega Signals Group;WHALE BINANCE GROUP PUMP,,0.5808,1880.6,1,0.5808,0,-0.0940,
+1268,2022-01-08,2022-01-08T17:00:24Z,ok,kucoin,UNIC,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1269,2022-01-15,2022-01-15T17:00:12Z,ok,kucoin,ORC,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1270,2022-01-18,2022-01-18T16:00:03Z,ok,binance,PIVX,BTC,Trading Crypto Guide,,0.1866,572.4,1,0.2614,35,0.0193,
+1271,2022-01-30,2022-01-30T14:59:59Z,ok,binance,PSG,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps,,0.0240,67.5,0,0.0240,1,-0.0200,
+1272,2022-02-01,2022-02-01T15:00:18Z,ok,binance,NAS,BTC,WHALE BINANCE GROUP PUMP,,0.1429,1034.6,1,0.1429,0,-0.1507,
+1273,2022-02-06,2022-02-06T15:00:10Z,ok,binance,SNM,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps,,0.0368,2363.0,0,0.0368,0,-0.0425,
+1274,2022-02-12,2022-02-12T17:00:15Z,ok,kucoin,BURP,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1275,2022-02-20,2022-02-20T17:00:01Z,ok,pancakeswap,NIMMO,,Alt the Way,,,,,,,,exchange
+1276,2022-02-20,2022-02-20T18:00:16Z,ok,hotbit,DDK,USDT,Binance Crypto Pumps,,,,,,,,exchange
+1277,2022-02-20,2022-02-20T18:01:18Z,ok,kucoin,DDK,USDT,Binance Crypto Pump Signals,,,,,,,,exchange
+1278,2022-02-26,2022-02-26T17:00:12Z,ok,kucoin,SHX,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1279,2022-02-27,2022-02-27T18:00:18Z,ok,hotbit,CINU,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1280,2022-03-06,2022-03-06T17:00:01Z,ok,pancakeswap,NIMMO,,Alt the Way,,,,,,,,exchange
+1281,2022-03-06,2022-03-06T18:01:03Z,ok,hotbit,RICH,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1282,2022-03-12,2022-03-12T18:00:10Z,ok,hotbit,UMEE,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1283,2022-03-13,2022-03-13T16:55:01Z,ok,pancakeswap,NIMMO,,Alt the Way,,,,,,,,exchange
+1284,2022-03-19,2022-03-19T18:00:26Z,ok,hotbit,STARS,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1285,2022-03-20,2022-03-20T19:00:46Z,ok,hotbit,NAOS,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1286,2022-03-26,2022-03-26T18:00:26Z,ok,hotbit,SMX,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1287,2022-03-27,2022-03-27T17:00:31Z,ok,hotbit,OLO,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1288,2022-03-30,,unknown,binance,STORJ,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1289,2022-03-31,,unknown,binance,ENJ,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1290,2022-04-02,,unknown,binance,THETA,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1291,2022-04-02,2022-04-02T18:00:35Z,ok,hotbit,EGL,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1292,2022-04-03,2022-04-03T17:00:03Z,ok,kucoin,GEEQ,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Crypto Bitcoin Pumps & Trading,,,,,,,,exchange
+1293,2022-04-05,,unknown,binance,STMX,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1294,2022-04-09,2022-04-09T18:00:17Z,ok,hotbit,TRR,USDT,Binance Crypto Pumps,,,,,,,,exchange
+1295,2022-04-10,2022-04-10T17:01:24Z,ok,hotbit,DSD,USDT,Binance Crypto Pumps,,,,,,,,exchange
+1296,2022-04-10,2022-04-10T17:01:37Z,ok,kucoin,DSD,USDT,Binance Crypto Pump Signals,,,,,,,,exchange
+1297,2022-04-14,,unknown,binance,CVC,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1298,2022-04-16,2022-04-16T16:00:14Z,ok,hotbit,BR,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1299,2022-04-17,2022-04-17T17:00:34Z,ok,hotbit,BQT,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1300,2022-04-23,2022-04-23T18:00:20Z,ok,hotbit,DSM,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1301,2022-04-24,2022-04-24T17:00:11Z,ok,kucoin,SON,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1302,2022-04-26,2022-04-26T14:00:14Z,ok,binance,VIB,BTC,Big Pump Signal;Trading Crypto Guide,,0.4384,8505.2,1,0.4932,8,-0.1340,
+1303,2022-04-30,2022-04-30T18:00:11Z,ok,hotbit,BZN,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1304,2022-05-01,2022-05-01T17:01:53Z,ok,hotbit,XUC,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1305,2022-05-02,2022-05-02T14:00:04Z,ok,binance,NAS,BTC,Trading Crypto Guide,,0.2909,1212.7,1,0.2909,0,-0.1667,
+1306,2022-05-08,2022-05-08T17:00:07Z,ok,hotbit,DBC,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1307,2022-05-14,2022-05-14T18:00:33Z,ok,hotbit,BPRO,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1308,2022-05-15,2022-05-15T16:00:01Z,ok,hotbit,IQEVPD,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1309,2022-05-15,2022-05-15T16:00:04Z,ok,binance,MLN,BTC,Cryptic Trading;Crypto Coin Pump Signals;Mega Signals Group,,1.7276,7174.5,1,1.8946,6,-0.0349,
+1310,2022-05-21,2022-05-21T18:00:21Z,ok,hotbit,VICS,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1311,2022-05-22,2022-05-22T17:00:17Z,ok,kucoin,DPET,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1312,2022-05-28,2022-05-28T18:00:16Z,ok,hotbit,HUM,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1313,2022-05-29,2022-05-29T17:00:00Z,ok,kucoin,KYL,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Crypto Bitcoin Pumps & Trading,,,,,,,,exchange
+1314,2022-06-04,2022-06-04T18:00:26Z,ok,hotbit,DPWK,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1315,2022-06-05,2022-06-05T17:00:14Z,ok,kucoin,EPK,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1316,2022-06-11,2022-06-11T18:00:18Z,ok,hotbit,KBT,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1317,2022-06-12,2022-06-12T17:00:40Z,ok,hotbit,CTC,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1318,2022-06-14,2022-06-14T14:01:23Z,ok,binance,PHB,BTC,Trading Crypto Guide,,0.5082,1276.0,1,0.5082,0,-0.1066,
+1319,2022-06-18,2022-06-18T18:00:37Z,ok,hotbit,MILKY,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1320,2022-06-19,2022-06-19T15:59:55Z,ok,hotbit,NGL,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1321,2022-06-22,,unknown,binance,MASK,USDT,Wisdom Community ( Crypto Won ),futures,,,,,,,futures
+1322,2022-06-25,2022-06-25T18:00:25Z,ok,hotbit,HEROES,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1323,2022-06-26,2022-06-26T15:44:50Z,ok,hotbit,JUSTICE,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1324,2022-07-02,2022-07-02T18:00:23Z,ok,hotbit,UBU,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1325,2022-07-03,2022-07-03T16:00:30Z,ok,binance,WAN,BTC,Cryptic Trading;Crypto Coin Pump Signals;Mega Signals Group,,0.4609,1614.7,1,0.4609,0,-0.3624,
+1326,2022-07-03,2022-07-03T17:00:00Z,ok,kucoin,FTG,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Crypto Bitcoin Pumps & Trading,,,,,,,,exchange
+1327,2022-07-12,2022-07-12T13:59:20Z,ok,binance,PHB,BTC,Trading Crypto Guide,,0.2833,500.5,1,0.2833,0,-0.1738,
+1328,2022-07-13,,unknown,binance,VIBX,BTC,Big Pump Signal,,,,,,,,clock
+1329,2022-07-16,2022-07-16T18:00:23Z,ok,hotbit,CRYSTAL,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1330,2022-07-17,2022-07-17T17:00:17Z,ok,hotbit,TOKE,USDT,Binance Crypto Pumps,,,,,,,,exchange
+1331,2022-07-17,2022-07-17T17:01:08Z,ok,hotbit,KTO,USDT,Binance Crypto Pump Signals,,,,,,,,exchange
+1332,2022-07-17,,unknown,binance,NEBL,BTC,Big Pump Signal,,,,,,,,clock
+1333,2022-07-23,2022-07-23T17:00:40Z,ok,hotbit,FLUX01,,Binance Crypto Pumps,,,,,,,,exchange
+1334,2022-07-23,2022-07-23T17:01:23Z,ok,hotbit,FLUX01,USDT,Binance Crypto Pump Signals,,,,,,,,exchange
+1335,2022-07-24,2022-07-24T18:00:11Z,ok,kucoin,SON,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1336,2022-07-31,2022-07-31T10:50:44Z,ok,hotbit,DDK,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1337,2022-07-31,2022-07-31T17:00:00Z,ok,kucoin,KDON,USDT,Binance Crypto Pumps;Crypto Bitcoin Pumps & Trading,,,,,,,,exchange
+1338,2022-07-31,2022-07-31T17:00:59Z,ok,kucoin,KDNO,USDT,Binance Crypto Pump Signals,,,,,,,,exchange
+1339,2022-08-06,2022-08-06T17:00:26Z,ok,hotbit,XD100,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1340,2022-08-07,2022-08-07T17:01:09Z,ok,hotbit,NINJA,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1341,2022-08-07,,unknown,binance,NAV,BTC,Big Pump Signal,,,,,,,,clock
+1342,2022-08-14,2022-08-14T16:00:05Z,ok,binance,AGIX,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps;Cryptic Trading;Crypto Coin Pump Signals;Mega Signals Group,,0.4318,766.3,1,0.5152,5,-0.0978,
+1343,2022-08-15,2022-08-15T14:00:05Z,ok,kucoin,YOP,USDT,Trading Crypto Guide,,,,,,,,exchange
+1344,2022-08-20,2022-08-20T14:00:05Z,ok,kucoin,LABS,USDT,Trading Crypto Guide,,,,,,,,exchange
+1345,2022-08-21,2022-08-21T17:00:20Z,ok,kucoin,PMON,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1346,2022-08-25,2022-08-25T14:00:00Z,ok,kucoin,HYVE,USDT,Trading Crypto Guide,,,,,,,,exchange
+1347,2022-08-27,2022-08-27T17:02:17Z,ok,kucoin,OBS,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1348,2022-08-28,2022-08-28T13:59:54Z,ok,kucoin,HORD,USDT,Trading Crypto Guide,,,,,,,,exchange
+1349,2022-09-04,2022-09-04T16:00:37Z,ok,kucoin,DPET,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1350,2022-09-09,2022-09-09T14:00:03Z,ok,kucoin,BMON,USDT,Hit Pump Angels;Trading Crypto Guide,,,,,,,,exchange
+1351,2022-09-11,2022-09-11T16:00:14Z,ok,gate.io,MOBI,USDT,Hit Pump Angels,,,,,,,,exchange
+1352,2022-09-16,2022-09-16T17:00:24Z,ok,kucoin,FCL,USDT,Binance Crypto Pumps;Hit Pump Angels,,,,,,,,exchange
+1353,2022-09-16,2022-09-16T17:00:59Z,ok,kucoin,FLC,USDT,Binance Crypto Pump Signals,,,,,,,,exchange
+1354,2022-09-16,2022-09-16T18:30:14Z,ok,gate.io,KWS,USDT,Hit Pump Angels,,,,,,,,exchange
+1355,2022-09-17,2022-09-17T12:00:31Z,ok,binance,STRAX,BTC,Binance Crypto Pump Signals;Binance Crypto Pumps,,0.0198,953.5,0,0.0198,0,-0.0146,
+1356,2022-09-17,2022-09-17T17:00:36Z,ok,hotbit,ESD,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1357,2022-09-22,2022-09-22T14:00:07Z,ok,kucoin,EPK,USDT,Hit Pump Angels;Trading Crypto Guide,,,,,,,,exchange
+1358,2022-09-24,2022-09-24T17:00:36Z,ok,hotbit,LGCY,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Hit Pump Angels,,,,,,,,exchange
+1359,2022-10-01,2022-10-01T17:00:34Z,ok,hotbit,VPP,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps,,,,,,,,exchange
+1360,2022-10-02,2022-10-02T16:00:44Z,ok,kucoin,LBP,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Cryptic Trading;Crypto Bitcoin Pumps & Trading;Crypto Coin Pump Signals;Hit Pump Angels;Mega Signals Group,,,,,,,,exchange
+1361,2022-10-06,2022-10-06T16:00:27Z,ok,kucoin,BONDLY,USDT,Hit Pump Angels;Trading Crypto Guide,,,,,,,,exchange
+1362,2022-10-08,2022-10-08T17:00:23Z,ok,hotbit,SPY,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Hit Pump Angels,,,,,,,,exchange
+1363,2022-10-09,2022-10-09T17:00:46Z,ok,hotbit,NGM,USDT,Binance Crypto Pumps,,,,,,,,exchange
+1364,2022-10-09,2022-10-09T17:01:05Z,ok,hotbit,REVV,USDT,Binance Crypto Pump Signals,,,,,,,,exchange
+1365,2022-10-15,2022-10-15T16:00:35Z,ok,kucoin,BIFI,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Hit Pump Angels;Trading Crypto Guide,,,,,,,,exchange
+1366,2022-10-16,2022-10-16T15:59:56Z,ok,kucoin,FLAME,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Cryptic Trading;Crypto Bitcoin Pumps & Trading;Crypto Coin Pump Signals;Hit Pump Angels;Mega Signals Group,,,,,,,,exchange
+1367,2022-10-23,2022-10-23T16:00:05Z,ok,kucoin,LAVAX,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Cryptic Trading;Crypto Bitcoin Pumps & Trading;Crypto Coin Pump Signals;Hit Pump Angels;Mega Signals Group,,,,,,,,exchange
+1368,2022-10-30,2022-10-30T16:00:35Z,ok,kucoin,WOOP,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Hit Pump Angels;Trading Crypto Guide,,,,,,,,exchange
+1369,2022-11-06,2022-11-06T17:00:25Z,ok,kucoin,ARKER,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Cryptic Trading;Crypto Bitcoin Pumps & Trading;Crypto Coin Pump Signals;Hit Pump Angels;Mega Signals Group,,,,,,,,exchange
+1370,2022-11-13,2022-11-13T16:00:32Z,ok,kucoin,SWP,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Hit Pump Angels;Trading Crypto Guide,,,,,,,,exchange
+1371,2022-11-19,2022-11-19T16:00:35Z,ok,kucoin,VEED,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Hit Pump Angels,,,,,,,,exchange
+1372,2022-11-26,2022-11-26T16:00:32Z,ok,kucoin,GGG,USDT,Binance Crypto Pump Signals;Binance Crypto Pumps;Hit Pump Angels;Trading Crypto Guide,,,,,,,,exchange
+1373,2023-01-29,2023-01-29T16:00:13Z,ok,kucoin,WAL,USDT,Crypto Coin Pump Signals,,,,,,,,exchange
+1374,2023-02-18,,unknown,binance,DG,BTC,Big Pump Signal,,,,,,,,clock
+1375,2023-02-19,2023-02-19T17:00:07Z,ok,kucoin,SON,USDT,Crypto Coin Pump Signals,,,,,,,,exchange
+1376,2023-02-26,,unknown,gate.io,HIBS,USDT,Big Pump Signal,,,,,,,,exchange
+1377,2023-03-05,,unknown,gate.io,SRG,USDT,Big Pump Signal,,,,,,,,exchange
+1378,2023-03-12,,unknown,gate.io,FER,USDT,Big Pump Signal,,,,,,,,exchange
+1379,2023-03-19,,unknown,gate.io,SPHRI,USDT,Big Pump Signal,,,,,,,,exchange
+1380,2023-03-19,2023-03-19T17:00:01Z,ok,kucoin,QUARTZ,USDT,Crypto Coin Pump Signals,,,,,,,,exchange
+1381,2023-03-26,,unknown,gate.io,UNISTAKE,USDT,Big Pump Signal,,,,,,,,exchange
+1382,2023-03-26,2023-03-26T17:00:14Z,ok,kucoin,WOMBAT,USDT,Cryptic Trading,,,,,,,,exchange
+1383,2023-04-02,,unknown,binance,MCRN,USDT,Big Pump Signal,,,,,,,,clock
+1384,2023-04-09,,unknown,gate.io,MTD,USDT,Big Pump Signal,,,,,,,,exchange
+1385,2023-04-17,,unknown,gate.io,LIQUIDUS,USDT,Big Pump Signal,,,,,,,,exchange
+1386,2023-04-23,,unknown,gate.io,XY,USDT,Big Pump Signal,,,,,,,,exchange
+1387,2023-04-30,2023-04-30T16:00:02Z,ok,kucoin,HBB,USDT,Crypto Coin Pump Signals,,,,,,,,exchange

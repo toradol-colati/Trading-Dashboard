@@ -80,6 +80,46 @@ xn_layout_cells <- function(g, grp, groups = unique(grp), ncol = NULL, seed = 1L
   list(xy = xy, captions = caps)
 }
 
+# Disposizione di una rete in cui molti nodi non hanno legami. Le componenti con legami stanno affiancate nella
+# fascia alta, le più numerose a sinistra, ognuna disposta per conto suo e larga quanto la radice dei suoi nodi; i
+# nodi senza legami stanno in fila nella fascia bassa, i più grandi a sinistra. size: grandezza dei nodi, nell'ordine
+# dei nodi; wattr: attributo dei legami usato come peso. Rende le coordinate, i nodi senza legami e il punto sopra
+# la loro fila (per la didascalia).
+xn_layout_linked <- function(g, size = rep(1, vcount(g)), seed = 1L, wattr = NULL, per_row = 24L, row_h = 0.09, pad = 0.07) {
+  n <- vcount(g)
+  xy <- matrix(0.5, n, 2)
+  if (n == 0L) return(list(xy = xy, lone = integer(0), caption = c(NA_real_, NA_real_)))
+  cp <- components(g)
+  lone <- which(cp$csize[cp$membership] == 1L)
+  lone <- lone[order(-size[lone], lone)]
+  rows <- ceiling(length(lone) / per_row)
+  base <- if (rows) rows * row_h + 0.07 else 0                      # altezza della fascia bassa, didascalia compresa
+  ids <- which(cp$csize >= 2L)
+  ids <- ids[order(-cp$csize[ids], ids)]
+  if (length(ids)) {
+    wd <- sqrt(cp$csize[ids])
+    wd <- wd / sum(wd)
+    x0 <- c(0, cumsum(wd))[seq_along(ids)]
+    for (i in seq_along(ids)) {
+      idx <- which(cp$membership == ids[i])
+      if (length(idx) == 2L) {
+        l <- matrix(c(0.5, 0.5, 0.62, 0.38), ncol = 2)              # due nodi: un legame corto, in verticale
+      } else {
+        sub <- induced_subgraph(g, idx)
+        l <- xn_layout(sub, seed = seed + i, weights = if (is.null(wattr)) NULL else edge_attr(sub, wattr))
+      }
+      xy[idx, 1] <- x0[i] + wd[i] * (pad + (1 - 2 * pad) * l[, 1])
+      xy[idx, 2] <- base + (1 - base) * (pad + (1 - 2 * pad) * l[, 2])
+    }
+  }
+  for (k in seq_along(lone)) {
+    r <- (k - 1L) %/% per_row
+    m <- min(per_row, length(lone) - r * per_row)
+    xy[lone[k], ] <- c(((k - 1L) %% per_row + 0.5) / m, (rows - r - 0.5) * row_h)
+  }
+  list(xy = xy, lone = lone, caption = if (rows) c(0.5, rows * row_h + 0.02) else c(NA_real_, NA_real_))
+}
+
 # Disposizione ad anello per una rete tra pochi centri (agenzie) e molte foglie (testate). I centri stanno su un
 # anello, ordinati in modo che due centri con molte foglie in comune siano vicini; una foglia servita da un solo
 # centro sta fuori dall'anello, accanto al suo centro; una foglia servita da più centri sta dentro, nel baricentro

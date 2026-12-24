@@ -5,13 +5,13 @@ import { useJson, day, when, type Load } from '../data';
 import { Notice, Loading, Tabs, Chips } from '../ui';
 import { SectionBoundary } from '../../components/SectionBoundary';
 import { Blocks } from './Blocks';
-import { PositionsPanel, CandidatesPanel, FilesPanel, ForecastsPanel } from './Panels';
+import { PositionsPanel, CandidatesPanel, FilesPanel, ForecastsPanel, TokensPanel } from './Panels';
 import type { CourseDef, ProjectDef } from './registry';
 import type { ItemFile, NetStatus, Picker, StepStatus, TabFile } from './types';
 
 // Progetti di Network Analysis e di Social Media and Web Analytics: progetti del corso, schede,
 // stato dei passi del servizio exam-networks. Le schede sono file scritti dal servizio; i soli
-// inserimenti sono posizioni, ETF candidati, file degli emittenti e previsioni lette.
+// inserimenti sono posizioni, ETF candidati, file degli emittenti, previsioni lette e token da seguire.
 
 const REFRESH = 5 * 60 * 1000;
 const STALE_MS = 5 * 60 * 1000;          // il servizio riscrive lo stato ogni minuto
@@ -159,6 +159,7 @@ const PANELS: Record<string, (p: { onChanged: (kind: string, version: number) =>
   'na1/versamento': CandidatesPanel,
   'na1/controllo': FilesPanel,
   'smwa1/registro': ForecastsPanel,
+  'smwa3/cerca': TokensPanel,
 };
 
 const TabView = ({ project, tab, arg, pick, reloadKey, onChanged }: {

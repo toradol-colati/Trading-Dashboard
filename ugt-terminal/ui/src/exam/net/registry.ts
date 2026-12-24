@@ -48,7 +48,7 @@ export const COURSES: readonly CourseDef[] = [
       {
         id: 'smwa3', n: 3, title: 'Entusiasmo vero o spinta coordinata',
         question: 'Se un token è stato oggetto di pump organizzati, e i segni tipici con i valori di oggi.',
-        tabs: [{ id: 'cerca', label: 'Cerca' }, { id: 'segni', label: 'Segni' }, { id: 'verifica', label: 'Verifica' }],
+        tabs: [{ id: 'cerca', label: 'Cerca' }, { id: 'segni', label: 'Segni' }, { id: 'gruppi', label: 'Gruppi' }, { id: 'verifica', label: 'Verifica' }],
       },
     ],
   },
