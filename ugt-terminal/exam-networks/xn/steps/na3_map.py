@@ -254,7 +254,7 @@ def tab_rete(m: pages.Map, r: dict) -> list[dict]:
             [B.col("a", "Protocollo"), B.col("b", "Protocollo"), B.col("cos", "Somiglianza", "num", digits=3),
              B.col("size", "Valore del più piccolo", "usd")],
             prow, sort="size", page=10,
-            note="Coppie con somiglianza (coseno tra le quote dei portafogli) di almeno 0.9: una perdita che colpisce l'uno colpisce l'altro "
+            note="Coppie con somiglianza (coseno tra le quote dei portafogli) di almeno 0,9: una perdita che colpisce l'uno colpisce l'altro "
                  "nella stessa misura."))
     cyc = r.get("cycles") or []
     cat = [{"category": c["category"] or "senza categoria", "protocols": c["protocols"], "value": c["value"],

@@ -178,9 +178,9 @@ class Study(DataCase):
     def test_page(self):
         blocks = pages.history_blocks(self.h)
         tab = {"blocks": blocks}
-        self.assertEqual(self.kpi(tab, "USDC al minimo"), "−12.0%")
-        self.assertEqual(self.kpi(tab, "Errore medio della mappa"), "1.5 punti")
-        self.assertEqual(self.kpi(tab, "Errore senza mappa"), "7.5 e 4.5")
+        self.assertEqual(self.kpi(tab, "USDC al minimo"), "−12,0%")
+        self.assertEqual(self.kpi(tab, "Errore medio della mappa"), "1,5 punti")
+        self.assertEqual(self.kpi(tab, "Errore senza mappa"), "7,5 e 4,5")
         self.assertEqual(self.kpi(tab, "Segnalati e finiti"), "1 su 3")
         coins = self.table(tab, "USDC, marzo 2023")
         self.assertEqual([(r["symbol"], round(r["obs"], 1), round(r["pred"], 1)) for r in coins["rows"]],
@@ -195,7 +195,7 @@ class Study(DataCase):
         self.assertTrue(all(b["paragraphs"] for b in texts))
         self.assertNotIn("n.d.", str(blocks))
         usdc, terra, _ = texts[-1]["paragraphs"]
-        self.assertIn("XUSD prevista 6.0% e osservata 5.0%", usdc)             # the only coin with a link declared by the source
+        self.assertIn("XUSD prevista 6,0% e osservata 5,0%", usdc)             # the only coin with a link declared by the source
         self.assertNotIn("DAI prevista", usdc)
         self.assertIn("1 attraverso AUST", terra)
         self.assertIn("Holder B \u221230%", terra)

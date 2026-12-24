@@ -30,7 +30,7 @@ from tests.test_sec import ATOM, ENTRY, nport
 from xn import config, http, prices
 from xn import na1_study as S
 from xn.steps import na1_study
-from xn.util import StepError, now, write_json
+from xn.util import StepError, fmt_num, now, write_json
 
 BN = 1e9
 US = {f"U{n:02d}": (41 - n) * 10 * BN for n in range(1, 41)}
@@ -231,7 +231,7 @@ class Study(DataCase):
         self.assertEqual(r["facts"]["dropped"], [str(next(k for k, v in study["issuers"].items() if v == "Tiny Float"))])
         total = sum(a.values())
         average = 100 * sum(a[t] * loss[t] for t in FUNDS) / total
-        self.assertEqual(self.kpi(tab, "Se tutti rendono il 10%"), f"−{average:.2f}%")
+        self.assertEqual(self.kpi(tab, "Se tutti rendono il 10%"), f"−{fmt_num(average, 2)}%")
         for t in ("IVV", "GRO", "EMK", "VT"):
             self.assertAlmostEqual(rows[t]["exposed"], 100 * (loss[t] - own[t]), places=3, msg=t)
         others = sum(a[k] for k in FUNDS if k != "VTI")
@@ -253,10 +253,10 @@ class Study(DataCase):
         self.assertEqual((mine["IVV"]["what"], mine["VT"]["what"]), ("CSPX.MI", "SWDA (candidato)"))
         self.assertAlmostEqual(mine["IVV"]["share"], 60.0)
         self.assertIn("BIG", mine["IVV"]["twin"])                         # one of its two twins, 99% in common
-        self.assertIn("99.0%", mine["IVV"]["twin"])
+        self.assertIn("99,0%", mine["IVV"]["twin"])
         port = sum(x * fall[c] for c, x in self.portfolio.items())
-        self.assertIn(f"il portafoglio perde il {100 * port:.2f}%", text)
-        self.assertIn("Enel (4.0%)", text)
+        self.assertIn(f"il portafoglio perde il {fmt_num(100 * port, 2)}%", text)
+        self.assertIn("Enel (4,0%)", text)
         self.assertAlmostEqual(r["facts"]["portfolio_matched"], sum(self.portfolio.values()))
         self.assertIn("somiglia soprattutto a IVV", text)
 
@@ -269,11 +269,11 @@ class Study(DataCase):
         self.assertEqual(len(self.blocks(tab, "series")[0]["x"]), 8)
 
         # flows: the quarter of the fund that gave back 15%
-        self.assertIn("l'uscita più grande è il 15.0% (EMK", text)
+        self.assertIn("l'uscita più grande è il 15,0% (EMK", text)
         self.assertIn("quelli con un'uscita di almeno il 10% sono 1;", text)
         res = self.result("na1_study")
         self.assertIn("13 fondi in rete", res["message"])
-        self.assertIn(f"dell'{average:.2f}%" if f"{average:.2f}"[0] in "18" else f"del {average:.2f}%", res["message"])
+        self.assertIn(f"dell'{fmt_num(average, 2)}%" if fmt_num(average, 2)[0] in "18" else f"del {fmt_num(average, 2)}%", res["message"])
         self.assertTrue(any(x.startswith("NOPE:") for x in res["warnings"]))
         self.assertTrue(any("grandezza incoerente" in x for x in res["warnings"]))
 

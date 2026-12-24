@@ -73,7 +73,7 @@ def beta_summary(a: float, b: float) -> tuple[float, float, float]:
 
 
 def price_text(x: float | None) -> str | None:
-    """A price with the digits that matter: 44 252, 70.38, 0.7375, 0.00002346."""
+    """A price with the digits that matter: 44.252, 70,38, 0,7375, 0,00002346."""
     if x is None:
         return None
     if x >= 1000:
@@ -81,8 +81,8 @@ def price_text(x: float | None) -> str | None:
     if x >= 1:
         return fmt_num(x, 2)
     if x >= 0.01:
-        return f"{x:.4f}"
-    return format(Decimal(f"{x:.4g}"), "f")              # four significant digits, never in exponent form
+        return fmt_num(x, 4)
+    return format(Decimal(f"{x:.4g}"), "f").replace(".", ",")              # four significant digits, never in exponent form
 
 
 def it_date(d: str | None) -> str | None:
@@ -327,7 +327,6 @@ def tab_registro(rows: list[dict], units: list[dict], series: dict[str, prices.S
             "ret": 100 * o["ret"] if o["ret"] is not None else None, "status": STATUS_BADGE[key],
             "count": count_badge(r),
             "left": o["days_left"] if o["status"] in ("open", "waiting") else None, "_detail": detail,
-            "_tone": ("good" if key == "closed_hit" else "bad" if key == "closed_miss" else None) if r["count"] != "late" else None,
         })
     out.append(B.table(
         "Registro",

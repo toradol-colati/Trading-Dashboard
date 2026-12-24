@@ -302,7 +302,7 @@ class Step(DataCase):
         with m.patch():
             step.main()
         res = self.result("smwa3_daily")
-        self.assertRegex(res["message"], r"^nessun token seguito; archivio di [\d\u202f]+ pump consultabile$")
+        self.assertRegex(res["message"], r"^nessun token seguito; archivio di [\d.]+ pump consultabile$")
         self.assertEqual(m.asked, [])
         cerca = self.tab("smwa3", "cerca")
         self.assertEqual(self.kpi(cerca, "Token seguiti"), "0")

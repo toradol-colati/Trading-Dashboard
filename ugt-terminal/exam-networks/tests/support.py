@@ -64,24 +64,37 @@ NUMERIC = {"int", "num", "pct", "eur", "usd", "bar"}
 TONES = {None, "good", "warn", "bad", "muted", "info", "error"}
 
 
-# What a sentence of the page must not carry: a date as the files write it, the wrong article before a percentage,
-# a plural after "1", the words of the program.
+# What a sentence of the page must not carry: a date as the files write it, a number as the files write it
+# (the pages write 1.234,5), the wrong article before a number, a plural after "1", the words of the program.
 _COMMAND = re.compile(r"\S+\.(?:py|R)\b[^.;:]*")
-_ADDRESS = re.compile(r"https?://\S+")           # an address is copied, not written: the day inside it stays as it is
+# an address and the name of a licence are copied, not written: the day or the point inside them stays as it is
+_ADDRESS = re.compile(r"https?://\S+|\bdoi:\S+|\bCC(?:0| BY(?:-[A-Z]{2})*) \d\.\d\b")
+_VOWEL = r"(?:8\d{0,2}|11)(?:\.\d{3})*"         # read with a vowel first: otto, ottanta, ottocento, ottomila, undici, undicimila
+_END = r"(?![\d%]|[.,]\d)"                      # the whole number ends here and is not a percentage
+_FILE_NUMBER = re.compile(r"(?<![\d.,])\d+\.(?:\d{1,2}|\d{4,})(?![\d.])")           # 12.5 and 0.0001: after a point come three digits
+_THIN = re.compile("\\d[\u202f\u2009]\\d")
 _SLIPS = (
     ("data scritta come nei file", re.compile(r"\b\d{4}-\d{2}-\d{2}\b")),
-    ("articolo davanti alla percentuale", re.compile(r"\b(?:il|del|al|nel|dal|sul) (?:8|11|1\b|8\d|0[.,])[\d.,\u202f]*%")),
-    ("apostrofo davanti a un numero che non lo vuole", re.compile(r"\b(?:l|dell|all|nell|dall|sull)'(?:[2-79]|1[02-9]|10)[\d.,\u202f]*%")),
-    ("plurale dopo 1", re.compile(r"(?<![\d.,\u202f])\b1 (?:notizie|fondi|giorni|legami|articoli|gruppi|testate|ore|volte|righe|bilanci|titoli|messaggi|"
+    ("numero scritto con il punto decimale", _FILE_NUMBER),
+    ("spazio al posto del punto tra le migliaia", _THIN),
+    ("articolo davanti alla percentuale", re.compile(rf"\b(?:il|del|al|nel|dal|sul) (?:[01]|{_VOWEL})(?:,\d+)?%")),
+    ("apostrofo davanti a un numero che non lo vuole", re.compile(rf"\b(?:l|dell|all|nell|dall|sull)'(?!(?:1|{_VOWEL})(?:,\d+)?%)\d[\d.,]*%")),
+    ("plurale dopo 1", re.compile(r"(?<![\d.,])\b1 (?:notizie|fondi|giorni|legami|articoli|gruppi|testate|ore|volte|righe|bilanci|titoli|messaggi|"
                                  r"previsioni|autori|posizioni|coppie|casi|schede|storie|fonti|temi|protocolli|società sono|sono|minuti|sedute|clienti|fornitori|concorrenti|"
                                  r"simboli|scenari|annunci|settimane|mesi|anni|parole|punti|prove|famiglie|salti|secondi|divisioni|estrazioni|candidati|"
                                  r"emittenti|errori|avvisi|canali|trimestri|nodi|mercati|dichiarazioni|file caricati|token seguiti|stablecoin seguite)\b")),
-    ("articolo plurale davanti a un numero", re.compile(r"\b(?:[Ii]|[Dd]ei|[Aa]i|[Dd]ai|[Nn]ei|[Ss]ui) (?:8[\d\u202f]*|11(?:\u202f\d{3})?)(?![\d.,%])"
-                                                         r"|\b(?:[Gg]li|[Dd]egli|[Aa]gli|[Dd]agli|[Nn]egli|[Ss]ugli) (?:[2-79]|1[02-9]|10)[\d\u202f]*(?![\d.,%])")),
-    ("preposizione senza articolo davanti alla percentuale", re.compile(r"\b(?:per|da|di|su|con|tra|fra|in|contro|sotto|sopra|oltre|entro|verso|circa) [\u2212-]?\d[\d.,\u202f]*%")),
+    ("articolo plurale davanti a un numero", re.compile(rf"\b(?:[Ii]|[Dd]ei|[Aa]i|[Dd]ai|[Nn]ei|[Ss]ui) {_VOWEL}{_END}"
+                                                         rf"|\b(?:[Gg]li|[Dd]egli|[Aa]gli|[Dd]agli|[Nn]egli|[Ss]ugli) (?!{_VOWEL}{_END})[1-9]\d{{0,2}}(?:\.\d{{3}})*{_END}")),
+    ("preposizione senza articolo davanti alla percentuale", re.compile(r"\b(?:per|da|di|su|con|tra|fra|in|contro|sotto|sopra|oltre|entro|verso|circa) [\u2212-]?\d[\d.,]*%")),
     ("meno scritto con il trattino", re.compile(r"(?:^|[\s(\u00ab:])-\d")),
     ("parola del programma", re.compile(r"\b(?:None|True|False|null|undefined|NaN|nan)\b")),
 )
+
+
+def slips(text: str) -> list[str]:
+    """The names of the slips found in a sentence."""
+    plain = _COMMAND.sub("", _ADDRESS.sub("", text))
+    return [label for label, rx in _SLIPS if rx.search(plain)]
 
 
 def assert_prose(case: unittest.TestCase, text, where: str) -> None:
@@ -164,6 +177,10 @@ def assert_blocks(case: unittest.TestCase, blocks: list) -> None:
                                         f"{where}.{k}: {v!r}")
                     else:
                         case.assertTrue(v is None or isinstance(v, str), f"{where}.{k}: {v!r}")
+                        if isinstance(v, str) and kinds[k] == "text":         # a cell of words writes its numbers as a sentence does
+                            plain = _ADDRESS.sub("", v)
+                            case.assertIsNone(_FILE_NUMBER.search(plain), f"{where}.{k}: numero scritto con il punto decimale: {v!r}")
+                            case.assertIsNone(_THIN.search(plain), f"{where}.{k}: spazio al posto del punto tra le migliaia: {v!r}")
         elif kind == "text":
             case.assertTrue(b["paragraphs"] and all(isinstance(x, str) and x for x in b["paragraphs"]), where)
         elif kind == "notice":

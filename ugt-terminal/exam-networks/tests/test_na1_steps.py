@@ -145,7 +145,7 @@ class Steps(DataCase):
         na1_daily.main()
         tab = self.tab("na1", "portafoglio")
         assert_blocks(self, tab["blocks"])
-        self.assertEqual(self.kpi(tab, "Valore del portafoglio"), "18\u202f000\u202f€")
+        self.assertEqual(self.kpi(tab, "Valore del portafoglio"), "18.000\u00a0€")
         exposure = {r["name"]: r for r in self.table(tab, "Esposizione vera")["rows"]}
         # Apple: 40% of 10,000 + 50% of 4,000 + 800 held directly + 39% of the 500 of the fund opened from the file
         self.assertAlmostEqual(exposure["Apple"]["value"], 4000 + 2000 + 800 + 195)
@@ -194,7 +194,7 @@ class Steps(DataCase):
         self.assertEqual(rows["SWDA"]["new"], 2)                              # Nestle and Toyota
         self.assertAlmostEqual(rows["SWDA"]["new_weight"], round(100 * 0.49 / 0.99, 1))
         self.assertEqual(rows["ZZZZ"]["_tone"], "bad")
-        self.assertIn("2\u202f000", self.blocks(tab, "table")[0]["title"])
+        self.assertIn("2.000", self.blocks(tab, "table")[0]["title"])
         # Apple after 2,000 euro in the world fund: 6,995 + 1,000 of 20,000
         self.assertAlmostEqual(rows["SWDA"]["top"], round(100 * 7995 / 20000, 2))
 
@@ -204,15 +204,15 @@ class Steps(DataCase):
         self.assertEqual(rows["CSPX.MI"]["ok"]["label"], "torna")
         self.assertEqual(rows["XXXX.MI"]["_tone"], "bad")
         text = " ".join(p for b in self.blocks(tab, "text") for p in b["paragraphs"])
-        self.assertIn("il 90.5% del peso di QQQ", text)                       # Apple and Nvidia of 99.5
+        self.assertIn("il 90,5% del peso di QQQ", text)                       # Apple and Nvidia of 99.5
         self.assertIn("2 società su 3", text)
-        self.assertIn("hanno in comune il 70.7%", text)                       # Apple 40/99 and Nvidia 30/99, the smaller weights
+        self.assertIn("hanno in comune il 70,7%", text)                       # Apple 40/99 and Nvidia 30/99, the smaller weights
         # far from the published figures (95% and 51.7%), as these two toy funds must be: the page says it in red
         notices = [b for b in tab["blocks"] if b["type"] == "notice"]
         self.assertEqual([(n["tone"], "NON coincide" in n["text"]) for n in notices], [("error", True)])
-        self.assertIn("il 90.5% contro il 95% pubblicato", notices[0]["text"])
-        self.assertIn("il 70.7% contro il 51.7% pubblicato", notices[0]["text"])
-        self.assertIn("18\u202f000", self.result("na1_daily")["message"])
+        self.assertIn("il 90,5% contro il 95% pubblicato", notices[0]["text"])
+        self.assertIn("il 70,7% contro il 51,7% pubblicato", notices[0]["text"])
+        self.assertIn("18.000", self.result("na1_daily")["message"])
 
     def test_weights_move_with_the_prices(self):
         na1_funds.main()

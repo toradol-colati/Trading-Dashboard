@@ -123,7 +123,7 @@ class Registered(unittest.TestCase):
         row = {**edited, "outcome": o, "count": "scored"}
         self.assertEqual(step.count_badge(row)["label"], "conta dalla modifica")
         self.assertTrue(step.count_text(row).startswith("asset, direzione o orizzonte modificati 2 giorni dopo essere stata detta: prezzi ed esito "
-                                                        "partono dalla modifica. Dal giorno in cui è stata detta: +6.9% (sbagliata)"))
+                                                        "partono dalla modifica. Dal giorno in cui è stata detta: +6,9% (sbagliata)"))
         late = step.outcome({**edited, "fixed_at": "2026-12-16T12:00:00Z"}, self.TOKEN, self.TODAY)       # five days later on six
         self.assertEqual(step.count_badge({**edited, "outcome": late, "count": "late"})["label"], "modificata tardi")
 
@@ -174,7 +174,7 @@ class Score(unittest.TestCase):
 
     def test_prices_as_text(self):
         self.assertEqual([step.price_text(x) for x in (44252.25, 70.3804, 0.7375, 0.00234567, 0.00002345678, 5.83e-11, None)],
-                         ["44\u202f252", "70.38", "0.7375", "0.002346", "0.00002346", "0.0000000000583", None])
+                         ["44.252", "70,38", "0,7375", "0,002346", "0,00002346", "0,0000000000583", None])
 
     def test_estimate_pulled_towards_a_coin(self):
         table = {r["who"]: r for r in step.author_table(step.scored_units(self.rows()), 30, 100.0)}
@@ -336,16 +336,17 @@ class Tabs(DataCase):
         self.assertTrue(any(n.startswith("SPX: prezzi fermi al 22 dicembre 2026") for n in notices))
         rows = {r["said"][:10] + r["asset"] + r["author"]: r for r in self.table(reg, "Registro")["rows"]}
         f1 = rows["2026-12-11BTCAnn"]
-        self.assertEqual((f1["status"]["label"], f1["entry"], f1["last"], f1["deadline"]), ("giusta", "101.00", "104.00", "2026-12-13"))
+        self.assertEqual((f1["status"]["label"], f1["entry"], f1["last"], f1["deadline"]), ("giusta", "101,00", "104,00", "2026-12-13"))
         self.assertEqual(f1["count"]["label"], "conta per la fonte")
         late = rows["2026-12-10BTCLate"]
-        self.assertEqual((late["count"]["label"], late["status"]["label"], late["_tone"]), ("registrata tardi", "sbagliata", None))
+        self.assertEqual((late["count"]["label"], late["status"]["label"]), ("registrata tardi", "sbagliata"))
+        self.assertTrue(all("_tone" not in r for r in rows.values()))        # the outcome is said by its badge: a wrong forecast is not an error of the page
         self.assertIn("registrata 10 giorni dopo essere stata detta, a più di metà", late["_detail"][0]["text"])
         slow = rows["2026-12-12BTCSlow"]                                      # in at the close of 14 December, 103, out on the 18th at 107
         self.assertEqual((slow["count"]["label"], slow["status"]["label"], slow["entry"], slow["last"]),
-                         ("conta dalla registrazione", "giusta", "103.00", "107.00"))
+                         ("conta dalla registrazione", "giusta", "103,00", "107,00"))
         self.assertIn("registrata 2 giorni dopo essere stata detta: prezzi ed esito partono dalla registrazione. "
-                      "Dal giorno in cui è stata detta: +8.1% (giusta)", slow["_detail"][0]["text"])
+                      "Dal giorno in cui è stata detta: +8,1% (giusta)", slow["_detail"][0]["text"])
         self.assertAlmostEqual(f1["ret"], 100 * (104 / 101 - 1))
         self.assertEqual([d["label"] for d in f1["_detail"]], ["Fonte ripresa", "Conteggio", "Prezzi", "Scadenza", "Nota", "Dove"])
         self.assertEqual(f1["_detail"][3]["text"], "13/12/2026, a 2 giorni dalla previsione")
@@ -356,7 +357,7 @@ class Tabs(DataCase):
         self.assertEqual(rows["2026-12-20BTCAnn"]["left"], 27)
         self.assertEqual(rows["2026-12-15NOPEAnn"]["status"]["label"], "senza prezzo")
         spx = rows["2026-12-11SPXAnn"]                                        # said on Friday: in on Monday 14, out on Tuesday 15
-        self.assertEqual((spx["status"]["label"], spx["entry"], spx["last"]), ("giusta", "15.00", "16.00"))
+        self.assertEqual((spx["status"]["label"], spx["entry"], spx["last"]), ("giusta", "15,00", "16,00"))
 
         aut = self.tab("smwa1", "autori")
         self.assertEqual(self.kpi(aut, "Autori e fonti"), 4)
@@ -375,11 +376,11 @@ class Tabs(DataCase):
         self.assertEqual(self.blocks(rule, "kpis")[0]["items"][3]["tone"], "good")
         self.assertEqual(len(self.table(rule, "Lo storico di un autore")["rows"]), 2)           # the measures without numbers are left out
         moved = self.table(rule, "E se la storia")["rows"]
-        self.assertEqual((moved[0]["obs"], moved[0]["mean"], moved[0]["p"]), ("0.200", "0.050", "0.010"))
-        self.assertEqual((moved[1]["obs"], moved[2]["obs"], moved[2]["p"]), ("5.0", "10.0", None))
+        self.assertEqual((moved[0]["obs"], moved[0]["mean"], moved[0]["p"]), ("0,200", "0,050", "0,010"))
+        self.assertEqual((moved[1]["obs"], moved[2]["obs"], moved[2]["p"]), ("5,0", "10,0", None))
         curve = self.table(rule, "Quante previsioni servono")["rows"]
         self.assertEqual([c["verdict"]["label"] for c in curve], ["non distinguibile dal caso", "oltre la ripetizione"])
-        self.assertIn("meno del 5.0% delle storie spostate", self.table(rule, "Quante previsioni servono")["note"])     # one row with a placebo
+        self.assertIn("meno del 5,0% delle storie spostate", self.table(rule, "Quante previsioni servono")["note"])     # one row with a placebo
         weight = self.table(rule, "Quanto pesa uno storico")
         self.assertEqual((weight["rows"][0]["raw"], weight["rows"][1]["raw"], weight["rows"][1]["ref"]), ("90", "70 - 115", "100 - 150"))
         self.assertIn("21 divisioni a caso", weight["note"])

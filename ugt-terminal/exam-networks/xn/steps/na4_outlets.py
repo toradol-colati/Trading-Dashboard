@@ -318,7 +318,7 @@ def tab_fonti(r: dict) -> list[dict]:
         crows, sort="sites",
         note="Conta una citazione solo dove il titolo o l'attacco attribuiscono la notizia alla testata («secondo il Financial Times», "
              "«Reuters reported»); i testi d'agenzia firmati sono copie e non citazioni. UGT oggi dà a tutte le sue fonti lo stesso "
-             "peso di credibilità (0.8): la colonna mostra quanto le altre testate le riprendono davvero."))
+             "peso di credibilità (0,8): la colonna mostra quanto le altre testate le riprendono davvero."))
     orows = []
     for o in r["outlets"]:
         z = o.get("lead_z")

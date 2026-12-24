@@ -19,7 +19,7 @@ from xml.etree import ElementTree
 
 from . import config
 from .na1 import Composition, Holding
-from .util import StepError, log, read_kept, write_json
+from .util import StepError, fmt_num, log, read_kept, write_json
 
 TWINS = Path(__file__).resolve().parent / "data" / "na1_twins.csv"
 
@@ -295,7 +295,7 @@ def composition_from_rows(rows: list[list[str]], fund: str) -> Composition:
     elif 0.6 <= total <= 1.4:
         scale = 1.0
     else:
-        raise StepError(f"i pesi del file sommano a {total:.4g}: non sono né percentuali né frazioni di un fondo intero")
+        raise StepError(f"i pesi del file sommano a {fmt_num(total, 2)}: non sono né percentuali né frazioni di un fondo intero")
     comp = Composition(fund=fund, source="file", as_of=find_date(rows, start))
     for row, name, w in lines:
         kind = cell(row, "kind").lower()

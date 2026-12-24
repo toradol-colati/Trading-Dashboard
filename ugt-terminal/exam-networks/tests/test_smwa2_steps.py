@@ -121,7 +121,7 @@ class Step(DataCase):
         self.assertEqual(rows[0]["fixed"], 81.0)                            # 1 - (3 + 6) / 48
         self.assertEqual(rows[1]["fixed"], rows[1]["fresh"])                # crypto: no correction
         self.assertIn("correzione per azioni", self.result("smwa2_daily")["message"])
-        self.assertIn("Ottengono una correzione: azioni (6.0 ore)", self.blocks(oggi, "notice")[0]["text"])
+        self.assertIn("Ottengono una correzione: azioni (6,0 ore)", self.blocks(oggi, "notice")[0]["text"])
 
     def test_without_the_study_the_tabs_say_so(self):
         self.put(None, TOPICS)

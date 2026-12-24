@@ -16,7 +16,7 @@ from datetime import datetime
 from .. import blocks as B
 from .. import config, defi, inputs, na3, rscript, shared
 from .. import na3_pages as pages
-from ..util import StepError, day, finish, fmt_num, fmt_pct, fmt_usd, il_day, il_pct, log, now, read_json, read_kept, run_step, write_json, times
+from ..util import NBSP, StepError, day, finish, fmt_num, fmt_pct, fmt_usd, il_day, il_pct, log, now, read_json, read_kept, run_step, write_json, times
 
 STEP = "na3_daily"
 MIN_CIRCULATING = 50e6        # dollars in circulation for a stablecoin to be followed
@@ -196,7 +196,7 @@ def positions() -> list[dict]:
                         "amount": fmt_num(p["quantity"], 4 if p["quantity"] < 100 else 0)})
     for p in inputs.items("positions"):
         if p.get("kind") == "crypto" and p.get("symbol"):
-            amount = fmt_num(p["value_eur"]) + "\u202f€" if p.get("value_eur") else fmt_num(p.get("quantity"), 4 if (p.get("quantity") or 0) < 100 else 0)
+            amount = fmt_num(p["value_eur"]) + NBSP + "€" if p.get("value_eur") else fmt_num(p.get("quantity"), 4 if (p.get("quantity") or 0) < 100 else 0)
             out.append({"symbol": str(p["symbol"]).upper(), "where": p.get("broker") or "inserita a mano", "amount": amount})
     return out
 

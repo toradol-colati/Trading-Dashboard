@@ -10,7 +10,8 @@ the weekly downloads, so that a long download never delays a recalculation.
 
 Schedule: daily steps at 02:30 UTC (two hours after the exam-projects service), weekly steps
 on Sunday at 02:30 UTC. A step that has never run is due at once. A step with period "after" has no
-time of its own: it runs each time one of the steps or inputs it follows changes.
+time of its own: it runs each time one of the steps or inputs it follows changes. After an update that
+changes how the pages are written (PAGES_VERSION) every step runs once more, whatever its schedule.
 
 A failed step is tried again after a pause: a daily one after 30 minutes, then 1, 2 and 4 hours;
 a heavy one twice, three hours apart. When the pauses are over a daily step waits for its next night,
@@ -52,6 +53,10 @@ WEEKLY_WEEKDAY = 6                    # Sunday (Monday is 0)
 POLL_SECONDS = 15
 MAX_RESUMES = 2                       # times in a row a step interrupted by a stop of the service is taken up again at once
 INPUT_KINDS = ("positions", "forecasts", "candidates", "tokens", "files", "settings")
+# How the pages are written. Raised when an update changes the sentences or the numbers that the steps write
+# (2: numbers as the rest of UGT writes them, 1.234,5): every step then runs once more at the start of the
+# service, so that no page keeps the old form until its next night or its next Sunday.
+PAGES_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -142,6 +147,7 @@ def versions(state: dict) -> dict[str, int]:
     for name, st in state.get("steps", {}).items():
         v[f"step:{name}"] = int(st.get("runs_ok", 0))
     v["sec_contact"] = 1 if sec_user_agent() else 0
+    v["pages"] = PAGES_VERSION
     return v
 
 
@@ -150,6 +156,8 @@ def is_due(step: Step, st: dict, t: datetime, v: dict[str, int]) -> str | None:
     start = parse_ts(st.get("start"))
     if start is None:
         return "prima esecuzione"
+    if v.get("pages", 0) > int(st.get("pages", 1)):      # a run made before the last change of the pages
+        return "nuova forma delle pagine"
     if step.period != "after" and start < last_boundary(step.period, t):
         return "esecuzione programmata"
     seen = st.get("seen", {})
@@ -295,6 +303,7 @@ def run_step(step: Step, state: State, reason: str) -> bool:
         st["start"] = iso(t0)
         v = versions(state.data)
         st["seen"] = {k: v.get(k, 0) for k in step.triggers}
+        st["pages"] = v["pages"]
         if step.sec:
             st["contact"] = bool(v.get("sec_contact"))
         state.running[step.lane] = step.name
