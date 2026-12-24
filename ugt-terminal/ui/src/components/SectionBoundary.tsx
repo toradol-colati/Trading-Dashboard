@@ -1,4 +1,6 @@
 import { Component, type ReactNode } from 'react';
+import { TriangleAlert } from 'lucide-react';
+import { Button } from './ui';
 
 // Isola una sezione: se va in errore (dati inattesi, file del bundle non più disponibile dopo un
 // aggiornamento) mostra il messaggio al suo posto e il resto dell'interfaccia continua a funzionare.
@@ -26,19 +28,16 @@ export class SectionBoundary extends Component<Props, State> {
     const { error } = this.state;
     if (!error) return this.props.children;
     return (
-      <div className="m-2 border border-[#ff3e3e]/40 bg-[#ff3e3e]/5 p-4 font-mono text-[11px] leading-relaxed text-[#ffb3b3]">
-        <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#ff3e3e]">{this.props.name}: errore</div>
-        <p className="mt-2 break-words">{error.message || String(error)}</p>
-        <p className="mt-1 text-[#9a9a9a]">L'errore riguarda solo questa sezione: il resto di UGT funziona normalmente.</p>
-        <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => this.setState({ error: null })}
-            className="border border-white/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white hover:border-neoGreen hover:text-neoGreen">
-            Riprova
-          </button>
-          <button type="button" onClick={() => window.location.reload()}
-            className="border border-white/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white hover:border-neoGreen hover:text-neoGreen">
-            Ricarica la pagina
-          </button>
+      <div role="alert" className="m-3 flex flex-col gap-2 rounded border border-loss bg-s1 p-4 text-14">
+        <p className="flex items-center gap-2 font-semibold text-t1">
+          <TriangleAlert size={16} className="text-loss" aria-hidden />
+          {this.props.name}: errore
+        </p>
+        <p className="break-words text-t2">{error.message || String(error)}</p>
+        <p className="text-t3">L'errore riguarda solo questa parte: il resto di UGT funziona.</p>
+        <div className="mt-1 flex flex-wrap gap-2">
+          <Button onClick={() => this.setState({ error: null })}>Riprova</Button>
+          <Button onClick={() => window.location.reload()}>Ricarica la pagina</Button>
         </div>
       </div>
     );

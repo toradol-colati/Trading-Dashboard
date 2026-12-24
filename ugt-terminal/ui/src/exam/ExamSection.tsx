@@ -20,7 +20,7 @@ import type { NetStatus } from './net/types';
 
 const REFRESH = 10 * 60 * 1000;          // i file cambiano una volta al giorno; la pagina può restare aperta
 
-type Props = { route: string[]; go: (path: string) => void };
+type Props = { route: string[]; go: (path: string) => void; phone?: boolean };
 
 const PROJECTS = [
   { id: 'bayesian', name: 'Bayesian Econometrics' },

@@ -1,0 +1,85 @@
+/*
+ * Colori di UGT. È l'unico file dell'interfaccia in cui un colore è scritto come numero: il resto
+ * del codice usa questi nomi (classi di Tailwind definite in tailwind.config.js, oppure var(--nome)
+ * dove serve un valore, per esempio nei grafici). `npm run check` segnala ogni colore scritto altrove.
+ *
+ * Regole d'uso, in breve (per esteso in DESIGN.md):
+ *   --brand      solo il logo
+ *   --accent     solo ciò che è selezionato o si può premere
+ *   --gain/--loss solo numeri e sentiment, sempre con un segno o una freccia accanto
+ *   --warn       solo avvisi
+ *   testo        mai più scuro di --text-muted
+ */
+:root {
+  color-scheme: dark;
+
+  /* fondi, dal più basso al più alto */
+  --bg: #0b0d10;
+  --surface-1: #12151a;
+  --surface-2: #1a1e24;
+  --surface-3: #22272e;
+
+  /* testo */
+  --text: #e6e8eb;
+  --text-2: #a4abb5;
+  --text-muted: #878f9a;
+
+  /* bordi */
+  --border: #272c34;
+  --border-strong: #6b7482;
+
+  /* marchio e accento */
+  --brand: #00ff41;
+  --accent: #7c9cff;
+  --accent-bg: #1d2540;
+  --on-accent: #0b0d10;
+
+  /* significati */
+  --gain: #52dba9;
+  --loss: #ea6060;
+  --warn: #e8a33d;
+
+  /* grafico del prezzo: area sotto la linea (accento al 10%), e la stessa quando il dato è in ritardo */
+  --area: rgb(124 156 255 / 0.1);
+  --area-muted: rgb(164 171 181 / 0.08);
+
+  /* velo dietro le finestre di dialogo */
+  --scrim: rgb(5 6 8 / 0.72);
+
+  /* ripartizione del portafoglio, nell'ordine in cui vengono assegnati */
+  --alloc-1: #56b4e9;
+  --alloc-2: #e69f00;
+  --alloc-3: #cc79a7;
+  --alloc-4: #009e73;
+  --alloc-5: #e6e8eb;
+  --alloc-other: #6b7482;
+
+  /* modelli del progetto Bayesian */
+  --model-bma: #e6e8eb;
+  --model-har: #56b4e9;
+  --model-har-nodum: #2f6fd0;
+  --model-har-roll250: #cc79a7;
+  --model-har-roll60: #e69f00;
+  --model-har-t: #f0e442;
+  --model-sv: #009e73;
+  --model-sv-t: #d55e00;
+  --model-muted: #6b7482;
+
+  /* serie e gruppi dei grafici dei progetti di rete, nell'ordine in cui vengono assegnati */
+  --series-1: #56b4e9;
+  --series-2: #e69f00;
+  --series-3: #cc79a7;
+  --series-4: #009e73;
+  --series-5: #f0e442;
+  --series-6: #d55e00;
+  --series-7: #2f6fd0;
+  --series-8: #e6e8eb;
+  --series-muted: #6b7482;
+
+  /* mappe di calore: dal negativo, per lo zero, al positivo */
+  --heat-neg: #3a66bd;
+  --heat-zero: #12151a;
+  --heat-pos: #b05e1c;
+
+  --radius: 4px;
+}
