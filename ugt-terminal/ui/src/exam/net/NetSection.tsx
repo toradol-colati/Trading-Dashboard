@@ -101,7 +101,7 @@ const PickerBox = ({ picker, value, onPick }: { picker: Picker; value: string | 
     <div ref={box} className="relative w-[28rem] max-w-full">
       <label className="flex flex-col gap-1">
         <span className="text-12 text-t2">{picker.label}</span>
-        <span className="flex h-9 items-center gap-2 rounded border border-line bg-bg px-2 focus-within:border-accent">
+        <span className="flex h-9 items-center gap-2 rounded border border-line bg-bg px-2 focus-within:border-accent max-md:h-11">
           <Search size={14} className="shrink-0 text-t3" aria-hidden />
           <input value={open ? query : (current?.label ?? '')} placeholder={picker.placeholder || 'Cerca'}
             role="combobox" aria-expanded={open} aria-autocomplete="list"

@@ -66,7 +66,7 @@ export function StatusLine({ status }: { status: PriceStatus }) {
 function PairSelect({ value, options, onChange }: { value: string | null; options: string[]; onChange: (symbol: string) => void }) {
   const list = value && !options.includes(value) ? [value, ...options] : options;
   return (
-    <label className="relative inline-flex h-9 shrink-0 items-center rounded border border-line2 hover:bg-s2">
+    <label className="relative inline-flex h-9 shrink-0 items-center rounded border border-line2 hover:bg-s2 max-md:h-11">
       <span className="sr-only">Coppia</span>
       <select value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={list.length === 0}
         className="num h-full cursor-pointer appearance-none rounded bg-transparent pl-3 pr-8 text-14 font-medium text-t1">

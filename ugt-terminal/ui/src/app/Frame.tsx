@@ -15,7 +15,7 @@ export type Section = 'dashboard' | 'news' | 'portfolio' | 'exams';
 /** Il logo: l'icona del terminale e "UGT", nell'unico punto in cui compare il verde del marchio. */
 export function Logo() {
   return (
-    <a href="#/" aria-label="UGT, vai alla dashboard" className="num flex shrink-0 items-center gap-2 rounded text-20 font-bold tracking-tight text-brand">
+    <a href="#/" aria-label="UGT, vai alla dashboard" className="num flex shrink-0 items-center gap-2 rounded text-20 font-bold tracking-tight text-brand max-md:h-11">
       <Terminal size={20} strokeWidth={2.5} aria-hidden />
       UGT
     </a>

@@ -286,7 +286,7 @@ export function PageBar({ back, backLabel, title, children, right, phone }: { ba
   if (phone) {
     return (
       <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-bg px-1">
-        <a href={back} aria-label={`Torna a ${backLabel}`} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-t1">
+        <a href={back} aria-label={`Torna a ${backLabel}`} title={`Torna a ${backLabel}`} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded text-t1">
           <ArrowLeft size={20} aria-hidden />
         </a>
         <h1 className="min-w-0 flex-1 truncate text-16 font-semibold text-t1">{title}</h1>

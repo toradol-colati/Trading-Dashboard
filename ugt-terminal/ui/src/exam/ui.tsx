@@ -128,6 +128,12 @@ export function Legend({ items }: { items: (Mark & { label: string; square?: boo
 
 // Le classi comuni delle tabelle dei progetti: intestazioni in grigio a 12 px, celle a 14 px con
 // una riga sottile sotto, numeri a larghezza fissa a destra.
+/**
+ * Un collegamento di una parola dentro una tabella: sul telefono l'area che si tocca cresce sopra e sotto.
+ * Su un elemento in linea il margine interno verticale non sposta le righe.
+ */
+export const TOUCH_INLINE = 'max-md:py-2';
+
 export const T = {
   table: 'w-full text-14',
   head: 'border-b border-line text-left text-12 text-t3',

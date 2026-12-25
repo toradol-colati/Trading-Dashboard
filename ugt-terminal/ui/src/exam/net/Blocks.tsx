@@ -5,7 +5,7 @@ import { Button, cx } from '../../components/ui';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { MINUS, ND, num as itNum } from '../../lib/format';
 import { day, when } from '../data';
-import { C, Kpi, Legend, Notice, Panel, Quiet, T, axis, chartTooltip, TableBox } from '../ui';
+import { C, Kpi, Legend, Notice, Panel, Quiet, T, TOUCH_INLINE, axis, chartTooltip, TableBox } from '../ui';
 import type {
   Block, BarsBlock, Column, NetNode, NetworkBlock, Row, SeriesBlock, TableBlock, Tone,
 } from './types';
@@ -45,11 +45,14 @@ const TONE_FILL: Record<Tone, string> = { good: 'var(--series-4)', info: 'var(--
 export const GROUP_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-6)', 'var(--series-7)', 'var(--series-8)'];
 const groupColor = (g: number | undefined) => (finite(g) && g >= 0 ? GROUP_COLORS[g % GROUP_COLORS.length] : 'var(--series-muted)');
 
+const OPEN_ROW = 'Apri il dettaglio della riga', CLOSE_ROW = 'Chiudi il dettaglio della riga';
+
 const safeHref = (href: unknown) => (typeof href === 'string' && /^https?:\/\//i.test(href) ? href : null);
-const ExtLink = ({ href, children }: { href: unknown; children: ReactNode }) => {
+const ExtLink = ({ href, cell, children }: { href: unknown; cell?: boolean; children: ReactNode }) => {
   const h = safeHref(href);
   if (!h) return <>{children}</>;
-  return <a href={h} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-t1">{children}</a>;
+  // da solo in una cella, sul telefono l'area che si tocca cresce sopra e sotto senza cambiare l'altezza della riga
+  return <a href={h} target="_blank" rel="noopener noreferrer" className={cx('text-accent underline underline-offset-2 hover:text-t1', cell && TOUCH_INLINE)}>{children}</a>;
 };
 
 // L'esito di una previsione ha la sua icona, così non lo dice solo la parola
@@ -94,7 +97,7 @@ const Cell = ({ c, v, max }: { c: Column; v: unknown; max: number }) => {
     case 'mono': return <span className="num">{plain(v)}</span>;
     case 'link': {
       const o = v as { href?: unknown; label?: unknown };
-      return <ExtLink href={o.href}>{plain(o.label ?? o.href)}</ExtLink>;
+      return <ExtLink href={o.href} cell>{plain(o.label ?? o.href)}</ExtLink>;
     }
     case 'badge': {
       const o = (typeof v === 'object' ? v : { label: v }) as { label?: unknown; tone?: Tone };
@@ -187,7 +190,7 @@ const TableView = ({ b }: { b: TableBlock }) => {
   const tools = (b.search || f) ? (
     <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
       {b.search && (
-        <label className="flex h-8 w-64 min-w-0 items-center gap-2 rounded border border-line bg-bg px-2 focus-within:border-accent max-md:w-full">
+        <label className="flex h-8 w-64 min-w-0 items-center gap-2 rounded border border-line bg-bg px-2 focus-within:border-accent max-md:h-11 max-md:w-full">
           <Search size={14} className="shrink-0 text-t3" aria-hidden />
           <input value={query} onChange={(e) => { setQuery(e.target.value); setOpen(null); }} placeholder="Cerca" aria-label={`Cerca in ${b.title}`}
             className="focus-inset w-full min-w-0 bg-transparent text-14 text-t1 placeholder:text-t3" />
@@ -212,7 +215,7 @@ const TableView = ({ b }: { b: TableBlock }) => {
         <select value={sort.key ?? ''} onChange={(e) => { setSort({ key: e.target.value || null, desc: numeric(e.target.value) }); setOpen(null); }}
           className="h-11 min-w-0 rounded border border-line bg-bg px-2 text-14 text-t1">
           <option value="">ordine iniziale</option>
-          {columns.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+          {columns.filter((c) => c.label).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
       </label>
       {sort.key ? (
@@ -301,9 +304,10 @@ const TableView = ({ b }: { b: TableBlock }) => {
                     // su uno schermo stretto un'intestazione lunga va a capo: la tabella resta nella pagina
                     <th key={c.key} title={c.help} aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : undefined}
                       className={cx('py-2 pr-4 align-bottom font-medium md:whitespace-nowrap', right && 'text-right', c.hide_mobile && 'max-md:hidden')}>
-                      {canSort ? (
+                      {/* una colonna senza titolo non ha niente da premere */}
+                      {canSort && c.label ? (
                         <button type="button" onClick={() => { setSort({ key: c.key, desc: active ? !sort.desc : NUMERIC.has(c.kind) }); setOpen(null); }}
-                          className={cx('inline-flex items-center gap-1 rounded-sm hover:text-t1', right ? 'text-right' : 'text-left', active && 'text-accent')}>
+                          className={cx('inline-flex items-center gap-1 rounded-sm hover:text-t1 max-md:-my-2 max-md:min-h-11', right ? 'text-right' : 'text-left', active && 'text-accent')}>
                           {c.label}{active && (sort.desc ? <ChevronDown size={12} aria-hidden /> : <ChevronUp size={12} aria-hidden />)}
                         </button>
                       ) : c.label}
@@ -320,12 +324,12 @@ const TableView = ({ b }: { b: TableBlock }) => {
                   <tr key={i} onClick={detail.length ? () => setOpen(isOpen ? null : i) : undefined}
                     className={cx(T.row, 'align-top', detail.length && 'cursor-pointer hover:bg-s2', (isOpen || row._tone === 'good') && 'bg-s2')}>
                     {hasDetail && (
-                      <td className="py-1.5 pr-1">
+                      <td className="py-1.5 pr-1 max-md:py-0">
                         {detail.length ? (
                           // il tasto serve a chi usa la tastiera; con il mouse si apre toccando la riga
-                          <button type="button" aria-expanded={isOpen} aria-label={isOpen ? 'Chiudi il dettaglio della riga' : 'Apri il dettaglio della riga'}
+                          <button type="button" aria-expanded={isOpen} aria-label={isOpen ? CLOSE_ROW : OPEN_ROW} title={isOpen ? CLOSE_ROW : OPEN_ROW}
                             onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : i); }}
-                            className="inline-flex h-6 w-6 items-center justify-center rounded text-t3 hover:text-t1">
+                            className="inline-flex h-6 w-6 items-center justify-center rounded text-t3 hover:text-t1 max-md:h-9">
                             {isOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
                           </button>
                         ) : null}

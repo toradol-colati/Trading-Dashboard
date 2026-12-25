@@ -1,7 +1,7 @@
 import { ChevronRight, ListOrdered, Table2 } from 'lucide-react';
 import { cx } from '../components/ui';
 import { day, dayShort, pct, num, signedPct, modelColor, type Summary, type AssetSummary } from './data';
-import { Panel, Kpi, StatusBadge, T, rowLink, TableBox } from './ui';
+import { Panel, Kpi, StatusBadge, T, TOUCH_INLINE, rowLink, TableBox } from './ui';
 
 // Panoramica del progetto Bayesian: le previsioni del prossimo giorno per ogni asset e una mappa
 // del progetto, parte per parte.
@@ -92,7 +92,7 @@ export const Overview = ({ summary }: { summary: Summary }) => {
                 const har = modelOf(a, 'HAR'), bma = modelOf(a, 'BMA'), top = modelOf(a, a.best_model);
                 return (
                   <tr key={a.asset} {...rowLink(assetHref(a.asset))} className={cx(T.row, 'group cursor-pointer hover:bg-s2')}>
-                    <td className={T.first}><a href={assetHref(a.asset)} className="num rounded-sm hover:underline">{a.asset}</a></td>
+                    <td className={T.first}><a href={assetHref(a.asset)} className={cx('num rounded-sm hover:underline', TOUCH_INLINE)}>{a.asset}</a></td>
                     <td className={cx(T.td, 'num')}>{dayShort(a.next_date)}</td>
                     <td className={T.n}><Tone value={a.last_return} /></td>
                     <td className={T.n}>{pct(a.last_realized_vol)}</td>
@@ -146,7 +146,7 @@ export const Overview = ({ summary }: { summary: Summary }) => {
               <span className="text-12 text-t3">Parte {p.n}</span>
               <span className="text-14 font-semibold text-t1">{p.title}</span>
               <p className="flex-1 text-14 text-t2">{p.text}</p>
-              <a href={`#/esami/bayesian/${p.tab}`} className="mt-1 inline-flex items-center gap-1 self-start rounded text-14 font-medium text-accent hover:underline">
+              <a href={`#/esami/bayesian/${p.tab}`} className="mt-1 inline-flex items-center gap-1 self-start rounded text-14 font-medium text-accent hover:underline max-md:min-h-11">
                 {p.link} <ChevronRight size={14} aria-hidden />
               </a>
             </li>

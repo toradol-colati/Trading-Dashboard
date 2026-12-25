@@ -41,7 +41,7 @@ function Donut({ group, size }: { group: Group; size: number }) {
     <div className="shrink-0" role="img" aria-label={`Ripartizione del costo di carico: ${label}`}>
       <PieChart width={size} height={size}>
         <Pie data={group.slices} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={size * 0.31} outerRadius={size * 0.48}
-          startAngle={90} endAngle={-270} paddingAngle={group.slices.length > 1 ? 2 : 0} stroke="none" isAnimationActive={false}>
+          startAngle={90} endAngle={-270} paddingAngle={group.slices.length > 1 ? 2 : 0} stroke="none" isAnimationActive={false} rootTabIndex={-1}>
           {group.slices.map((s) => <Cell key={s.name} fill={s.color} />)}
         </Pie>
       </PieChart>

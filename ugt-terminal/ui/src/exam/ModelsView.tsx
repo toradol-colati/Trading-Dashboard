@@ -7,7 +7,7 @@ import {
   type Summary, type AssetSummary, type AssetSeries, type ModelRow,
 } from './data';
 import { ScoreChart, greyedWords, scoreLines, type Row } from './charts';
-import { Chips, HeatScale, Legend, Loading, Notice, Panel, Swatch, T, heat, heatBound, rowLink, TableBox } from './ui';
+import { Chips, HeatScale, Legend, Loading, Notice, Panel, Swatch, T, TOUCH_INLINE, heat, heatBound, rowLink, TableBox } from './ui';
 
 // Confronto dei modelli sui nove asset (Parti 2 e 4): log score fuori campione rispetto a HAR,
 // violazioni del VaR con l'esito del test, pesi finali della media dei modelli, parametri stimati.
@@ -19,6 +19,8 @@ const lsVsHar = (a: AssetSummary, m: ModelRow) => {
 };
 
 const assetHref = (asset: string) => `#/esami/bayesian/asset/${encodeURIComponent(asset)}`;
+// il nome dell'asset in testa a una colonna: sul telefono l'area che si tocca arriva ai bordi della cella
+const TOUCH_HEAD = cx(TOUCH_INLINE, 'max-md:-mx-2 max-md:px-2');
 
 const LEVELS = [{ id: '1', label: 'VaR 1%' }, { id: '5', label: 'VaR 5%' }] as const;
 
@@ -89,7 +91,7 @@ export const ModelsView = ({ summary }: { summary: Summary }) => {
       <th className={cx(T.th, firstCol)}>Modello</th>
       {A.map((a) => (
         <th key={a.asset} className={assetTh}>
-          <a href={assetHref(a.asset)} className="num rounded-sm hover:text-t1 hover:underline">{a.asset}</a>
+          <a href={assetHref(a.asset)} className={cx('num rounded-sm hover:text-t1 hover:underline', TOUCH_HEAD)}>{a.asset}</a>
         </th>
       ))}
     </tr>
@@ -107,7 +109,7 @@ export const ModelsView = ({ summary }: { summary: Summary }) => {
                 <th className={cx('whitespace-nowrap py-1.5 pr-4 font-medium', firstCol)}>Modello</th>
                 {A.map((a) => (
                   <th key={a.asset} className="whitespace-nowrap px-2.5 py-1.5 text-right font-medium">
-                    <a href={assetHref(a.asset)} className="num rounded-sm hover:text-t1 hover:underline">{a.asset}</a>
+                    <a href={assetHref(a.asset)} className={cx('num rounded-sm hover:text-t1 hover:underline', TOUCH_HEAD)}>{a.asset}</a>
                   </th>
                 ))}
               </tr>
@@ -241,7 +243,7 @@ export const ModelsView = ({ summary }: { summary: Summary }) => {
                   const lbf = a.dummies_lbf;
                   return (
                     <tr key={a.asset} {...rowLink(assetHref(a.asset))} className={cx(T.row, 'cursor-pointer hover:bg-s2')}>
-                      <td className={T.first}><a href={assetHref(a.asset)} className="num rounded-sm hover:underline">{a.asset}</a></td>
+                      <td className={T.first}><a href={assetHref(a.asset)} className={cx('num rounded-sm hover:underline', TOUCH_INLINE)}>{a.asset}</a></td>
                       <td className={T.n}>{num(p.persistence.mean, 3)} <span className="text-t3">[{num(p.persistence.lo, 2)}; {num(p.persistence.hi, 2)}]</span></td>
                       <td className={cx(T.n, typeof lbf !== 'number' ? 'text-t3' : Math.abs(lbf) > LOG10 ? 'font-semibold' : 'text-t2')}>{signed(lbf, 1)}</td>
                       <td className={cx(T.td, 'whitespace-nowrap text-right')}>{eff ? <>{DAY_IT[eff[0]] || eff[0]} <span className="num text-t1">×{num(Math.exp(eff[1]), 2)}</span></> : MINUS}</td>

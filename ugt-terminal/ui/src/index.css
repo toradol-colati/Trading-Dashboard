@@ -49,6 +49,14 @@
     cursor: not-allowed;
   }
 
+  /* Sul telefono i campi scrivono a 16 px: sotto questa misura Safari su iPhone ingrandisce la pagina
+     quando si entra in un campo, e poi va rimpicciolita a mano */
+  @media (max-width: 767px) {
+    :is(input, select, textarea):not([type='range'], [type='file'], [type='checkbox'], [type='radio']) {
+      font-size: 16px;
+    }
+  }
+
   ::selection {
     background: var(--accent-bg);
     color: var(--text);

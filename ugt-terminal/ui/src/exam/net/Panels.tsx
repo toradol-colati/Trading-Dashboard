@@ -15,7 +15,9 @@ import { fileBase64, useInputList, useSettings, type Item } from './api';
 // secContact: il servizio ha un indirizzo da dichiarare alla SEC (null finché lo stato non è letto)
 export type PanelProps = { onChanged: (kind: string, version: number) => void; secContact?: boolean | null };
 
-const input = 'h-9 w-full min-w-0 rounded border border-line bg-bg px-2 text-14 text-t1 placeholder:text-t3 focus:border-accent';
+// sul telefono campi e tasti dei moduli sono alti quanto serve a un dito
+const TALL = 'h-9 max-md:h-11';
+const input = cx(TALL, 'w-full min-w-0 rounded border border-line bg-bg px-2 text-14 text-t1 placeholder:text-t3 focus:border-accent');
 
 const Field = ({ label, children, className }: { label: string; children: ReactNode; className?: string }) => (
   <label className={cx('flex min-w-0 flex-col gap-1', className)}>
@@ -25,8 +27,9 @@ const Field = ({ label, children, className }: { label: string; children: ReactN
 );
 
 /** Il tasto che invia un modulo: gira mentre il server risponde. */
-const Submit = ({ busy, disabled, primary, icon, children }: { busy: boolean; disabled?: boolean; primary?: boolean; icon?: LucideIcon; children: ReactNode }) => (
-  <Button type="submit" primary={primary} disabled={busy || disabled} className="h-9" icon={busy ? undefined : icon}>
+/** `missing` dice che cosa manca per poter inviare: il tasto resta spento e lo spiega al passaggio del mouse. */
+const Submit = ({ busy, missing, primary, icon, children }: { busy: boolean; missing?: string | false; primary?: boolean; icon?: LucideIcon; children: ReactNode }) => (
+  <Button type="submit" primary={primary} disabled={busy || !!missing} title={missing || undefined} className={TALL} icon={busy ? undefined : icon}>
     {busy ? <Loader size={16} className="animate-spin" aria-label="Invio in corso" /> : children}
   </Button>
 );
@@ -148,7 +151,7 @@ export const PositionsPanel = ({ onChanged }: PanelProps) => {
             <Field label="Nota"><input className={input} value={form.note} onChange={set('note')} maxLength={200} placeholder="facoltativa" /></Field>
             <div className="flex gap-2">
               <Submit busy={busy} primary icon={editing ? undefined : Plus}>{editing ? 'Salva' : 'Aggiungi'}</Submit>
-              {editing && <Button className="h-9" onClick={() => { setEditing(null); setForm(EMPTY_POSITION); }}>Annulla</Button>}
+              {editing && <Button className={TALL} onClick={() => { setEditing(null); setForm(EMPTY_POSITION); }}>Annulla</Button>}
             </div>
           </form>
           {(local || error) && <Notice tone="error" text={local || error} />}
@@ -193,7 +196,7 @@ export const CandidatesPanel = ({ onChanged }: PanelProps) => {
               if (v !== null) { setSymbol(''); onChanged('candidates', v); }
             }}>
               <Field label="Nuovo candidato" className="w-40"><input className={cx(input, 'num')} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="EIMI.L" maxLength={24} /></Field>
-              <Submit busy={busy} disabled={!symbol.trim()} primary icon={Plus}>Aggiungi</Submit>
+              <Submit busy={busy} missing={!symbol.trim() && 'Scrivi prima il simbolo del candidato'} primary icon={Plus}>Aggiungi</Submit>
             </form>
             <form className="flex items-end gap-2" onSubmit={async (e) => {
               e.preventDefault();
@@ -203,7 +206,7 @@ export const CandidatesPanel = ({ onChanged }: PanelProps) => {
               if (v !== null) { setAmount(null); onChanged('settings', v); }
             }}>
               <Field label="Versamento (€)" className="w-36"><input className={cx(input, 'num')} value={shownAmount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="500" /></Field>
-              <Submit busy={settings.busy} disabled={amount === null}>Salva</Submit>
+              <Submit busy={settings.busy} missing={amount === null && 'Cambia prima la cifra del versamento'}>Salva</Submit>
             </form>
           </div>
           {(error || settings.error) && <Notice tone="error" text={error || settings.error} />}
@@ -267,7 +270,7 @@ const FileUpload = ({ purpose, title, note, withTarget, tooLarge, primary, onCha
             )}
             <Field label="File" className="w-80 max-w-full">
               <input key={key} type="file" accept=".csv,.xlsx,.txt,.tsv" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="h-9 text-14 text-t2 file:mr-3 file:h-9 file:cursor-pointer file:rounded file:border file:border-solid file:border-line2 file:bg-transparent file:px-3 file:text-14 file:font-medium file:text-t1" />
+                className="h-9 text-14 text-t2 file:mr-3 file:h-9 file:cursor-pointer max-md:h-11 max-md:file:h-11 file:rounded file:border file:border-solid file:border-line2 file:bg-transparent file:px-3 file:text-14 file:font-medium file:text-t1" />
             </Field>
             <Submit busy={busy} primary={primary} icon={Upload}>Carica</Submit>
           </form>
@@ -326,7 +329,7 @@ const SecContactPanel = ({ onChanged, secContact }: PanelProps) => {
               <input className={input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@esempio.it"
                 maxLength={120} autoComplete="off" autoCapitalize="none" spellCheck={false} />
             </Field>
-            <Submit busy={settings.busy} disabled={!email.trim()} primary={!hint && !secContact}>Salva</Submit>
+            <Submit busy={settings.busy} missing={!email.trim() && "Scrivi prima l'indirizzo"} primary={!hint && !secContact}>Salva</Submit>
           </form>
           {settings.error && <Notice tone="error" text={settings.error} />}
         </div>
@@ -431,7 +434,7 @@ export const ForecastsPanel = ({ onChanged }: PanelProps) => {
               <span className="text-12 text-t2">Direzione</span>
               <div className="flex gap-1">
                 {([['up', 'Su', ArrowUp], ['down', 'Giù', ArrowDown]] as const).map(([id, label, icon]) => (
-                  <Button key={id} icon={icon} pressed={form.direction === id} className="h-9 flex-1 px-2" onClick={() => setForm({ ...form, direction: id })}>{label}</Button>
+                  <Button key={id} icon={icon} pressed={form.direction === id} className={cx(TALL, 'flex-1 px-2')} onClick={() => setForm({ ...form, direction: id })}>{label}</Button>
                 ))}
               </div>
             </div>
@@ -439,7 +442,7 @@ export const ForecastsPanel = ({ onChanged }: PanelProps) => {
               <span className="text-12 text-t2">Orizzonte (giorni)</span>
               <div className="flex gap-1">
                 {HORIZONS.map((h) => (
-                  <Button key={h} pressed={form.horizon === String(h)} className="num h-9 flex-1 px-1" onClick={() => setForm({ ...form, horizon: String(h) })}>{h}</Button>
+                  <Button key={h} pressed={form.horizon === String(h)} className={cx(TALL, 'num flex-1 px-1')} onClick={() => setForm({ ...form, horizon: String(h) })}>{h}</Button>
                 ))}
               </div>
             </div>
@@ -511,7 +514,7 @@ export const TokensPanel = ({ onChanged }: PanelProps) => {
             if (v !== null) { setSymbol(''); onChanged('tokens', v); }
           }}>
             <Field label="Nuovo token" className="w-40"><input className={cx(input, 'num')} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="PEPE" maxLength={24} /></Field>
-            <Submit busy={busy} disabled={!symbol.trim()} primary icon={Plus}>Aggiungi</Submit>
+            <Submit busy={busy} missing={!symbol.trim() && 'Scrivi prima il simbolo del token'} primary icon={Plus}>Aggiungi</Submit>
           </form>
           {error && <Notice tone="error" text={error} />}
         </div>
