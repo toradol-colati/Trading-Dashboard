@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, Calendar, ChevronDown, Maximize2, Newspaper, Pencil, RefreshCw } from 'lucide-react';
 import { Card, CardBar, Choices, Empty, Failure, IconButton, IconLink, Loading, PageBar, Tag, cx } from '../components/ui';
 import { count, isoDay, localIsoDay } from '../lib/format';
@@ -71,7 +71,7 @@ export function NewsCard({ draggable, phone }: { draggable?: boolean; phone?: bo
 function DaySelect({ feed, onChange }: { feed: Feed; onChange: (day: string) => void }) {
   const days = feed.available_days.some((d) => d.day === feed.day) ? feed.available_days : [{ day: feed.day, count: 0 }, ...feed.available_days];
   return (
-    <label className="relative inline-flex h-8 shrink-0 items-center rounded border border-line2 text-14 text-t1 hover:bg-s2">
+    <label className="relative inline-flex h-8 shrink-0 items-center rounded border border-line2 text-14 text-t1 hover:bg-s2 max-md:h-11">
       <span className="sr-only">Giorno delle notizie</span>
       <Calendar size={16} className="pointer-events-none absolute left-3 text-t2" aria-hidden />
       <select value={feed.day} onChange={(e) => onChange(e.target.value)}
@@ -98,9 +98,14 @@ function Watchlist({ feed, onEdit }: { feed: Feed; onEdit: () => void }) {
   );
 }
 
-type PageProps = { day: string | null; id: string | null; phone: boolean; go: (path: string) => void };
+type PageProps = { day: string | null; id: string | null; phone: boolean; go: (path: string, opts?: { replace?: boolean }) => void };
 
-export function NewsPage({ day, id, phone, go }: PageProps) {
+export function NewsPage({ day: asked, id, phone, go }: PageProps) {
+  // un giorno scritto male nell'indirizzo non arriva all'API: si mostrano le notizie più recenti
+  const day = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : null;
+  useEffect(() => {
+    if (asked && !day) go('news', { replace: true });
+  }, [asked, day, go]);
   const feed = useNews(day);
   const [tab, setTab] = useState<string>(ALL);
   const [editing, setEditing] = useState(false);
@@ -111,10 +116,19 @@ export function NewsPage({ day, id, phone, go }: PageProps) {
   const opened = data ? openedOf(data, current, id, !phone) : null;
   const openedId = opened ? (opened.kind === 'article' ? opened.article.id : opened.saved.id) : null;
 
-  // un indirizzo che porta a un articolo che non c'è più viene corretto, così "indietro" non ci torna
+  // un indirizzo che porta a un articolo che non c'è più viene corretto al suo posto nella cronologia,
+  // così "indietro" non ci torna
   useEffect(() => {
-    if (data && id && openedId !== id) go(`news/${data.day}`);
+    if (data && id && openedId !== id) go(`news/${data.day}`, { replace: true });
   }, [data, id, openedId, go]);
+
+  // Sul telefono l'elenco lascia il posto all'articolo e poi torna: riprende dal punto in cui era,
+  // finché giorno e sezione sono gli stessi.
+  const listTop = useRef(0);
+  const listKey = `${data?.day ?? ''}|${current}`;
+  const keptKey = useRef(listKey);
+  if (keptKey.current !== listKey) { keptKey.current = listKey; listTop.current = 0; }
+  const listRef = useCallback((el: HTMLDivElement | null) => { if (el) el.scrollTop = listTop.current; }, []);
 
   const changeTab = (next: string) => {
     setTab(next);
@@ -174,7 +188,7 @@ export function NewsPage({ day, id, phone, go }: PageProps) {
               <IconButton icon={RefreshCw} label="Rileggi le notizie" onClick={feed.reload} spinning={feed.loading} large />
             </div>
             <div className="shrink-0 border-b border-line px-2 py-1.5">{tabsRow}</div>
-            <div className="min-h-0 flex-1 overflow-y-auto">{list}</div>
+            <div ref={listRef} onScroll={(e) => { listTop.current = e.currentTarget.scrollTop; }} className="min-h-0 flex-1 overflow-y-auto">{list}</div>
             <WatchlistDialog open={editing} onOpenChange={setEditing} tickers={data.watchlist} onSaved={feed.reload} />
           </>
         )}
@@ -201,12 +215,17 @@ export function NewsPage({ day, id, phone, go }: PageProps) {
         <Loading what="Lettura delle notizie" />
       ) : (
         <div className="flex min-h-0 flex-1">
-          <div className="flex w-[39%] min-w-[340px] max-w-[560px] shrink-0 flex-col overflow-y-auto border-r border-line bg-s1" aria-label="Elenco delle notizie">
-            {list}
-          </div>
-          <div className="min-w-0 flex-1 overflow-y-auto">
-            {pane ?? <Empty title="Nessun articolo aperto">Scegli una notizia dall'elenco.</Empty>}
-          </div>
+          {pane ? (
+            <>
+              <div className="flex w-[39%] min-w-[340px] max-w-[560px] shrink-0 flex-col overflow-y-auto border-r border-line bg-s1" aria-label="Elenco delle notizie">
+                {list}
+              </div>
+              <div key={openedId} className="min-w-0 flex-1 overflow-y-auto">{pane}</div>
+            </>
+          ) : (
+            // senza articoli non c'è niente da affiancare: il motivo sta al centro della pagina
+            <div className="min-w-0 flex-1 overflow-y-auto">{list}</div>
+          )}
           <WatchlistDialog open={editing} onOpenChange={setEditing} tickers={data.watchlist} onSaved={feed.reload} />
         </div>
       )}

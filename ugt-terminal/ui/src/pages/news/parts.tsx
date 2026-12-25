@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Bookmark, BookmarkCheck, ExternalLink, Star, ThumbsDown, ThumbsUp, X } from 'lucide-react';
-import { Button, IconButton, Notice, Sentiment, Tag, cx } from '../../components/ui';
+import { Button, IconButton, Notice, Sentiment, Tag, cx, useReturnFocus } from '../../components/ui';
 import { ApiError, sendJson } from '../../lib/api';
 import { dayTime, dm, dmyHm, hm } from '../../lib/format';
 import { otherSources, paragraphs, parseWatchlist, sectionForFeedback, sourceLabel, type Article, type Saved } from './data';
@@ -249,6 +249,7 @@ export function WatchlistDialog({ open, onOpenChange, tickers, onSaved }: Watchl
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const returnFocus = useReturnFocus(open);
   useEffect(() => {
     if (open) {
       setText(tickers.join(', '));
@@ -277,7 +278,7 @@ export function WatchlistDialog({ open, onOpenChange, tickers, onSaved }: Watchl
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(520px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 rounded border border-line2 bg-s1">
+        <Dialog.Content onCloseAutoFocus={returnFocus} className="fixed left-1/2 top-1/2 z-50 w-[min(520px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 rounded border border-line2 bg-s1">
           <form onSubmit={submit}>
             <div className="flex items-center gap-3 border-b border-line py-2 pl-4 pr-2">
               <Dialog.Title className="min-w-0 flex-1 text-16 font-semibold text-t1">Watchlist delle notizie</Dialog.Title>

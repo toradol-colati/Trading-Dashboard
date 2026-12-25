@@ -307,6 +307,27 @@ export function PageBar({ back, backLabel, title, children, right, phone }: { ba
   );
 }
 
+// ── finestre ─────────────────────────────────────────────────────────────────
+
+/**
+ * Per una finestra aperta da un tasto che le sta fuori: alla chiusura il fuoco della tastiera torna
+ * su quel tasto (Radix lo fa da solo soltanto per il suo Dialog.Trigger). Il valore va passato a
+ * `onCloseAutoFocus` del contenuto della finestra.
+ */
+export function useReturnFocus(open: boolean) {
+  const from = useRef<HTMLElement | null>(null);
+  const was = useRef(false);
+  // letto mentre si disegna: un effetto arriverebbe quando la finestra ha già preso il fuoco
+  if (open && !was.current) from.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  was.current = open;
+  return (event: Event) => {
+    const el = from.current;
+    if (!el || !el.isConnected) return;
+    event.preventDefault();
+    el.focus();
+  };
+}
+
 // ── misure ───────────────────────────────────────────────────────────────────
 
 /** Larghezza e altezza di un elemento, aggiornate quando cambia: le schede si adattano allo spazio che hanno. */

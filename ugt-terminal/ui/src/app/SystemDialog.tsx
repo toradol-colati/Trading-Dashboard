@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { RotateCcw, X } from 'lucide-react';
-import { Button, Failure, IconButton, Loading, cx } from '../components/ui';
+import { Button, Failure, IconButton, Loading, cx, useReturnFocus } from '../components/ui';
 import { dmHm, hms } from '../lib/format';
 import { resetLayouts, useLayouts } from '../lib/layout';
 import { useLastTickAt, useLink } from '../lib/prices';
@@ -48,6 +48,7 @@ export function SystemDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const linkState = useLink();
   const lastTick = useLastTickAt();
   const { changed } = useLayouts();
+  const returnFocus = useReturnFocus(open);
   const w = widget.data;
   const rows = sourceRows(status.data);
   const data = rows.filter((r) => r.group === 'data');
@@ -58,7 +59,7 @@ export function SystemDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
-        <Dialog.Content
+        <Dialog.Content onCloseAutoFocus={returnFocus}
           className="fixed left-1/2 top-1/2 z-50 flex max-h-[88dvh] w-[min(600px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 flex-col rounded border border-line2 bg-s1">
           <div className="flex shrink-0 items-center gap-3 border-b border-line py-2 pl-4 pr-2">
             <div className="min-w-0 flex-1">

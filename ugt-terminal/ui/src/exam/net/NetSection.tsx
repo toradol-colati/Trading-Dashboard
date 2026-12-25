@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, Clock, Loader, Minus, Search, TriangleAlert } from 'lucide-react';
 import { Card, cx } from '../../components/ui';
 import { SectionBoundary } from '../../components/SectionBoundary';
@@ -92,27 +92,48 @@ const PickerBox = ({ picker, value, onPick }: { picker: Picker; value: string | 
     const m = q ? items.filter((i) => i.id.toLowerCase().includes(q) || i.label.toLowerCase().includes(q)) : items;
     return m.slice(0, 60);
   }, [items, query]);
+  const listId = useId();
   useEffect(() => {
-    const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    // l'elenco si chiude quando il mouse o il fuoco della tastiera vanno altrove
+    const close = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('focusin', close);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('focusin', close); };
   }, []);
+  // frecce per scorrere le voci, Esc per chiudere restando sul campo
+  const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    const field = box.current?.querySelector('input');
+    if (e.key === 'Escape') {
+      if (!open) return;
+      e.stopPropagation();
+      field?.focus();
+      setOpen(false);
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const options = Array.from(box.current?.querySelectorAll<HTMLButtonElement>('[role="option"] button') ?? []);
+    if (!options.length) return;
+    e.preventDefault();
+    const at = options.indexOf(document.activeElement as HTMLButtonElement);
+    const next = e.key === 'ArrowDown' ? Math.min(at + 1, options.length - 1) : at - 1;
+    if (next < 0) field?.focus(); else options[next].focus();
+  };
   return (
-    <div ref={box} className="relative w-[28rem] max-w-full">
+    <div ref={box} className="relative w-[28rem] max-w-full" onKeyDown={keys}>
       <label className="flex flex-col gap-1">
         <span className="text-12 text-t2">{picker.label}</span>
         <span className="flex h-9 items-center gap-2 rounded border border-line bg-bg px-2 focus-within:border-accent max-md:h-11">
           <Search size={14} className="shrink-0 text-t3" aria-hidden />
           <input value={open ? query : (current?.label ?? '')} placeholder={picker.placeholder || 'Cerca'}
-            role="combobox" aria-expanded={open} aria-autocomplete="list"
+            role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
             onFocus={() => { setOpen(true); setQuery(''); }} onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && matches[0]) { onPick(matches[0].id); setOpen(false); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') setOpen(false); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && matches[0]) { onPick(matches[0].id); setOpen(false); (e.target as HTMLInputElement).blur(); } }}
             className="focus-inset w-full min-w-0 bg-transparent text-14 text-t1 placeholder:text-t3" />
           <span className="num whitespace-nowrap text-12 text-t3">{items.length}</span>
         </span>
       </label>
       {open && (
-        <ul role="listbox" aria-label={picker.label} className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded border border-line2 bg-s3">
+        <ul id={listId} role="listbox" aria-label={picker.label} className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded border border-line2 bg-s3">
           {matches.length === 0 && <li className="px-3 py-2 text-14 text-t2">{picker.empty || 'Nessun risultato.'}</li>}
           {matches.map((i) => (
             <li key={i.id} role="option" aria-selected={i.id === value}>
