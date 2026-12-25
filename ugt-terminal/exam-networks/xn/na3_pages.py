@@ -10,6 +10,9 @@ from . import config
 from .util import fmt_num, fmt_pct, fmt_usd, i_num, il_day, il_pct, read_kept, times
 
 MAIN, ALT = "clearing", "debtrank"
+# The sums of a scenario come from R in dollars with the residue of the arithmetic: an uncovered debt of a
+# thousandth of a cent, on a map of billions, is a debt covered. Under a dollar an amount counts as nothing.
+MIN_EFFECT_USD = 1.0
 MAIN_LABEL = "a conti fatti"            # Eisenberg-Noe: a debt loses only what its collateral no longer covers
 ALT_LABEL = "stima severa"              # DebtRank: a debt loses in proportion to the margin of collateral used up
 ALT_HELP = ("stima severa (DebtRank): un debito perde in proporzione al margine di garanzia consumato, anche se le garanzie bastano ancora; "
@@ -173,11 +176,11 @@ def scenario_blocks(m: Map, sc: dict, suffix: str = "") -> list[dict]:
         B.kpi("Perdita diretta", fmt_usd(main["direct"]), "dei protocolli che tengono " + ", ".join(shocks) + ", ponti esclusi", "warn"),
         B.kpi("Perdita al secondo giro", fmt_usd(main["indirect"]),
               (f"{len(hit)} altri token perdono valore" if hit else "nessun altro token della mappa ne dipende")
-              + (f"; {ALT_LABEL}: {fmt_usd(alt['indirect'])}" if alt else ""), "bad" if main["indirect"] > 0 else None),
+              + (f"; {ALT_LABEL}: {fmt_usd(alt['indirect'])}" if alt else ""), "bad" if main["indirect"] >= MIN_EFFECT_USD else None),
         B.kpi("Protocolli che perdono almeno il 5%", main["protocols_over"], f"su {fmt_num(m.counted)}, ponti esclusi"
               + (f"; {ALT_LABEL}: {fmt_num(alt['protocols_over'])}" if alt else "")),
         B.kpi("Debito non più coperto", fmt_usd(main["unpaid"]), "debito in circolazione oltre il valore delle garanzie",
-              "bad" if main["unpaid"] > 0 else None),
+              "bad" if main["unpaid"] >= MIN_EFFECT_USD else None),
     ]))
 
     alt_values = {t["token"]: t["value"] for t in alt["tokens"]} if alt else {}

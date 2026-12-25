@@ -23,6 +23,7 @@ from .. import na2_pages as pages
 from ..na1 import HOMONYMS, clean_name
 from ..subjects import Reader
 from ..util import StepError, day as day_of, finish, fmt_num, il_day, iso, log, now, read_json, read_kept, run_step
+from .na2_study import basis as study_basis
 
 STEP = "na2_daily"
 NEWS_DAYS = 7
@@ -175,7 +176,9 @@ def main() -> None:
         except ValueError:
             measures[name] = None
     study = read_kept(config.work("na2") / "study.json", None)
-    B.write_tab("na2", "verifica", pages.check_blocks(measures, summary, study, names, tickers), data_through=last, extra=versions)
+    # a test made on other links than the ones of the tab Legami (a file uploaded today: the test follows in the night) is said
+    behind = isinstance(study, dict) and bool(study.get("rows")) and study.get("basis") != study_basis(universe, every, na2_net.sectors(stored)[0])
+    B.write_tab("na2", "verifica", pages.check_blocks(measures, summary, study, names, tickers, behind=behind), data_through=last, extra=versions)
 
     net = na2_net.network(every, universe, stored)          # a failure of R stops the step here, with the other tabs written
     B.write_tab("na2", "rete", pages.network_blocks(net, names, na2_net.sectors(stored)[1]), data_through=last, extra=versions)

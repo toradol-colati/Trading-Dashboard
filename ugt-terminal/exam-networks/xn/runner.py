@@ -6,7 +6,7 @@ valid result of the failed one, with its date.
 
 Two lanes run side by side. The light lane holds the daily steps and the ones that react to
 a value entered by hand in the page (they start within seconds of the change). The heavy lane holds
-the weekly downloads, so that a long download never delays a recalculation.
+the weekly downloads and the studies made on them, so that a long download never delays a recalculation.
 
 Schedule: daily steps at 02:30 UTC (two hours after the exam-projects service), weekly steps
 on Sunday at 02:30 UTC. A step that has never run is due at once. A step with period "after" has no
@@ -54,9 +54,11 @@ POLL_SECONDS = 15
 MAX_RESUMES = 2                       # times in a row a step interrupted by a stop of the service is taken up again at once
 INPUT_KINDS = ("positions", "forecasts", "candidates", "tokens", "files", "settings")
 # How the pages are written. Raised when an update changes the sentences or the numbers that the steps write
-# (2: numbers as the rest of UGT writes them, 1.234,5): every step then runs once more at the start of the
-# service, so that no page keeps the old form until its next night or its next Sunday.
-PAGES_VERSION = 2
+# (2: numbers as the rest of UGT writes them, 1.234,5; 3: in NA 3 a scenario whose effect is under a dollar is
+# one sentence and not tables of zeros, in NA 2 the test on prices says the day of its links): every step then
+# runs once more at the start of the service, so that no page keeps the old form until its next night or its
+# next Sunday.
+PAGES_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -103,8 +105,11 @@ STEPS: tuple[Step, ...] = (
     # the network of funds follows the portfolio of the night: in the heavy lane because its first run reads
     # some seven hundred reports from the SEC (up to an hour); afterwards a couple of minutes
     Step("na1_study", "na1", "Rete dei fondi (SEC)", lane="heavy", period="after", timeout=3 * 3600, triggers=("step:na1_daily",)),
-    # two years of prices of the companies of the list, after every reading of the reports
-    Step("na2_study", "na2", "Legami e prezzi (Yahoo)", lane="heavy", period="after", timeout=1800, triggers=("step:na2_links",)),
+    # two years of prices of the companies of the list. Every night and after every reading of the reports: the step
+    # itself keeps its result while the links (reports and uploaded files) are the same and the prices less than six
+    # days old, so most nights it costs a second. No uploaded file starts it (see na2_links): its links enter the
+    # test the night after
+    Step("na2_study", "na2", "Legami e prezzi (Yahoo)", lane="heavy", period="daily", timeout=1800, triggers=("step:na2_links",)),
 )
 BY_NAME = {s.name: s for s in STEPS}
 

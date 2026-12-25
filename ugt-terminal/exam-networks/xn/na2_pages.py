@@ -229,11 +229,12 @@ def titles_text(found: dict | None, judged: dict | None, reader: bool = False) -
 
 
 def check_blocks(measures: dict, summary: dict | None, study: dict | None, names: dict[str, str],
-                 tickers: dict[str, str] | None = None) -> list[dict]:
+                 tickers: dict[str, str] | None = None, *, behind: bool = False) -> list[dict]:
     """measures: the files of results/na2 (check: the hand check of the links; names and authors: the two
     measures on the titles); summary: what the step na2_links found for each company; study: the test on
     prices of the step na2_study, None when it has not run; tickers: cleaned name of a company of the list ->
-    ticker, to write the companies of the hand check as the other tabs do."""
+    ticker, to write the companies of the hand check as the other tabs do; behind: the links changed after
+    the test on prices was made (a file uploaded, the reports read again)."""
     check = measures.get("check")
     out: list[dict] = []
     if check:
@@ -280,6 +281,9 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
         out.append(titles)
 
     if study and study.get("rows"):
+        if behind:
+            out.append(B.notice("I legami, o le società dell'elenco, sono cambiati dopo la prova sui prezzi qui sotto: il passo «Legami e prezzi (Yahoo)» "
+                                "la rifà nella notte.", "info"))
         q = study["params"]
         srows = []
         for r in study["rows"]:
@@ -300,12 +304,13 @@ def check_blocks(measures: dict, summary: dict | None, study: dict | None, names
                  f"{times(study['events'], 'giorno', 'giorni')} in cui una società si muove di almeno {fmt_num(q['threshold'], 1)} deviazioni standard rispetto alla media di tutte. "
                  "Un caso = uno di quei giorni e una società collegata a quella che si è mossa. Una riga passa se il movimento medio delle collegate è più lontano da quello di "
                  f"{fmt_num(q['runs'])} estrazioni di società a caso di quanto lo sia una quota {fmt_num(100 * q['alpha'])}% diviso {fmt_num(q['rows'])} delle estrazioni; "
-                 f"con meno di {fmt_num(q['min_pairs'])} casi non è giudicata. I legami sono quelli dei bilanci letti oggi, applicati a tutto il periodo: "
-                 "un legame nato o finito nel frattempo conta lo stesso. Le società sono quelle dell'elenco di oggi con i prezzi di tutto il periodo: "
+                 f"con meno di {fmt_num(q['min_pairs'])} casi non è giudicata. I legami sono quelli noti {il_day(study.get('generated'), 'a')}, dai bilanci letti "
+                 "e dai file caricati, applicati a tutto il periodo: un legame nato o finito nel frattempo conta lo stesso. "
+                 "Le società sono quelle dell'elenco di quel giorno con i prezzi di tutto il periodo: "
                  "chi è uscito dal listino nel frattempo non c'è. Lo stesso giorno dice che due società si muovono insieme, non chi si è mossa per prima."))
     else:
         out.append(B.notice("La prova sui prezzi (quando una società si muove molto, le collegate la seguono?) non è ancora stata eseguita: "
-                            "la fa il passo «Legami e prezzi (Yahoo)» dopo la lettura dei bilanci.", "info"))
+                            "la fa il passo «Legami e prezzi (Yahoo)» ogni notte e dopo ogni lettura dei bilanci, appena ci sono dei legami.", "info"))
 
     if summary:
         crows = []

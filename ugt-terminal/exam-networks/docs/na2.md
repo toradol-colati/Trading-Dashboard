@@ -275,8 +275,10 @@ of the reports read on the server.
 | Rete | the drawing, mutual competition, cross confirmations, groups against sectors, the most named companies |
 
 Steps: `na2_links` (weekly, heavy lane, up to four hours), `na2_daily` (seconds: after the
-feed, after NA 1, after a weekly reading, after an upload), `na2_study` (after a weekly
-reading).
+feed, after NA 1, after a weekly reading, after an upload), `na2_study` (every night and after
+a weekly reading: it keeps its result while the links are the same and the prices less than six
+days old, so the links of an uploaded file enter the test the night after and the prices are
+read once a week).
 
 Tests: `tests/test_na2.py` (46: one case for every rule and guard), `tests/test_edgar.py`,
 `tests/test_authors.py`, `tests/test_na2_steps.py` (a false SEC, from the reports to the four

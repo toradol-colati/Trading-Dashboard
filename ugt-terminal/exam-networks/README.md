@@ -25,7 +25,9 @@ separate process with a time limit and its own log. Network analysis is done in 
 
 * daily steps at 02:30 UTC, weekly downloads on Sunday at 02:30 UTC; a step that has never run
   starts at once; a step can also have no time of its own and run only after the steps it
-  reads (the network of funds of NA 1, the test on prices of NA 2);
+  reads (the network of funds of NA 1). The test on prices of NA 2 starts every night and after
+  the reports are read, and keeps its result while the links are the same and the prices less
+  than six days old;
 * two lanes: weekly downloads never delay a recalculation after a value entered in the page,
   which starts within seconds;
 * a failed step is retried with growing pauses; meanwhile the page keeps the last valid

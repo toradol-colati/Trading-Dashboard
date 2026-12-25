@@ -17,6 +17,7 @@ With DebtRank the margin of DAI goes from 200 to 50, so DAI is worth 0.25: indir
 import shutil
 import unittest
 from datetime import datetime, timedelta, timezone
+from unittest import mock
 
 from tests.support import DataCase
 from xn import config, defi, na3
@@ -344,3 +345,24 @@ class DailyWithoutMap(Patched):
     def test_states(self):
         self.assertEqual([na3_daily.state_of(p) for p in (None, 1.02, 0.9951, 0.995, 0.9801, 0.98, 0.5)],
                          ["none", "ok", "ok", "watch", "watch", "alarm", "alarm"])
+
+    def test_a_residue_of_the_sums_is_not_an_effect(self):
+        # read on the server on 25 December 2026: the uncovered debt of a scenario came back from R as 0.0000086
+        # dollars, and the tab showed four figures of zero and their tables in place of the sentence
+        def sc(**k):
+            return {"results": [dict({"rule": pages.MAIN, "par": True, "direct": 574e3, "indirect": 0.0, "protocols_over": 0, "protocols_hit": 1,
+                                      "unpaid": 0.0, "protocols": [{"share": 0.0004}]}, **k)]}
+        self.assertFalse(na3_daily.matters(sc()))
+        self.assertFalse(na3_daily.matters(sc(unpaid=8.6e-6)))
+        self.assertFalse(na3_daily.matters(sc(indirect=0.4)))
+        self.assertTrue(na3_daily.matters(sc(unpaid=1.0)))
+        self.assertTrue(na3_daily.matters(sc(indirect=1500.0)))
+        self.assertTrue(na3_daily.matters(sc(protocols_over=1)))
+        self.assertEqual(na3_daily.small_effect(sc(unpaid=8.6e-6)),
+                         "Effetto contenuto: perdita diretta di 574 mila\u00a0$, nessun protocollo perde più dello 0,1% del suo valore e nessun altro token "
+                         "della mappa ne dipende.")
+        # where the scenario is drawn (it matters for another reason) a debt of nothing is not written in red
+        tone = lambda **k: {i["label"]: i.get("tone") for i in pages.scenario_blocks(   # noqa: E731
+            mock.Mock(counted=10, bridges=[]), {"token": "X", "loss": 0.25, "results": [dict(sc(**k)["results"][0], tokens=[], protocols=[])]})[0]["items"]}
+        self.assertEqual((tone(unpaid=8.6e-6)["Debito non più coperto"], tone(unpaid=2e6)["Debito non più coperto"]), (None, "bad"))
+        self.assertEqual((tone(indirect=0.2)["Perdita al secondo giro"], tone(indirect=2e6)["Perdita al secondo giro"]), (None, "bad"))
