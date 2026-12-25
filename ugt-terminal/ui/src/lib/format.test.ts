@@ -25,6 +25,22 @@ describe('numeri', () => {
     expect(signed(-0.001)).toBe('0,00');
     expect(signed(0.004)).toBe('0,00');
   });
+  it("l'arrotondamento è quello del valore in memoria, lo stesso delle pagine di prima", () => {
+    // 1,535 in memoria sta appena sotto: con due decimali è 1,53. Il formato del browser da solo scriverebbe 1,54.
+    expect(num(1.535)).toBe('1,53');
+    expect(num(1.005)).toBe('1,00');
+    expect(num(2.15, 1)).toBe('2,1');
+    expect(num(14.35, 1)).toBe('14,3');
+    expect(num(0.125)).toBe('0,13');           // una metà esatta sale
+    expect(num(2.5, 0)).toBe('3');
+    expect(num(1234.5678, 2, 4)).toBe('1.234,5678');
+    expect(num(1234.5, 2, 4)).toBe('1.234,50');
+  });
+  it('uno zero per arrotondamento non porta il meno', () => {
+    expect(num(-0.001)).toBe('0,00');
+    expect(num(-0.4, 0)).toBe('0');
+    expect(num(-0.005, 2)).toBe('\u22120,01');
+  });
   it('un valore che manca non diventa zero', () => {
     for (const v of [null, undefined, NaN, Infinity]) {
       expect(num(v as number)).toBe(ND);
