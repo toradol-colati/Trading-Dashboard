@@ -189,9 +189,9 @@ function PriceChart({ points, minutes, late, unit }: { points: MinutePoint[]; mi
             <YAxis orientation="right" domain={['auto', 'auto']} tickFormatter={(v: number) => num(v, decimals)} tick={tick}
               tickLine={false} axisLine={false} width={decimals === 0 ? 64 : 76} tickCount={6} />
             <Tooltip content={<ChartTip unit={unit} />} cursor={{ stroke: 'var(--border-strong)' }} isAnimationActive={false} />
-            <Area dataKey="price" type="linear" stroke={late ? 'var(--text-2)' : 'var(--text)'} strokeWidth={1.5}
+            <Area dataKey="price" type="linear" stroke={late ? 'var(--text-muted)' : 'var(--text)'} strokeWidth={2} strokeLinejoin="round"
               fill={late ? 'var(--area-muted)' : 'var(--area)'} fillOpacity={1} isAnimationActive={false} dot={false} activeDot={{ r: 3, fill: 'var(--text)', stroke: 'none' }} />
-            {tail ? <ReferenceDot x={tail.time} y={tail.price} r={3.5} fill={late ? 'var(--text-2)' : 'var(--text)'} stroke="none" isFront /> : null}
+            {tail ? <ReferenceDot x={tail.time} y={tail.price} r={4.5} fill={late ? 'var(--text-muted)' : 'var(--text)'} stroke="var(--surface-1)" strokeWidth={2} isFront /> : null}
           </AreaChart>
         )
       ) : null}

@@ -54,15 +54,18 @@ async function read(fastify: FastifyInstance): Promise<void> {
     feedError = err.message;
   });
 
-  const last: Record<string, string> = {};
+  let last: Record<string, string> | null = null;
   for (;;) {
     try {
-      if (!Object.keys(last).length) {
-        // start from the present: what is already in the streams is not sent to the page as new
+      if (!last) {
+        // start from the present: what is already in the streams is not sent to the page as new.
+        // The positions are kept only once all seven are known: a failure halfway starts again.
+        const found: Record<string, string> = {};
         for (const s of STREAMS) {
           const tail = await redis.xrevrange(s, '+', '-', 'COUNT', 1);
-          last[s] = tail.length ? tail[0][0] : '0-0';
+          found[s] = tail.length ? tail[0][0] : '0-0';
         }
+        last = found;
         if (last['stream:prices'] !== '0-0') {
           const old = await redis.xrange('stream:prices', String(Date.now() - PRIME_MS), last['stream:prices']);
           for (const [id, fields] of old) route(store, null, 'stream:prices', id, fields);
@@ -71,7 +74,8 @@ async function read(fastify: FastifyInstance): Promise<void> {
         feed = 'ok';
         feedError = null;
       }
-      const res = (await redis.xread('COUNT', 1000, 'BLOCK', 5000, 'STREAMS', ...STREAMS, ...STREAMS.map((s) => last[s]))) as
+      const from = last;
+      const res = (await redis.xread('COUNT', 1000, 'BLOCK', 5000, 'STREAMS', ...STREAMS, ...STREAMS.map((s) => from[s]))) as
         | [string, [string, string[]][]][]
         | null;
       if (feed !== 'ok') fastify.log.info('WS: lettura dei flussi ripresa');
@@ -80,7 +84,7 @@ async function read(fastify: FastifyInstance): Promise<void> {
       if (!res) continue;
       for (const [stream, entries] of res) {
         for (const [id, fields] of entries) {
-          last[stream] = id;
+          from[stream] = id;
           route(store, hub, stream, id, fields);
         }
       }

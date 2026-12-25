@@ -39,9 +39,9 @@
   --loss: #ea6060;
   --warn: #e8a33d;
 
-  /* grafico del prezzo: area sotto la linea (accento al 10%), e la stessa quando il dato è in ritardo */
+  /* grafico del prezzo: area sotto la linea (accento al 10%); quando il dato è in ritardo linea e area sono in --text-muted */
   --area: rgb(124 156 255 / 0.1);
-  --area-muted: rgb(164 171 181 / 0.08);
+  --area-muted: rgb(135 143 154 / 0.1);
 
   /* velo dietro le finestre di dialogo */
   --scrim: rgb(5 6 8 / 0.72);

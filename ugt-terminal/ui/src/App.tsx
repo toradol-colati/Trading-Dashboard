@@ -92,7 +92,8 @@ export default function App() {
 
   return (
     <SystemContext.Provider value={system}>
-      <div className="flex h-[100dvh] flex-col bg-bg text-t1">
+      {/* i margini sicuri tengono il contenuto fuori dalla tacca del telefono, anche in orizzontale; altrove valgono zero */}
+      <div className="flex h-[100dvh] flex-col bg-bg pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] text-t1">
         {phone ? (phoneRoot(parts) ? <PhoneTopBar onSystem={() => setSystemOpen(true)} /> : null) : <Header section={section} onSystem={() => setSystemOpen(true)} />}
         <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <SectionBoundary name="Pagina" resetKey={parts.join('/')}>{page}</SectionBoundary>

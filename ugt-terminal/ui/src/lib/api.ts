@@ -258,6 +258,8 @@ export function useApi<T>(path: string | null, { refreshMs, retryMs = 15_000, se
     setState((s) => (s.path === path ? { ...s, loading: true } : { path, data: seedRef.current, error: null, loading: true, at: null }));
     getJson<T>(path, ctrl.signal)
       .then((data) => {
+        // la scheda ha già cambiato indirizzo o è stata chiusa: questa risposta non la riguarda più
+        if (ctrl.signal.aborted) return;
         failed.current = false;
         setState({ path, data, error: null, loading: false, at: Date.now() });
         if (refreshMs) timer = window.setTimeout(() => setTurn((t) => t + 1), refreshMs);
