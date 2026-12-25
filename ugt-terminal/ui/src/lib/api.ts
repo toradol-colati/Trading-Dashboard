@@ -8,7 +8,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 //  - se l'API risponde senza database (MOCK_MODE) lo dichiara in un'intestazione, e la risposta
 //    viene rifiutata.
 
-export type ApiErrorKind = 'unreachable' | 'http' | 'mock' | 'invalid';
+/** 'slow': il server c'è, ma questa lettura non ha avuto risposta in tempo */
+export type ApiErrorKind = 'unreachable' | 'slow' | 'http' | 'mock' | 'invalid';
 
 export class ApiError extends Error {
   kind: ApiErrorKind;
@@ -25,7 +26,8 @@ export class ApiError extends Error {
   }
 }
 
-const UNREACHABLE = 'Il server non risponde.';
+export const UNREACHABLE = 'Il server non risponde.';
+const SLOW = "L'API non ha risposto in tempo a questa lettura.";
 
 function describe(status: number, body: unknown): string {
   if (body && typeof body === 'object') {
@@ -38,6 +40,97 @@ function describe(status: number, body: unknown): string {
 
 /** oltre questo tempo senza risposta il server vale come non raggiungibile */
 const TIMEOUT_MS = 15_000;
+
+// ── il server c'è o non c'è ──────────────────────────────────────────────────
+// Ogni scheda rilegge con il suo passo, che può essere di cinque minuti. Perché nessuna resti a
+// mostrare numeri che non si possono più confermare, quando una lettura non trova il server lo si
+// chiede a lui con una lettura leggera: se nemmeno quella riceve risposta, tutte le schede tolgono
+// subito i loro dati e mostrano l'errore; la prima lettura che torna a riuscire le fa riprovare
+// subito. Una sola rotta lenta o rotta non basta: la lettura leggera riesce, e le altre schede
+// restano come sono.
+export type Reach = 'up' | 'down';
+/** 'reread': il server c'è, ma qualcosa da cui i dati dipendono ha cambiato stato */
+export type Signal = Reach | 'reread';
+let reach: Reach = 'up';
+const reachListeners = new Set<(s: Signal) => void>();
+
+function tell(signal: Signal): void {
+  for (const fn of [...reachListeners]) fn(signal);
+}
+
+function setReach(next: Reach): void {
+  if (next === reach) return;
+  reach = next;
+  tell(next);
+}
+
+/**
+ * Avvisa quando il server smette di rispondere ('down'), quando torna a farlo ('up') e quando le
+ * schede devono rileggere subito ('reread').
+ */
+export function onReach(fn: (s: Signal) => void): () => void {
+  reachListeners.add(fn);
+  return () => {
+    reachListeners.delete(fn);
+  };
+}
+
+/**
+ * Il database o Redis hanno cambiato stato: tutte le schede rileggono subito, e quella che non ci
+ * riesce toglie i suoi dati, senza aspettare il suo passo.
+ */
+export function rereadAll(): void {
+  if (reach === 'up') tell('reread');
+}
+
+/** una rotta che l'API serve dalla memoria, senza database: risponde finché il processo è vivo */
+const PROBE = '/api/prices/recent?minutes=1';
+const PROBE_MS = 5_000;
+let probing: Promise<boolean> | null = null;
+
+/** 502, 503 e 504 li dà nginx quando l'API dietro di lui è ferma. */
+const silent = (res: Response): boolean => res.status >= 502 && res.status <= 504;
+/** Una risposta in JSON che non sia di quelle viene dall'API, anche quando è un rifiuto. */
+const fromApi = (res: Response): boolean => !silent(res) && (res.headers.get('content-type') || '').includes('json');
+
+/**
+ * Un segno dal collegamento dal vivo: è caduto (il server può non esserci più) oppure si è riaperto
+ * (può essere tornato). In tutti e due i casi lo si chiede al server.
+ */
+export function checkServer(sign: 'lost' | 'found'): void {
+  if (sign === 'lost' ? reach === 'up' : reach === 'down') void probe();
+}
+
+/** Chiede al server se c'è, una richiesta per volta. Vero se qualcuno risponde, falso se nessuno. */
+function probe(): Promise<boolean> {
+  if (!probing) {
+    probing = ask().finally(() => {
+      probing = null;
+    });
+  }
+  return probing;
+}
+
+async function ask(): Promise<boolean> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), PROBE_MS);
+  try {
+    const res = await fetch(PROBE, { cache: 'no-store', signal: ctrl.signal });
+    if (silent(res)) {
+      setReach('down');
+      return false;
+    }
+    // una pagina al posto dei dati (l'interfaccia servita senza l'API) non è un server muto: lì ogni
+    // scheda dice da sé che cosa manca
+    if (fromApi(res)) setReach('up');
+    return true;
+  } catch {
+    setReach('down');
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -58,6 +151,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch (err) {
     // interrotta da chi l'ha chiesta (la scheda è stata chiusa): non è un errore del server
     if ((err as Error)?.name === 'AbortError' && !timedOut) throw err;
+    // senza risposta entro il limite: se il server risponde a una lettura leggera è questa rotta a essere lenta
+    if (timedOut) throw (await probe()) ? new ApiError('slow', SLOW) : new ApiError('unreachable', UNREACHABLE);
+    // mentre il server è già dato per muto un'altra lettura fallita non insegna niente
+    if (reach === 'up') void probe();
     throw new ApiError('unreachable', UNREACHABLE);
   } finally {
     clearTimeout(timer);
@@ -67,8 +164,12 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError('mock', "L'API lavora senza database e risponde con dati di esempio: non vengono mostrati.", res.status);
   }
   // 502, 503 e 504 li dà nginx quando l'API dietro di lui è ferma
-  if (res.status === 502 || res.status === 503 || res.status === 504) throw new ApiError('unreachable', UNREACHABLE, res.status);
+  if (silent(res)) {
+    if (reach === 'up') void probe();
+    throw new ApiError('unreachable', UNREACHABLE, res.status);
+  }
   const type = res.headers.get('content-type') || '';
+  if (fromApi(res)) setReach('up');
   let body: unknown = null;
   if (type.includes('json')) {
     try {
@@ -133,13 +234,23 @@ export function useApi<T>(path: string | null, { refreshMs, retryMs = 15_000, se
   });
   const [turn, setTurn] = useState(0);
   const failed = useRef(false);
+  /** il server ha appena smesso di rispondere: al prossimo giro i dati vengono tolti senza rileggere */
+  const forced = useRef(false);
   const seedRef = useRef(seed);
   seedRef.current = seed;
 
   useEffect(() => {
+    const force = forced.current;
+    forced.current = false;
     if (path === null) {
       setState({ path, data: null, error: null, loading: false, at: null });
       return;
+    }
+    if (force) {
+      failed.current = true;
+      setState({ path, data: null, error: new ApiError('unreachable', UNREACHABLE), loading: false, at: null });
+      const again = window.setTimeout(() => setTurn((t) => t + 1), retryMs);
+      return () => window.clearTimeout(again);
     }
     const ctrl = new AbortController();
     let timer: number | undefined;
@@ -171,9 +282,20 @@ export function useApi<T>(path: string | null, { refreshMs, retryMs = 15_000, se
     };
     document.addEventListener('visibilitychange', on);
     window.addEventListener('online', on);
+    // il server ha appena smesso di rispondere: quello che c'è sullo schermo viene tolto subito;
+    // è appena tornato: chi era in errore riprova subito; database o Redis hanno cambiato stato:
+    // si rilegge subito
+    const off = onReach((signal) => {
+      if (signal === 'down') {
+        if (failed.current) return;
+        forced.current = true;
+      } else if (signal === 'up' && !failed.current) return;
+      setTurn((t) => t + 1);
+    });
     return () => {
       document.removeEventListener('visibilitychange', on);
       window.removeEventListener('online', on);
+      off();
     };
   }, []);
 

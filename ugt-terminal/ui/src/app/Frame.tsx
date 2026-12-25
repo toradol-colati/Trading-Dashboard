@@ -1,5 +1,6 @@
-import { CloudOff, GraduationCap, LayoutGrid, Newspaper, Settings, Terminal, Wallet, type LucideIcon } from 'lucide-react';
+import { CloudOff, GraduationCap, LayoutGrid, Newspaper, Settings, Terminal, TriangleAlert, Wallet, type LucideIcon } from 'lucide-react';
 import { Dot, IconButton, cx } from '../components/ui';
+import type { ApiError } from '../lib/api';
 import { dayTime, hm, hms, toDate } from '../lib/format';
 import { useLastTickAt, useLink } from '../lib/prices';
 import { sourceSummary, useSystem } from '../lib/system';
@@ -31,20 +32,32 @@ function NavLink({ href, icon: Icon, label, active }: { href: string; icon: Luci
   );
 }
 
-/** Ora di oggi, oppure giorno e ora se non è di oggi. */
-const clock = (v: string | number | null | undefined, seconds = false): string => {
+/** Ora di oggi, oppure giorno e ora se non è di oggi; `none` se non c'è nessuna ora da dire. */
+const clock = (v: string | number | null | undefined, none: string, seconds = false): string => {
   const d = toDate(v);
-  if (!d) return 'nessuno';
+  if (!d) return none;
   const today = new Date();
   const same = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
   return same ? (seconds ? hms(d) : hm(d)) : dayTime(d);
 };
 
-function Unreachable({ className }: { className?: string }) {
+/**
+ * Lo stato non si legge. Se è il server che non risponde lo si dice così; se l'API risponde con un
+ * errore (per esempio con Redis fermo) il server c'è, ed è lo stato a non essere leggibile.
+ */
+function Trouble({ error, className }: { error: ApiError; className?: string }) {
+  if (error.kind === 'unreachable') {
+    return (
+      <span role="alert" className={cx('inline-flex items-center gap-2 text-loss', className)}>
+        <CloudOff size={14} aria-hidden />
+        Il server non risponde
+      </span>
+    );
+  }
   return (
-    <span role="alert" className={cx('inline-flex items-center gap-2 text-loss', className)}>
-      <CloudOff size={14} aria-hidden />
-      Il server non risponde
+    <span role="alert" title={error.message} className={cx('inline-flex min-w-0 items-center gap-2 text-warn', className)}>
+      <TriangleAlert size={14} className="shrink-0" aria-hidden />
+      <span className="truncate">Stato non leggibile</span>
     </span>
   );
 }
@@ -52,6 +65,8 @@ function Unreachable({ className }: { className?: string }) {
 export function Header({ section, onSystem }: { section: Section; onSystem: () => void }) {
   const { widget, status } = useSystem();
   const summary = sourceSummary(status.data);
+  // tra due errori si mostra quello del server che non risponde, che spiega anche l'altro
+  const trouble = [widget.error, status.error].find((e) => e?.kind === 'unreachable') ?? widget.error ?? status.error;
   return (
     <header className="flex h-[52px] shrink-0 items-center gap-6 border-b border-line bg-bg px-4">
       <Logo />
@@ -60,8 +75,8 @@ export function Header({ section, onSystem }: { section: Section; onSystem: () =
         <NavLink href="#/esami" icon={GraduationCap} label="Esami" active={section === 'exams'} />
       </nav>
       <div className="ml-auto flex min-w-0 items-center gap-2">
-        {widget.error || status.error ? (
-          <Unreachable className="text-14" />
+        {trouble ? (
+          <Trouble error={trouble} className="text-14" />
         ) : summary ? (
           <button type="button" onClick={onSystem} title="Apri lo stato del sistema"
             className="inline-flex h-8 min-w-0 items-center gap-2 rounded px-2 text-14 text-t2 transition-colors hover:bg-s2 hover:text-t1">
@@ -74,6 +89,8 @@ export function Header({ section, onSystem }: { section: Section; onSystem: () =
     </header>
   );
 }
+
+const UNREADABLE = 'non leggibile';
 
 function Service({ name, ok }: { name: string; ok: boolean }) {
   return ok ? <span>{name} attivo</span> : <span role="alert" className="text-loss">{name} non risponde</span>;
@@ -90,13 +107,14 @@ export function Footer() {
   return (
     <footer className="flex h-[30px] shrink-0 items-center gap-6 border-t border-line bg-bg px-4 text-12 text-t3">
       {widget.error ? (
-        <Unreachable />
+        <Trouble error={widget.error} />
       ) : w ? (
         <>
           <Service name="Database" ok={w.database === 'OK'} />
           <Service name="Redis" ok={w.redis === 'OK'} />
-          <span className="ml-auto">Ultima notizia <span className="num text-t2">{clock(w.news_at)}</span></span>
-          <span>Ultimo prezzo <span className="num text-t2">{clock(priceAt, true)}</span></span>
+          {/* senza il servizio da cui l'ora viene letta non si sa quale sia: è diverso da "nessuna" */}
+          <span className="ml-auto">Ultima notizia <span className="num text-t2">{w.database === 'OK' ? clock(w.news_at, 'nessuna') : UNREADABLE}</span></span>
+          <span>Ultimo prezzo <span className="num text-t2">{priceAt === null && w.redis !== 'OK' ? UNREADABLE : clock(priceAt, 'nessuno', true)}</span></span>
         </>
       ) : null}
     </footer>
@@ -112,7 +130,7 @@ export function PhoneTopBar({ onSystem }: { onSystem: () => void }) {
       <Logo />
       <div className="ml-auto flex min-w-0 items-center gap-2 text-14 text-t2">
         {widget.error ? (
-          <Unreachable />
+          <Trouble error={widget.error} />
         ) : widget.at ? (
           <>
             <Dot />

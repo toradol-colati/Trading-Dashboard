@@ -26,6 +26,8 @@ describe('riquadri senza fonte', () => {
   });
   it('l\'on-chain senza righe dice lo stato di DefiLlama', () => {
     expect(onchainTile([], [src('DefiLlama', 'error'), src('FRED', 'nodata')], NOW)).toEqual({ value: 'Non collegato', note: 'DefiLlama in errore', muted: true });
+    // lo stato delle fonti non si è potuto leggere: non si dice "non ancora attiva", che sarebbe un'altra cosa
+    expect(onchainTile([], null, NOW)).toEqual({ value: 'Non collegato', note: 'stato delle fonti non leggibile', muted: true });
   });
 });
 

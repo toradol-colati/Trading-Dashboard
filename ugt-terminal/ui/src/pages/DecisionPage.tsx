@@ -3,8 +3,8 @@ import { Card, CardBar, Failure, IconLink, Loading, Notice, PageBar, Tile, cx } 
 import { useApi, type Loaded } from '../lib/api';
 import { dmHm, localIsoDay } from '../lib/format';
 import { useNow } from '../lib/prices';
-import { sourceRows, useSystem } from '../lib/system';
-import { macroTile, modelsStale, onchainTile, pacTile, sentimentTile, signalsOf, type BayesSummary, type DivergenceRow, type OnchainRow, type Signal, type TileView } from './decision/data';
+import { explain, sourceRows, sourcesUnknown, useSystem, type Widget } from '../lib/system';
+import { UNKNOWN_SOURCES, macroTile, modelsStale, onchainTile, pacTile, sentimentTile, signalsOf, type BayesSummary, type DivergenceRow, type OnchainRow, type Signal, type TileView } from './decision/data';
 import { plansOf, type ApiPlan } from './pac/data';
 
 // Decisione. Quattro riquadri e i segnali dei modelli. Ogni riquadro legge la propria fonte; se
@@ -13,11 +13,10 @@ import { plansOf, type ApiPlan } from './pac/data';
 
 const REFRESH = 5 * 60_000;
 const READING: TileView = { value: 'Lettura', note: '', muted: true };
-const failed = (error: Error): TileView => ({ value: 'Non disponibile', note: error.message, muted: true });
 
 /** Lo stato di un riquadro che dipende da una lettura dell'API: in lettura, errore, oppure il dato. */
-function tileOf<T>(loaded: Loaded<T>, view: (data: T) => TileView): TileView {
-  if (loaded.error) return failed(loaded.error);
+function tileOf<T>(loaded: Loaded<T>, widget: Widget | null, view: (data: T) => TileView): TileView {
+  if (loaded.error) return { value: 'Non disponibile', note: explain(loaded.error, widget).text, muted: true };
   if (loaded.data === null) return READING;
   return view(loaded.data);
 }
@@ -30,13 +29,15 @@ function useDecision() {
   const plans = useApi<ApiPlan[]>('/api/pac/plans', { refreshMs: REFRESH });
   const models = useApi<BayesSummary>('/api/exam/bayesian/summary', { refreshMs: REFRESH });
   const sources = sourceRows(system.status.data);
+  const widget = system.widget.data;
+  const unknown = !!system.status.error || sourcesUnknown(system.status.data);
   const date = new Date(now);
   const tiles: { label: string; view: TileView }[] = [
-    { label: 'Sentiment di mercato', view: tileOf(sentiment, (rows) => sentimentTile(rows, date)) },
+    { label: 'Sentiment di mercato', view: tileOf(sentiment, widget, (rows) => sentimentTile(rows, date)) },
     // lo stato delle fonti si legge dal sistema: se non si legge, il riquadro lo dice
-    { label: 'Scenario macro', view: system.status.error ? { value: 'Non collegato', note: 'stato delle fonti non leggibile', muted: true } : system.status.data ? macroTile(sources) : READING },
-    { label: 'Flussi on-chain', view: tileOf(onchain, (rows) => onchainTile(rows, sources, date)) },
-    { label: 'Esecuzione PAC', view: tileOf(plans, (rows) => pacTile(plansOf(rows), localIsoDay(date))) },
+    { label: 'Scenario macro', view: unknown ? { value: 'Non collegato', note: UNKNOWN_SOURCES, muted: true } : system.status.data ? macroTile(sources) : READING },
+    { label: 'Flussi on-chain', view: tileOf(onchain, widget, (rows) => onchainTile(rows, unknown ? null : sources, date)) },
+    { label: 'Esecuzione PAC', view: tileOf(plans, widget, (rows) => pacTile(plansOf(rows), localIsoDay(date))) },
   ];
   return { tiles, models, now: date };
 }

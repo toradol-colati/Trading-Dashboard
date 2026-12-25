@@ -4,7 +4,7 @@ import { Button, Failure, IconButton, Loading, cx } from '../components/ui';
 import { dmHm, hms } from '../lib/format';
 import { resetLayouts, useLayouts } from '../lib/layout';
 import { useLastTickAt, useLink } from '../lib/prices';
-import { sourceRows, useSystem, type SourceRow, type Widget } from '../lib/system';
+import { sourceRows, sourcesUnknown, useSystem, type SourceRow, type Widget } from '../lib/system';
 
 // "Stato del sistema": si apre dall'ingranaggio. Dice una per una che cosa funziona e che cosa no,
 // con le parole dei servizi stessi, e riporta le schede della dashboard alla disposizione di partenza.
@@ -95,6 +95,8 @@ export function SystemDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               <Failure error={status.error} onRetry={status.reload} compact />
             ) : !status.data ? (
               <Loading compact />
+            ) : sourcesUnknown(status.data) ? (
+              <p role="alert" className="py-2 text-14 text-warn">Redis non risponde: lo stato delle fonti non si può leggere.</p>
             ) : rows.length === 0 ? (
               <p className="py-2 text-14 text-t2">I servizi di raccolta non hanno ancora dichiarato le loro fonti.</p>
             ) : (

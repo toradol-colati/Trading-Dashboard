@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, request } from '../../lib/api';
 
 // Inserimenti a mano (posizioni, previsioni lette, ETF candidati, token da seguire, file, impostazioni): letti e
 // scritti dall'API in un volume del server. Dopo ogni modifica il servizio ricalcola le schede.
@@ -31,24 +32,23 @@ export function refusal(message: string): string {
   }).join('. ');
 }
 
+// Le letture e le scritture passano da dove passa il resto della pagina: stesso limite di tempo, e un server
+// che non risponde lo dice con le stesse parole e lo fa sapere alle altre schede.
 async function call(method: string, url: string, body?: unknown): Promise<any> {
-  let res: Response;
   try {
-    res = await fetch(url, {
-      method, cache: 'no-store',
+    return await request<any>(url, {
+      method,
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  } catch {
-    throw new Error('API non raggiungibile');
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    if (e.status === 413) throw new Error('File troppo grande: massimo 700 kB');
+    // il server non risponde, o la risposta non è quella dell'API: la frase è già quella da mostrare
+    if (e.kind !== 'http') throw new Error(e.message);
+    if (e.status === 404 && e.code !== 'not_found') throw new Error("L'API in esecuzione non ha le rotte degli inserimenti: va aggiornato il servizio api");
+    throw new Error(e.detail ? refusal(e.detail) : `Richiesta rifiutata (HTTP ${e.status})`);
   }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    if (res.status === 413) throw new Error('File troppo grande: massimo 700 kB');
-    if (res.status === 404 && data?.error !== 'not_found') throw new Error("L'API in esecuzione non ha le rotte degli inserimenti: va aggiornato il servizio api");
-    throw new Error(typeof data?.message === 'string' && data.message ? refusal(data.message) : `Richiesta rifiutata (HTTP ${res.status})`);
-  }
-  return data;
 }
 
 export function useInputList<T extends Item>(kind: 'positions' | 'forecasts' | 'candidates' | 'tokens' | 'files') {

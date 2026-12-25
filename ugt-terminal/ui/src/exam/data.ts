@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ApiError, request } from '../lib/api';
+import { ApiError, UNREACHABLE, onReach, request } from '../lib/api';
 import { MINUS, ND, dmHm, isoDay, num as itNum, signed as itSigned } from '../lib/format';
 
 // Dati della sezione Progetti d'esame. I file sono scritti ogni giorno dal servizio exam-projects
@@ -97,31 +97,52 @@ export function useJson<T>(url: string | null, opts: { refreshMs?: number; cache
     if (!url) return;
     let alive = true;
     let timer: number | undefined;
+    let failed = false;
+    // ogni lettura ha il suo numero: la risposta di una lettura superata da un'altra non viene usata
+    let turn = 0;
     setLoad({ state: 'loading' });
     const run = () => {
+      const mine = ++turn;
+      if (timer) window.clearTimeout(timer);
+      timer = undefined;
       let p: Promise<unknown>;
       if (cached) {
         if (!cache.has(url)) cache.set(url, fetchJson(url).catch((e) => { cache.delete(url); throw e; }));
         p = cache.get(url)!;
       } else p = fetchJson(url);
       p.then((data) => {
-        if (!alive) return;
+        if (!alive || mine !== turn) return;
+        failed = false;
         setLoad({ state: 'ok', data: data as T });
         if (refreshMs) timer = window.setTimeout(run, refreshMs);
       }).catch((e: Failed) => {
-        if (!alive) return;
+        if (!alive || mine !== turn) return;
         if (e.missing) {
+          failed = false;
           setLoad({ state: 'missing', message: e.message });
           // un file non ancora prodotto si ricontrolla con il passo della scheda, se ne ha uno
           if (refreshMs) timer = window.setTimeout(run, refreshMs);
         } else {
+          failed = true;
           setLoad({ state: 'error', message: e.message, unreachable: e.unreachable });
           timer = window.setTimeout(run, RETRY_MS);
         }
       });
     };
     run();
-    return () => { alive = false; if (timer) window.clearTimeout(timer); };
+    // il server ha appena smesso di rispondere: quello che c'è viene tolto subito; è appena tornato: chi era in
+    // errore riprova subito; database o Redis hanno cambiato stato: si rilegge subito
+    const off = onReach((signal) => {
+      if (signal === 'down') {
+        if (failed) return;
+        failed = true;
+        turn += 1;
+        if (timer) window.clearTimeout(timer);
+        setLoad({ state: 'error', message: UNREACHABLE, unreachable: true });
+        timer = window.setTimeout(run, RETRY_MS);
+      } else if (signal === 'reread' || failed) run();
+    });
+    return () => { alive = false; off(); if (timer) window.clearTimeout(timer); };
   }, [url, refreshMs, cached]);
   return load;
 }

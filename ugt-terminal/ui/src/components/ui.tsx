@@ -1,10 +1,11 @@
-import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { ArrowDown, ArrowLeft, ArrowUp, CloudOff, Inbox, Info, Loader, Minus, RefreshCw, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ApiError } from '../lib/api';
 import { signed } from '../lib/format';
+import { SystemContext, explain } from '../lib/system';
 
-// I pezzi con cui è fatta ogni schermata. Le regole del sistema (DESIGN.md) stanno qui dentro, così
+// I pezzi con cui è fatta ogni schermata. Le regole del sistema stanno qui dentro, così
 // le pagine non le riscrivono: un solo bottone pieno, raggio di 4 px, niente maiuscole spaziate,
 // colori solo per nome, e ogni bottone fatto di sola icona ha un nome per chi usa la tastiera o un
 // lettore di schermo.
@@ -208,12 +209,17 @@ export function Loading({ what = 'Caricamento', className, compact }: StateProps
 
 /** L'errore al posto dei dati: che cosa non va e il tasto per riprovare. Mai un dato di ripiego. */
 export function Failure({ error, message, onRetry, className, compact }: StateProps & { error?: ApiError | Error | null; message?: string; onRetry?: () => void }) {
+  const system = useContext(SystemContext);
   const unreachable = (error as ApiError | null)?.kind === 'unreachable';
   const Icon = unreachable ? CloudOff : TriangleAlert;
+  const { text, raw } = explain(error, system?.widget.data ?? null);
   return (
     <div role="alert" className={cx('flex flex-1 flex-col items-center justify-center gap-3 text-center', compact ? 'p-3' : 'p-6', className)}>
       <Icon size={compact ? 20 : 28} className="text-loss" aria-hidden />
-      <p className="max-w-md text-14 text-t1">{message || error?.message || 'Errore non previsto.'}</p>
+      <div className="max-w-md">
+        <p className="text-14 text-t1">{message || text}</p>
+        {raw && !message ? <p className="num mt-1 break-words text-12 text-t3">{raw}</p> : null}
+      </div>
       {onRetry ? <Button icon={RefreshCw} onClick={onRetry}>Riprova</Button> : null}
     </div>
   );

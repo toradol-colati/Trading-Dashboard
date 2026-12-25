@@ -11,6 +11,8 @@ import { dueIn, nextPlan, overdue, type Plan } from '../pac/data';
 export type TileView = { value: string; note: string; muted: boolean; warn?: boolean };
 
 const NOT_CONNECTED = 'Non collegato';
+/** lo stato delle fonti non si è potuto leggere: non si sa se la fonte è attiva o no */
+export const UNKNOWN_SOURCES = 'stato delle fonti non leggibile';
 const STALE_MS = 48 * 3_600_000;
 
 /** Perché un riquadro non ha dati, dallo stato delle fonti che lo alimentano. */
@@ -69,10 +71,10 @@ export function macroTile(sources: SourceRow[]): TileView {
 export type OnchainRow = { time: string; source: string; chain: string | null; metric: string; value: string | number | null };
 
 /** Flussi on-chain: il valore totale bloccato nella DeFi (TVL) più recente, se DefiLlama lo ha scritto. */
-export function onchainTile(rows: OnchainRow[] | null, sources: SourceRow[], now: Date = new Date()): TileView {
+export function onchainTile(rows: OnchainRow[] | null, sources: SourceRow[] | null, now: Date = new Date()): TileView {
   const row = (rows ?? [])[0];
   const value = row ? toNumber(row.value) : null;
-  if (!row || value === null) return { value: NOT_CONNECTED, note: sourceNote(pick(sources, ['DefiLlama'])), muted: true };
+  if (!row || value === null) return { value: NOT_CONNECTED, note: sources ? sourceNote(pick(sources, ['DefiLlama'])) : UNKNOWN_SOURCES, muted: true };
   const stale = now.getTime() - Date.parse(row.time) > STALE_MS;
   return { value: `${compact(value)}\u00a0$`, note: `${stale ? 'fermo a' : 'TVL della DeFi, DefiLlama,'} ${dayTime(row.time, now)}`, muted: stale };
 }

@@ -3,7 +3,7 @@
  * del codice usa questi nomi (classi di Tailwind definite in tailwind.config.js, oppure var(--nome)
  * dove serve un valore, per esempio nei grafici). `npm run check` segnala ogni colore scritto altrove.
  *
- * Regole d'uso, in breve (per esteso in DESIGN.md):
+ * Regole d'uso, in breve:
  *   --brand      solo il logo
  *   --accent     solo ciò che è selezionato o si può premere
  *   --gain/--loss solo numeri e sentiment, sempre con un segno o una freccia accanto

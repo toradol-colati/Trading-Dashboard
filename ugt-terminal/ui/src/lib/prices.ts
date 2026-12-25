@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { ApiError, useApi } from './api';
+import { ApiError, checkServer, onReach, useApi } from './api';
 import { hm } from './format';
 import { link, type LinkState } from './live';
 
@@ -197,6 +197,17 @@ const emit = () => {
 function wire(): void {
   if (wired) return;
   wired = true;
+  // il server è appena tornato a rispondere: il collegamento dal vivo si riapre subito, senza aspettare il suo passo
+  onReach((r) => {
+    if (r === 'up' && link.state() !== 'open') link.restart();
+  });
+  // il collegamento dal vivo è caduto (può essere il server che non c'è più) o si è riaperto (può
+  // essere tornato): lo si chiede subito al server, senza aspettare che una scheda rilegga
+  link.watch(() => {
+    const now = link.state();
+    if (now === 'closed') checkServer('lost');
+    else if (now === 'open') checkServer('found');
+  });
   link.on('prices', (data) => {
     if (!Array.isArray(data)) return;
     const now = Date.now();

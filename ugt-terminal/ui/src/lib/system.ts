@@ -1,5 +1,5 @@
-import { createContext, useContext } from 'react';
-import { useApi, type Loaded } from './api';
+import { createContext, useContext, useEffect, useRef } from 'react';
+import { rereadAll, useApi, type ApiError, type Loaded } from './api';
 
 // Stato del sistema per intestazione, piè di pagina e finestra "Stato del sistema". Tutto viene
 // dall'API: /api/system/widget (database, Redis, ultima notizia, ultimo prezzo, alimentazione,
@@ -64,6 +64,12 @@ export function sourceRows(status: SystemStatus | null): SourceRow[] {
   return rows;
 }
 
+/**
+ * I servizi di raccolta dichiarano il loro stato in Redis: se Redis non risponde all'API lo stato
+ * delle fonti non si conosce, che è diverso da "nessuna fonte attiva".
+ */
+export const sourcesUnknown = (status: SystemStatus | null): boolean => status?.infrastructure?.redis === 'ERROR';
+
 export type SourceSummary = { text: string; tone: 'neutral' | 'warn'; active: number; missing: number; errors: number };
 
 /**
@@ -73,6 +79,7 @@ export type SourceSummary = { text: string; tone: 'neutral' | 'warn'; active: nu
  */
 export function sourceSummary(status: SystemStatus | null): SourceSummary | null {
   if (!status) return null;
+  if (sourcesUnknown(status)) return { text: 'Stato delle fonti non leggibile', tone: 'warn', active: 0, missing: 0, errors: 0 };
   const dataUp = !!status.details?.data;
   const nlpUp = !!status.details?.nlp;
   if (!dataUp && !nlpUp) return { text: 'I servizi di raccolta non danno segni', tone: 'warn', active: 0, missing: 0, errors: 0 };
@@ -88,11 +95,36 @@ export function sourceSummary(status: SystemStatus | null): SourceSummary | null
   return { text: parts.join(', '), tone: errors || !dataUp || !nlpUp ? 'warn' : 'neutral', active, missing, errors };
 }
 
+/**
+ * La frase da mostrare per una lettura fallita. Un errore interno dell'API (5xx) porta un messaggio
+ * tecnico: la frase dice che cosa è successo (il database non risponde, se l'API stessa lo
+ * dichiara), e il messaggio tecnico resta a parte, per chi deve capire il guasto.
+ */
+export function explain(error: ApiError | Error | null | undefined, widget: Widget | null): { text: string; raw: string | null } {
+  if (!error) return { text: 'Errore non previsto.', raw: null };
+  const api = error as ApiError;
+  if (api.kind === 'http' && typeof api.status === 'number' && api.status >= 500) {
+    const raw = api.detail ?? api.code ?? null;
+    if (widget?.database === 'ERROR') return { text: 'Il database non risponde.', raw };
+    return { text: `L'API ha risposto con un errore interno (${api.status}).`, raw };
+  }
+  return { text: error.message || 'Errore non previsto.', raw: null };
+}
+
 export type System = { widget: Loaded<Widget>; status: Loaded<SystemStatus> };
 
 export function useSystemState(): System {
   const widget = useApi<Widget>('/api/system/widget', { refreshMs: 30_000 });
   const status = useApi<SystemStatus>('/api/system/status', { refreshMs: 60_000 });
+  // Il database o Redis hanno smesso di rispondere all'API, o hanno ripreso: le schede rileggono
+  // subito. Quelle i cui dati vengono da lì mostrano l'errore, o tornano, senza aspettare il loro passo.
+  const services = widget.data ? `${widget.data.database}/${widget.data.redis}` : null;
+  const before = useRef<string | null>(null);
+  useEffect(() => {
+    if (services === null) return;
+    if (before.current !== null && before.current !== services) rereadAll();
+    before.current = services;
+  }, [services]);
   return { widget, status };
 }
 
