@@ -113,7 +113,7 @@ export const PositionsPanel = ({ onChanged }: PanelProps) => {
               <table className={T.table}>
                 <thead>
                   <tr className={T.head}>
-                    <th className={T.th}>Sigla</th><th className={T.th}>Tipo</th>
+                    <th className={T.th}>Sigla</th><th className={cx(T.th, 'max-md:hidden')}>Tipo</th>
                     <th className={cx(T.th, T.right)}>Quantità</th><th className={cx(T.th, T.right)}>Valore scritto</th>
                     <th className={T.th}>Broker</th><th className={cx(T.th, 'max-md:hidden')}>Nota</th><th />
                   </tr>
@@ -122,7 +122,7 @@ export const PositionsPanel = ({ onChanged }: PanelProps) => {
                   {list.items.map((p) => (
                     <tr key={p.id} className={cx(T.row, editing === p.id && 'bg-accent-bg')}>
                       <td className={cx(T.first, 'num')}>{p.symbol}</td>
-                      <td className={T.td}>{KIND_LABEL[p.kind] || p.kind}</td>
+                      <td className={cx(T.td, 'max-md:hidden')}>{KIND_LABEL[p.kind] || p.kind}</td>
                       <td className={T.n}>{typeof p.quantity === 'number' ? grouped(p.quantity, p.quantity % 1 ? 4 : 0) : <span className="text-t3">{ND}</span>}</td>
                       <td className={T.n}>{typeof p.value_eur === 'number' ? `${grouped(p.value_eur, 0)}\u00a0€` : <span className="text-t3">{ND}</span>}</td>
                       <td className={T.td}>{text(p.broker) || <span className="text-t3">{ND}</span>}</td>
