@@ -161,6 +161,15 @@ export class InputStore {
     return { kind, version: f.version, updated_at: f.updated_at, items: f.items.filter((i) => !i.deleted_at) };
   }
 
+  /** A candidate or a token is a symbol and nothing else: the same one twice would only be a second line to remove.
+   *  Positions and forecasts can repeat (the same ETF at two brokers, the same call read twice). */
+  private unique(kind: ListKind, items: Item[], data: Record<string, unknown>, except?: string) {
+    if (kind !== 'candidates' && kind !== 'tokens') return;
+    if (items.some((i) => !i.deleted_at && i.id !== except && i.symbol === data.symbol)) {
+      throw new InputError(409, 'duplicate', `${data.symbol} è già nell'elenco`);
+    }
+  }
+
   add(kind: ListKind, raw: unknown) {
     return this.serial(async () => {
       const parsed = LIST_SCHEMAS[kind].safeParse(raw);
@@ -169,6 +178,7 @@ export class InputStore {
       if (f.items.filter((i) => !i.deleted_at).length >= MAX_ITEMS[kind]) {
         throw new InputError(409, 'too_many', `numero massimo raggiunto (${MAX_ITEMS[kind]})`);
       }
+      this.unique(kind, f.items, parsed.data);
       const now = new Date().toISOString();
       const data: Record<string, unknown> = { ...parsed.data };
       if (kind === 'forecasts') {
@@ -198,6 +208,7 @@ export class InputStore {
       const f = await this.read(kind);
       const index = f.items.findIndex((i) => i.id === id && !i.deleted_at);
       if (index < 0) throw new InputError(404, 'not_found', 'voce non trovata');
+      this.unique(kind, f.items, parsed.data, id);
       const now = new Date().toISOString();
       const before = f.items[index];
       const data: Record<string, unknown> = { ...parsed.data };

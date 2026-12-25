@@ -328,7 +328,7 @@ const SecContactPanel = ({ onChanged, secContact }: PanelProps) => {
             </Field>
             <Submit busy={settings.busy} disabled={!email.trim()} primary={!hint && !secContact}>Salva</Submit>
           </form>
-          {settings.error && <Notice tone="error" text={settings.error.replace(/^sec_contact_email: /, '').replace(/^./, (c) => c.toUpperCase())} />}
+          {settings.error && <Notice tone="error" text={settings.error} />}
         </div>
       )}
     </Panel>

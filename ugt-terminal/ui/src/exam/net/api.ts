@@ -6,6 +6,31 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export type Item = Record<string, unknown> & { id: string; created_at: string; updated_at: string };
 export type ListState<T> = { state: 'loading' } | { state: 'ok'; items: T[]; version: number } | { state: 'error'; message: string };
 
+// Il server dice quale campo rifiuta con il nome che il campo ha nei dati: qui diventa l'etichetta che ha nel modulo.
+const FIELDS: Record<string, string> = {
+  symbol: 'Sigla', kind: 'Tipo', quantity: 'Quantità', value_eur: 'Valore', broker: 'Broker', name: 'Nome', isin: 'ISIN', note: 'Nota',
+  author: 'Autore', platform: 'Dove', source: 'Ripete la fonte', asset: 'Asset', direction: 'Direzione', horizon_days: 'Orizzonte',
+  said_at: 'Data', url: 'Link', target: 'ETF', filename: 'File', content_base64: 'File', purpose: 'File',
+  contribution_eur: 'Versamento', alert_pct: 'Soglia', sec_contact_email: 'Indirizzo',
+};
+
+/** Il rifiuto del server come frase della pagina: «url: indirizzo non valido» diventa «Link: indirizzo non valido». */
+export function refusal(message: string): string {
+  return message.split('; ').map((part) => {
+    const m = /^([a-z_0-9.]+): (.+)$/.exec(part);
+    let out = part;
+    if (m) {
+      const [, field, rest] = m;
+      // i pochi messaggi che la libreria dei controlli scrive in inglese non dicono niente a chi legge
+      const text = /^[A-Z][a-z]+ /.test(rest) || rest === 'Required' ? 'valore non accettato' : rest;
+      const label = FIELDS[field];
+      // «valore» è il modulo intero; un'etichetta con cui la frase comincia già non si scrive due volte
+      out = field === 'valore' || (label && text.toLowerCase().startsWith(label.toLowerCase())) ? text : `${label ?? field}: ${text}`;
+    }
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }).join('. ');
+}
+
 async function call(method: string, url: string, body?: unknown): Promise<any> {
   let res: Response;
   try {
@@ -21,7 +46,7 @@ async function call(method: string, url: string, body?: unknown): Promise<any> {
   if (!res.ok) {
     if (res.status === 413) throw new Error('File troppo grande: massimo 700 kB');
     if (res.status === 404 && data?.error !== 'not_found') throw new Error("L'API in esecuzione non ha le rotte degli inserimenti: va aggiornato il servizio api");
-    throw new Error(data?.message || `Richiesta rifiutata (HTTP ${res.status})`);
+    throw new Error(typeof data?.message === 'string' && data.message ? refusal(data.message) : `Richiesta rifiutata (HTTP ${res.status})`);
   }
   return data;
 }
