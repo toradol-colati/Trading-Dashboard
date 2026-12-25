@@ -45,6 +45,21 @@ export function num(v: number | null | undefined, decimals = 2, maxDecimals = de
 /** Numero intero: 2.682.988 */
 export const int = (v: number | null | undefined): string => num(ok(v) ? Math.round(v) : v, 0);
 
+/**
+ * Un numero scritto a mano in un campo. Con la virgola i punti sono migliaia (1.234,5); senza virgola il punto è il
+ * decimale (0.5), come lo scrive una tastiera inglese. Quello che non è un numero scritto per intero dà NaN.
+ */
+export function typedNumber(text: string): number {
+  const t = text.replace(/\s/g, '');
+  if (!/^[+-]?[\d.]*,?\d*$/.test(t) || !/\d/.test(t)) return NaN;
+  const x = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+  return Number.isFinite(x) ? x : NaN;
+}
+
+/** Un numero come va riscritto nel campo per correggerlo: con la virgola, senza i punti delle migliaia. */
+export const typed = (v: number | null | undefined): string =>
+  (ok(v) ? v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 }).replace('.', ',') : '');
+
 /** Numero grande in breve: 91,2 Mrd, 1,5 Mln, 12.400 */
 export function compact(v: number | null | undefined): string {
   if (!ok(v)) return ND;

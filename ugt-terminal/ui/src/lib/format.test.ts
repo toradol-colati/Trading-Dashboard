@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ND, compact, count, dayTime, dm, dmHm, dmy, dmyHm, duration, eur, hm, hms, int, isoDay, localIsoDay, money, num, pairLabel, pct,
-  price, quantity, signed, signedMoney, signedPct, splitPair, toNumber,
+  price, quantity, signed, signedMoney, signedPct, splitPair, toNumber, typed, typedNumber,
 } from './format';
 
 // lo spazio tra numero e valuta è uno spazio che non va a capo
@@ -40,6 +40,26 @@ describe('numeri', () => {
     expect(num(-0.001)).toBe('0,00');
     expect(num(-0.4, 0)).toBe('0');
     expect(num(-0.005, 2)).toBe('\u22120,01');
+  });
+  it('un numero scritto a mano si legge con la virgola o con il punto', () => {
+    expect(typedNumber('1234,5')).toBe(1234.5);
+    expect(typedNumber('1.234,5')).toBe(1234.5);           // con la virgola i punti sono migliaia
+    expect(typedNumber('1.234.567,89')).toBe(1234567.89);
+    expect(typedNumber(' 12 000,50 ')).toBe(12000.5);
+    expect(typedNumber('0.5')).toBe(0.5);                  // senza virgola il punto è il decimale
+    expect(typedNumber('0,5')).toBe(0.5);
+    expect(typedNumber('500')).toBe(500);
+    expect(typedNumber(',5')).toBe(0.5);
+    for (const bad of ['', ' ', 'abc', '1,2,3', '1,234.5', '1.2.3', '1e3', '0x10', 'Infinity', '.', ',', '12 euro']) {
+      expect(typedNumber(bad), bad).toBeNaN();
+    }
+  });
+  it('un numero da correggere torna nel campo in una forma che si rilegge uguale', () => {
+    expect(typed(1234.5)).toBe('1234,5');
+    expect(typed(500)).toBe('500');
+    expect(typed(0.0000001)).toBe('0,0000001');            // mai la forma con l'esponente
+    expect(typed(undefined)).toBe('');
+    for (const x of [0.5, 1234.5678, 68959, 0.00012345, 1e-7, 123456789.25]) expect(typedNumber(typed(x)), String(x)).toBe(x);
   });
   it('un valore che manca non diventa zero', () => {
     for (const v of [null, undefined, NaN, Infinity]) {

@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FilePlus2, ListPlus, Loader, Mail, Pencil, Plus, Trash2, Upload, type LucideIcon } from 'lucide-react';
 import { Button, IconButton, cx } from '../../components/ui';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import { ND } from '../../lib/format';
+import { ND, typed, typedNumber } from '../../lib/format';
 import { when } from '../data';
 import { Panel, Notice, Loading, Quiet, T, TableBox } from '../ui';
 import { grouped } from './Blocks';
@@ -58,7 +58,7 @@ const Chip = ({ label, busy, onRemove }: { label: string; busy: boolean; onRemov
   </span>
 );
 
-const number = (s: string) => { const x = Number(s.replace(',', '.')); return Number.isFinite(x) ? x : NaN; };
+const number = typedNumber;
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
 // --------------------------------------------------------------------------------------------
@@ -93,7 +93,7 @@ export const PositionsPanel = ({ onChanged }: PanelProps) => {
     setEditing(p.id);
     setForm({
       symbol: p.symbol, kind: p.kind, mode: p.value_eur !== undefined ? 'value' : 'quantity',
-      amount: String(p.value_eur ?? p.quantity ?? ''), broker: text(p.broker), note: text(p.note),
+      amount: typed(p.value_eur ?? p.quantity), broker: text(p.broker), note: text(p.note),
     });
   };
 
@@ -168,7 +168,7 @@ export const CandidatesPanel = ({ onChanged }: PanelProps) => {
   const settings = useSettings();
   const [symbol, setSymbol] = useState('');
   const [amount, setAmount] = useState<string | null>(null);
-  const shownAmount = amount ?? (settings.values?.contribution_eur !== undefined ? String(settings.values.contribution_eur) : '');
+  const shownAmount = amount ?? typed(settings.values?.contribution_eur);
 
   return (
     <Panel title="ETF candidati al prossimo versamento" icon={ListPlus}
