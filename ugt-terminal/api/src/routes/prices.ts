@@ -1,6 +1,12 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { query } from '../db/pool.js';
 import { z } from 'zod';
+import { feedState, store } from '../ws/stream.js';
+
+const recentQuery = z.object({
+  symbol: z.string().regex(/^[A-Za-z0-9]{2,20}$/).optional(),
+  minutes: z.coerce.number().int().min(5).max(1440).default(60),
+});
 
 const pricesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   // GET /api/prices/ticks?symbol=&limit=
@@ -42,6 +48,19 @@ const pricesRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
       [sym, limit],
     );
     return res.rows;
+  });
+
+  // GET /api/prices/recent?symbol=&minutes=
+  // What the price card draws at once: a point a minute, the last trades and the last order book,
+  // as this process has read them from the stream since it started. No row is made up: a symbol
+  // never seen has no points, and `feed` says whether the stream is being read at all.
+  fastify.get('/recent', async (request, reply) => {
+    const parsed = recentQuery.safeParse(request.query);
+    if (!parsed.success) return reply.status(400).send({ error: 'bad_request', message: 'symbol o minutes non validi' });
+    const symbols = store.symbols();
+    const symbol = (parsed.data.symbol || symbols[0] || 'BTCEUR').toUpperCase();
+    reply.header('cache-control', 'no-store');
+    return { ...store.recent(symbol, parsed.data.minutes), feed: feedState() };
   });
 
   // GET /api/prices/ohlcv?symbol=&interval=&window=

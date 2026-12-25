@@ -112,13 +112,16 @@ const systemRoutes: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   // GET /api/system/status
   fastify.get('/status', async (request, reply) => {
     try {
-      const dbStatus = await pool.query('SELECT 1').then(() => 'OK').catch(() => 'ERROR');
-      const redisStatus = await redis.ping().then(() => 'OK').catch(() => 'ERROR');
-      
-      // Fetch heartbeats
-      const dataWorkerStatus = await redis.get("status:worker-data").then(v => v ? JSON.parse(v) : null);
-      const nlpWorkerStatus = await redis.get("status:worker-nlp").then(v => v ? JSON.parse(v) : null);
-      
+      // Each part waits 2 s at most, like the widget: while Redis reconnects its commands wait without
+      // end, the answer never came and the page took the whole API for unreachable.
+      const dbStatus = await within(pool.query('SELECT 1').then(() => 'OK'), 'ERROR');
+      const redisStatus = await within(redis.ping().then(() => 'OK'), 'ERROR');
+
+      // Fetch heartbeats (not readable without Redis: `infrastructure.redis` says so)
+      const heartbeat = (key: string) => (redisStatus === 'OK' ? within(redis.get(key).then(v => v ? JSON.parse(v) : null), null) : Promise.resolve(null));
+      const dataWorkerStatus = await heartbeat("status:worker-data");
+      const nlpWorkerStatus = await heartbeat("status:worker-nlp");
+
       return {
         timestamp: new Date().toISOString(),
         infrastructure: {

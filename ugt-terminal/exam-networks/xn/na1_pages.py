@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from . import blocks as B
 from .http import NO_CONTACT_SHORT
-from .util import fmt_num, fmt_usd, i_num, il_day, il_pct
+from .util import NBSP, fmt_num, fmt_usd, i_num, il_day, il_pct, num_of
 from .util import times as _times
 
 SOURCE = {"sec": "rendiconto alla SEC", "twin": "fondo gemello", "file": "file dell'emittente"}
@@ -18,10 +18,10 @@ MAX_NEWS = 150
 
 
 def two_parts(total: float, a: float, b: float, digits: int = 1) -> tuple[str, str]:
-    """Two shares that make a total, written so that they add up to the total as written: 5.36% and 5.18% of a
-    10.54% are 5.3% and 5.2%, not 5.4% and 5.2% beside a 10.5%. The part farther from its rounding gives way."""
+    """Two shares that make a total, written so that they add up to the total as written: 5,36% and 5,18% of a
+    10,54% are 5,3% and 5,2%, not 5,4% and 5,2% beside a 10,5%. The part farther from its rounding gives way."""
     unit = 10 ** digits
-    t = round(float(fmt_num(100 * total, digits).replace("\u202f", "")) * unit)       # the total as it is written beside them
+    t = round(num_of(fmt_num(100 * total, digits)) * unit)       # the total as it is written beside them
     x, y = 100 * a * unit, 100 * b * unit
     rx, ry = round(x), round(y)
     if rx + ry != t and abs(rx + ry - t) == 1:
@@ -38,7 +38,7 @@ def pct(x: float | None, digits: int = 1) -> str:
 
 
 def eur(x: float | None) -> str:
-    return "n.d." if x is None else fmt_num(x) + "\u202f€"
+    return "n.d." if x is None else fmt_num(x) + NBSP + "€"
 
 
 def source_text(c) -> str:
@@ -255,7 +255,7 @@ def check_blocks(funds_rows: list[dict], checks: dict, tolerance: float) -> list
         B.col("ok", "Verifica", "badge"),
     ], rows, sortable=False, empty="Nessun fondo tra posizioni e candidati.",
         note=f"Verifica: i pesi di un rendiconto, con i prezzi del successivo, devono ridare il rendimento che il fondo dichiara per quel trimestre, {il_pct(tolerance, 0, 'entro')} "
-             "(soglia fissata prima di leggere i dati). Il rendimento ricostruito non ha i dividendi, quello dichiarato sì: circa 0.3 punti a trimestre per l'S&P 500."))
+             "(soglia fissata prima di leggere i dati). Il rendimento ricostruito non ha i dividendi, quello dichiarato sì: circa 0,3 punti a trimestre per l'S&P 500."))
     ov = checks.get("overlap")
     if ov:
         pub = ov["published"]
@@ -295,9 +295,9 @@ MAX_CROWD = 150            # rows of the table of the companies
 
 
 def _signed(x: float, digits: int = 1) -> str:
-    """A share as a percentage with its sign: +1.2%, −0.3%, and 0.0% without a sign."""
+    """A share as a percentage with its sign: +1,2%, −0,3%, and 0,0% without a sign."""
     body = fmt_num(abs(100 * x), digits)
-    return ("" if float(body.replace("\u202f", "")) == 0 else "+" if x > 0 else "−") + body + "%"
+    return ("" if num_of(body) == 0 else "+" if x > 0 else "−") + body + "%"
 
 
 def network_blocks(study: dict) -> list[dict]:

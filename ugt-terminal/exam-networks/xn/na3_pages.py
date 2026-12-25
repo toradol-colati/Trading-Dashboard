@@ -155,7 +155,7 @@ def _explains(m, p: dict, values: dict) -> str:
     for tok, usd, loss in seen[:8]:
         share = usd / p["before"]
         of_value = fmt_pct(share, 0) if share >= 0.005 else "meno dell'1%"
-        parts.append(f"{tok} {fmt_usd(usd)} ({of_value} del valore), che perde " + (il_pct(loss, 1) if loss >= 0.0005 else "meno dello 0.1%"))
+        parts.append(f"{tok} {fmt_usd(usd)} ({of_value} del valore), che perde " + (il_pct(loss, 1) if loss >= 0.0005 else "meno dello 0,1%"))
     return "; ".join(parts)
 
 
@@ -231,8 +231,8 @@ def scenario_blocks(m: Map, sc: dict, suffix: str = "") -> list[dict]:
          B.col("round", "Giro", "int", help=ROUND_HELP, hide_mobile=True)],
         prows, sort="loss", search=shown > 15, page=15, empty="Nessun protocollo della mappa perde valore.",
         note=("La riga si apre e mostra i token che spiegano la perdita. " if shown else "")
-             + (f"Altri {fmt_num(more)} protocolli perdono meno dello 0.1% del loro valore e meno di 100 mila dollari: non sono elencati. " if more > 1
-                else "Un altro protocollo perde meno dello 0.1% del suo valore e meno di 100 mila dollari: non è elencato. " if more == 1 else "")
+             + (f"Altri {fmt_num(more)} protocolli perdono meno dello 0,1% del loro valore e meno di 100 mila dollari: non sono elencati. " if more > 1
+                else "Un altro protocollo perde meno dello 0,1% del suo valore e meno di 100 mila dollari: non è elencato. " if more == 1 else "")
              + (f"I ponti ({fmt_usd(main['bridged'])}) sono elencati ma non sommati: lo stesso valore ricompare sulla catena di arrivo."
                 if main.get("bridged", 0) > 0 else "")))
     return out
@@ -356,7 +356,7 @@ def _terra_blocks(t: dict) -> list[dict]:
         "Terra, maggio 2022: quanto vale ciascun criterio",
         [B.col("what", "Criterio"), B.col("rho", "Stesso ordine", "num", digits=2, help="Spearman tra il criterio e il calo osservato del valore"),
          B.col("auc", "Riconosce i peggiori", "num", digits=2,
-               help="AUC: probabilità che un protocollo del decimo peggiore abbia un valore del criterio più alto di un altro; 0.50 = a caso"),
+               help="AUC: probabilità che un protocollo del decimo peggiore abbia un valore del criterio più alto di un altro; 0,50 = a caso"),
          B.col("hit", "Segnalati giusti", help="tra i protocolli con perdita prevista di almeno il 5%, quanti sono finiti nel decimo peggiore",
                hide_mobile=True),
          B.col("rho_out", "Stesso ordine, fuori da Terra", "num", digits=2, hide_mobile=True),
@@ -441,8 +441,8 @@ def _reading(h: dict) -> list[str]:
     better = mod.get("spearman") is not None and size.get("spearman") is not None and mod["spearman"] > size["spearman"]
     auc2 = (m_second.get("model") or {}).get("auc")
     sees = "non c'è abbastanza per dirlo" if auc2 is None else (
-        f"la mappa distingue in parte chi è crollato (AUC {fmt_num(auc2, 2)}; 0.50 = a caso)" if auc2 >= 0.6 else
-        f"la mappa non distingue chi è crollato (AUC {fmt_num(auc2, 2)}; 0.50 = a caso)")
+        f"la mappa distingue in parte chi è crollato (AUC {fmt_num(auc2, 2)}; 0,50 = a caso)" if auc2 >= 0.6 else
+        f"la mappa non distingue chi è crollato (AUC {fmt_num(auc2, 2)}; 0,50 = a caso)")
     terra = ["Terra. " + (f"Protocolli segnalati dalla mappa: {flagged}, di cui {tp} finiti {i_num(mod['worst'], 'tra')} peggiori; segnalando a caso "
                           f"sarebbero stati {fmt_num(flagged * mod['base_rate'], 1)}. " if flagged else "La mappa non segnalava alcun protocollo. ")
              + (f"L'ordine previsto segue quello osservato {'solo debolmente' if mod['spearman'] < 0.3 else 'in parte'} "

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, request } from '../../lib/api';
 
 // Inserimenti a mano (posizioni, previsioni lette, ETF candidati, token da seguire, file, impostazioni): letti e
 // scritti dall'API in un volume del server. Dopo ogni modifica il servizio ricalcola le schede.
@@ -6,24 +7,48 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export type Item = Record<string, unknown> & { id: string; created_at: string; updated_at: string };
 export type ListState<T> = { state: 'loading' } | { state: 'ok'; items: T[]; version: number } | { state: 'error'; message: string };
 
+// Il server dice quale campo rifiuta con il nome che il campo ha nei dati: qui diventa l'etichetta che ha nel modulo.
+const FIELDS: Record<string, string> = {
+  symbol: 'Sigla', kind: 'Tipo', quantity: 'Quantità', value_eur: 'Valore', broker: 'Broker', name: 'Nome', isin: 'ISIN', note: 'Nota',
+  author: 'Autore', platform: 'Dove', source: 'Ripete la fonte', asset: 'Asset', direction: 'Direzione', horizon_days: 'Orizzonte',
+  said_at: 'Data', url: 'Link', target: 'ETF', filename: 'File', content_base64: 'File', purpose: 'File',
+  contribution_eur: 'Versamento', alert_pct: 'Soglia', sec_contact_email: 'Indirizzo',
+};
+
+/** Il rifiuto del server come frase della pagina: «url: indirizzo non valido» diventa «Link: indirizzo non valido». */
+export function refusal(message: string): string {
+  return message.split('; ').map((part) => {
+    const m = /^([a-z_0-9.]+): (.+)$/.exec(part);
+    let out = part;
+    if (m) {
+      const [, field, rest] = m;
+      // i pochi messaggi che la libreria dei controlli scrive in inglese non dicono niente a chi legge
+      const text = /^[A-Z][a-z]+ /.test(rest) || rest === 'Required' ? 'valore non accettato' : rest;
+      const label = FIELDS[field];
+      // «valore» è il modulo intero; un'etichetta con cui la frase comincia già non si scrive due volte
+      out = field === 'valore' || (label && text.toLowerCase().startsWith(label.toLowerCase())) ? text : `${label ?? field}: ${text}`;
+    }
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }).join('. ');
+}
+
+// Le letture e le scritture passano da dove passa il resto della pagina: stesso limite di tempo, e un server
+// che non risponde lo dice con le stesse parole e lo fa sapere alle altre schede.
 async function call(method: string, url: string, body?: unknown): Promise<any> {
-  let res: Response;
   try {
-    res = await fetch(url, {
-      method, cache: 'no-store',
+    return await request<any>(url, {
+      method,
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  } catch {
-    throw new Error('API non raggiungibile');
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    if (e.status === 413) throw new Error('File troppo grande: massimo 700 kB');
+    // il server non risponde, o la risposta non è quella dell'API: la frase è già quella da mostrare
+    if (e.kind !== 'http') throw new Error(e.message);
+    if (e.status === 404 && e.code !== 'not_found') throw new Error("L'API in esecuzione non ha le rotte degli inserimenti: va aggiornato il servizio api");
+    throw new Error(e.detail ? refusal(e.detail) : `Richiesta rifiutata (HTTP ${e.status})`);
   }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    if (res.status === 413) throw new Error('File troppo grande: massimo 700 kB');
-    if (res.status === 404 && data?.error !== 'not_found') throw new Error("L'API in esecuzione non ha le rotte degli inserimenti: va aggiornato il servizio api");
-    throw new Error(data?.message || `Richiesta rifiutata (HTTP ${res.status})`);
-  }
-  return data;
 }
 
 export function useInputList<T extends Item>(kind: 'positions' | 'forecasts' | 'candidates' | 'tokens' | 'files') {

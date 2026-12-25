@@ -89,16 +89,25 @@ def days_back(n: int, end: datetime | None = None) -> list[str]:
 
 
 # ------------------------------------------------------------------------------------------
-# numbers written inside sentences, in the style of the UGT pages: 1 234.5
+# numbers written inside sentences, as the UGT pages write them (Italian): 1.234,5
 # ------------------------------------------------------------------------------------------
+_ITALIAN = str.maketrans(",.", ".,")      # a point between the thousands, a comma before the decimals
+NBSP = "\u00a0"                           # between a number and its unit, so that they stay on one line
+
+
 def fmt_num(x: float | int | None, digits: int = 0) -> str:
     if x is None or (isinstance(x, float) and not math.isfinite(x)):
         return "n.d."
-    text = f"{x:,.{digits}f}".replace(",", "\u202f")
+    text = f"{x:,.{digits}f}".translate(_ITALIAN)
     if text.startswith("-"):
-        # the minus of the pages, and none before a zero ("-0.0" is what a tiny negative number rounds to)
-        text = text[1:] if not text.strip("-0.\u202f") else "\u2212" + text[1:]
+        # the minus of the pages, and none before a zero ("-0,0" is what a tiny negative number rounds to)
+        text = text[1:] if not text.strip("-0.,") else "\u2212" + text[1:]
     return text
+
+
+def num_of(text: str) -> float:
+    """The number written by fmt_num, read back: 1.234,5 is 1234.5."""
+    return float(text.replace(".", "").replace(",", ".").replace("\u2212", "-"))
 
 
 def fmt_pct(x: float | None, digits: int = 0) -> str:
@@ -114,7 +123,7 @@ def cap(text: str) -> str:
 
 
 def times(n: int | float, one: str, many: str) -> str:
-    """A count with its noun: 1 voce, 3 voci. The noun follows the number as it is written (1.04 is written 1)."""
+    """A count with its noun: 1 voce, 3 voci. The noun follows the number as it is written (1,04 is written 1)."""
     text = fmt_num(n)
     return f"{text} {one if text == '1' else many}"
 
@@ -133,7 +142,7 @@ def i_num(n: int, prep: str = "") -> str:
     """A count with the plural article Italian wants before it: i 58, gli 83, dei 420, degli 8, sugli 11.
     Other prepositions stay apart (tra i 42, per gli 8)."""
     text = fmt_num(n)
-    kind = 1 if _vowel(text.replace("\u202f", "")) else 0
+    kind = 1 if _vowel(text.replace(".", "")) else 0
     if prep in _ARTICLES:
         return _ARTICLES[prep][kind] + text
     return f"{prep} {_ARTICLES[''][kind]}{text}"
@@ -145,14 +154,14 @@ _ARTICLE = {"": ("il ", "l'", "lo "), "di": ("del ", "dell'", "dello "), "a": ("
 
 def il_pct(x: float | None, digits: int = 0, prep: str = "") -> str:
     """Share in [0, 1] as a percentage with the article Italian wants before it: il 46%, l'8%, l'11%,
-    lo 0.5%; with a preposition: nel 46%, dell'80%, allo 0.4%. Other prepositions stay apart
+    lo 0,5%; with a preposition: nel 46%, dell'80%, allo 0,4%. Other prepositions stay apart
     (contro il 46%, per l'8%)."""
     if x is None or (isinstance(x, float) and not math.isfinite(x)):
         return "n.d."
     text = fmt_num(abs(100 * x), digits)
-    whole = text.split(".")[0].replace("\u202f", "")
+    whole = text.split(",")[0].replace(".", "")
     kind = 2 if whole == "0" else 1 if _vowel(whole) else 0
-    sign = "−" if x < 0 and float(text.replace("\u202f", "")) != 0 else ""
+    sign = "−" if x < 0 and num_of(text) != 0 else ""
     if sign:
         kind = 0                                            # "meno otto"
     if prep in _ARTICLE:
@@ -161,19 +170,19 @@ def il_pct(x: float | None, digits: int = 0, prep: str = "") -> str:
 
 
 def fmt_usd(x: float | int | None) -> str:
-    """Dollars as the tables of the page write them: 3.05 mld $, 12.3 mln $, 45 mila $, 820 $."""
+    """Dollars as the tables of the page write them: 3,05 mld $, 12,3 mln $, 45 mila $, 820 $."""
     if x is None or (isinstance(x, float) and not math.isfinite(x)):
         return "n.d."
     a = abs(x)
     if a >= 1e9:
-        body = f"{x / 1e9:.2f} mld"
+        body = fmt_num(x / 1e9, 2) + " mld"
     elif a >= 1e6:
-        body = f"{x / 1e6:.1f} mln"
+        body = fmt_num(x / 1e6, 1) + " mln"
     elif a >= 1e4:
-        body = f"{x / 1e3:.0f} mila"
+        body = fmt_num(x / 1e3) + " mila"
     else:
         body = fmt_num(x)
-    return body.replace("-", "\u2212") + "\u202f$"
+    return body + NBSP + "$"
 
 
 # ------------------------------------------------------------------------------------------

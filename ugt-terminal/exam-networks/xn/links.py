@@ -15,7 +15,7 @@ import re
 
 from . import config, funds, inputs
 from .na2 import KINDS
-from .util import StepError, read_kept, write_json
+from .util import StepError, fmt_num, read_kept, write_json
 
 MIRROR = {"customer": "supplier", "supplier": "customer", "competitor": "competitor"}
 # what the linked company is for the one in the news
@@ -102,7 +102,7 @@ def read_file(rows: list[list[str]]) -> tuple[list[dict], list[str]]:
         seen.add((source, target, kind))
         out.append({"source": source, "target": target, "kind": kind, "note": cell(row, "note")[:200]})
         if len(out) > MAX_FILE_LINKS:
-            raise StepError(f"troppi legami in un file: il limite è {MAX_FILE_LINKS}")
+            raise StepError(f"troppi legami in un file: il limite è {fmt_num(MAX_FILE_LINKS)}")
     return out, refused
 
 

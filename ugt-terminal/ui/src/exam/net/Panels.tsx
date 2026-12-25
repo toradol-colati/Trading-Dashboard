@@ -1,8 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { clsx } from 'clsx';
-import { ChevronDown, ChevronRight, Loader2, Pencil, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FilePlus2, ListPlus, Loader, Mail, Pencil, Plus, Trash2, Upload, type LucideIcon } from 'lucide-react';
+import { Button, IconButton, cx } from '../../components/ui';
+import { useIsMobile } from '../../hooks/useIsMobile';
+import { ND, typed, typedNumber } from '../../lib/format';
 import { when } from '../data';
-import { Panel, Notice, Loading } from '../ui';
+import { Panel, Notice, Loading, Quiet, T, TableBox } from '../ui';
 import { grouped } from './Blocks';
 import { fileBase64, useInputList, useSettings, type Item } from './api';
 
@@ -13,37 +15,53 @@ import { fileBase64, useInputList, useSettings, type Item } from './api';
 // secContact: il servizio ha un indirizzo da dichiarare alla SEC (null finché lo stato non è letto)
 export type PanelProps = { onChanged: (kind: string, version: number) => void; secContact?: boolean | null };
 
-const input = 'bg-black/40 border border-white/10 px-2 py-1.5 text-[12px] text-white placeholder:text-[#555] outline-none focus:border-neoGreen/50 min-w-0 w-full';
-const button = 'border border-neoGreen/50 bg-neoGreen/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-neoGreen hover:bg-neoGreen/20 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap';
-const ghost = 'border border-white/15 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-[#bdbdbd] hover:border-white/40 hover:text-white whitespace-nowrap';
+// sul telefono campi e tasti dei moduli sono alti quanto serve a un dito
+const TALL = 'h-9 max-md:h-11';
+const input = cx(TALL, 'w-full min-w-0 rounded border border-line bg-bg px-2 text-14 text-t1 placeholder:text-t3 focus:border-accent');
 
 const Field = ({ label, children, className }: { label: string; children: ReactNode; className?: string }) => (
-  <label className={clsx('flex flex-col gap-1 min-w-0', className)}>
-    <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#606060]">{label}</span>
+  <label className={cx('flex min-w-0 flex-col gap-1', className)}>
+    <span className="text-12 text-t2">{label}</span>
     {children}
   </label>
 );
 
-const RowActions = ({ onEdit, onRemove, busy }: { onEdit?: () => void; onRemove: () => void; busy: boolean }) => {
+/** Il tasto che invia un modulo: gira mentre il server risponde. */
+/** `missing` dice che cosa manca per poter inviare: il tasto resta spento e lo spiega al passaggio del mouse. */
+const Submit = ({ busy, missing, primary, icon, children }: { busy: boolean; missing?: string | false; primary?: boolean; icon?: LucideIcon; children: ReactNode }) => (
+  <Button type="submit" primary={primary} disabled={busy || !!missing} title={missing || undefined} className={TALL} icon={busy ? undefined : icon}>
+    {busy ? <Loader size={16} className="animate-spin" aria-label="Invio in corso" /> : children}
+  </Button>
+);
+
+const RowActions = ({ onEdit, onRemove, busy, what }: { onEdit?: () => void; onRemove: () => void; busy: boolean; what: string }) => {
   const [ask, setAsk] = useState(false);
   if (ask) {
     return (
-      <span className="inline-flex items-center gap-2 text-[10px]">
-        <span className="text-[#e8cf8a]">Rimuovere?</span>
-        <button type="button" disabled={busy} onClick={() => { setAsk(false); onRemove(); }} className="font-bold text-[#ff3e3e] hover:text-white uppercase">Sì</button>
-        <button type="button" onClick={() => setAsk(false)} className="font-bold text-[#8a8a8a] hover:text-white uppercase">No</button>
+      <span className="inline-flex items-center gap-2 text-14">
+        <span className="text-warn">Rimuovere?</span>
+        <Button disabled={busy} onClick={() => { setAsk(false); onRemove(); }}>Sì</Button>
+        <Button onClick={() => setAsk(false)}>No</Button>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-3">
-      {onEdit && <button type="button" title="Modifica" aria-label="Modifica" onClick={onEdit} className="text-[#8a8a8a] hover:text-neoGreen"><Pencil size={12} /></button>}
-      <button type="button" title="Rimuovi" aria-label="Rimuovi" onClick={() => setAsk(true)} className="text-[#8a8a8a] hover:text-[#ff3e3e]"><Trash2 size={12} /></button>
+    <span className="inline-flex items-center gap-1">
+      {onEdit && <IconButton icon={Pencil} label={`Modifica ${what}`} onClick={onEdit} />}
+      <IconButton icon={Trash2} label={`Rimuovi ${what}`} onClick={() => setAsk(true)} />
     </span>
   );
 };
 
-const number = (s: string) => { const x = Number(s.replace(',', '.')); return Number.isFinite(x) ? x : NaN; };
+/** Una sigla aggiunta a mano, con il tasto per toglierla. */
+const Chip = ({ label, busy, onRemove }: { label: string; busy: boolean; onRemove: () => void }) => (
+  <span className="num inline-flex h-8 items-center gap-1 rounded border border-line pl-2 text-14 font-medium text-t1">
+    {label}
+    <IconButton icon={Trash2} label={`Rimuovi ${label}`} disabled={busy} onClick={onRemove} />
+  </span>
+);
+
+const number = typedNumber;
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
 // --------------------------------------------------------------------------------------------
@@ -78,62 +96,62 @@ export const PositionsPanel = ({ onChanged }: PanelProps) => {
     setEditing(p.id);
     setForm({
       symbol: p.symbol, kind: p.kind, mode: p.value_eur !== undefined ? 'value' : 'quantity',
-      amount: String(p.value_eur ?? p.quantity ?? ''), broker: text(p.broker), note: text(p.note),
+      amount: typed(p.value_eur ?? p.quantity), broker: text(p.broker), note: text(p.note),
     });
   };
 
   return (
-    <Panel title="Posizioni inserite a mano"
+    <Panel title="Posizioni inserite a mano" icon={ListPlus}
       note={<>Sigla come su Yahoo Finance, con il suffisso della borsa: VWCE.DE, CSPX.L, SWDA.MI, AAPL. Per le cripto la sigla semplice (BTC, ETH).
         Con la quantità il valore si aggiorna ogni notte all'ultimo prezzo; con il valore in euro resta quello scritto. Le posizioni restano sul
         server, non nel repository. Dopo una modifica il ricalcolo parte entro un paio di minuti.</>}>
       {list.state === 'loading' && <Loading />}
       {list.state === 'error' && <Notice tone="error" text={list.message} />}
       {list.state === 'ok' && (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {list.items.length === 0 ? (
-            <div className="text-[11px] text-[#8a8a8a]">Nessuna posizione inserita: senza posizioni la scheda non ha un portafoglio da aprire.</div>
+            <Quiet>Nessuna posizione inserita: senza posizioni la scheda non ha un portafoglio da aprire.</Quiet>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-[11px]">
+            <TableBox>
+              <table className={T.table}>
                 <thead>
-                  <tr className="text-[9px] text-[#606060] uppercase tracking-widest text-left border-b border-white/5">
-                    <th className="py-2 pr-3 font-bold">Sigla</th><th className="py-2 pr-3 font-bold">Tipo</th>
-                    <th className="py-2 pr-3 font-bold text-right">Quantità</th><th className="py-2 pr-3 font-bold text-right">Valore scritto</th>
-                    <th className="py-2 pr-3 font-bold">Broker</th><th className="py-2 pr-3 font-bold max-md:hidden">Nota</th><th />
+                  <tr className={T.head}>
+                    <th className={T.th}>Sigla</th><th className={cx(T.th, 'max-md:hidden')}>Tipo</th>
+                    <th className={cx(T.th, T.right)}>Quantità</th><th className={cx(T.th, T.right)}>Valore scritto</th>
+                    <th className={T.th}>Broker</th><th className={cx(T.th, 'max-md:hidden')}>Nota</th><th />
                   </tr>
                 </thead>
                 <tbody>
                   {list.items.map((p) => (
-                    <tr key={p.id} className={clsx('border-b border-white/[0.04]', editing === p.id && 'bg-neoGreen/[0.05]')}>
-                      <td className="py-1.5 pr-3 font-bold text-white">{p.symbol}</td>
-                      <td className="py-1.5 pr-3 text-[#c9c9c9]">{KIND_LABEL[p.kind] || p.kind}</td>
-                      <td className="py-1.5 pr-3 text-right tabular-nums text-[#c9c9c9]">{typeof p.quantity === 'number' ? grouped(p.quantity, p.quantity % 1 ? 4 : 0) : '—'}</td>
-                      <td className="py-1.5 pr-3 text-right tabular-nums text-[#c9c9c9]">{typeof p.value_eur === 'number' ? `${grouped(p.value_eur, 0)} €` : '—'}</td>
-                      <td className="py-1.5 pr-3 text-[#c9c9c9]">{text(p.broker) || '—'}</td>
-                      <td className="py-1.5 pr-3 text-[#8a8a8a] max-md:hidden">{text(p.note)}</td>
-                      <td className="py-1.5 text-right"><RowActions busy={busy} onEdit={() => edit(p)}
+                    <tr key={p.id} className={cx(T.row, editing === p.id && 'bg-accent-bg')}>
+                      <td className={cx(T.first, 'num')}>{p.symbol}</td>
+                      <td className={cx(T.td, 'max-md:hidden')}>{KIND_LABEL[p.kind] || p.kind}</td>
+                      <td className={T.n}>{typeof p.quantity === 'number' ? grouped(p.quantity, p.quantity % 1 ? 4 : 0) : <span className="text-t3">{ND}</span>}</td>
+                      <td className={T.n}>{typeof p.value_eur === 'number' ? `${grouped(p.value_eur, 0)}\u00a0€` : <span className="text-t3">{ND}</span>}</td>
+                      <td className={T.td}>{text(p.broker) || <span className="text-t3">{ND}</span>}</td>
+                      <td className={cx(T.td, 'max-md:hidden')}>{text(p.note)}</td>
+                      <td className="py-1 text-right"><RowActions busy={busy} what={p.symbol} onEdit={() => edit(p)}
                         onRemove={async () => { const v = await remove(p.id); if (v !== null) onChanged('positions', v); }} /></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableBox>
           )}
-          <form onSubmit={submit} className="grid grid-cols-[1.2fr_0.9fr_1fr_1fr_1fr_1.6fr_auto] max-lg:grid-cols-2 gap-2 items-end">
-            <Field label="Sigla"><input className={input} value={form.symbol} onChange={set('symbol')} placeholder="VWCE.DE" maxLength={24} autoCapitalize="characters" /></Field>
+          <form onSubmit={submit} className="grid grid-cols-[1.2fr_0.9fr_1fr_1fr_1fr_1.6fr_auto] items-end gap-2 max-lg:grid-cols-2">
+            <Field label="Sigla"><input className={cx(input, 'num')} value={form.symbol} onChange={set('symbol')} placeholder="VWCE.DE" maxLength={24} autoCapitalize="characters" /></Field>
             <Field label="Tipo">
               <select className={input} value={form.kind} onChange={set('kind')}>{KINDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
             </Field>
             <Field label="Si inserisce">
               <select className={input} value={form.mode} onChange={set('mode')}><option value="quantity">Quantità</option><option value="value">Valore in euro</option></select>
             </Field>
-            <Field label={form.mode === 'quantity' ? 'Quantità' : 'Valore (€)'}><input className={input} value={form.amount} onChange={set('amount')} inputMode="decimal" placeholder="0" /></Field>
+            <Field label={form.mode === 'quantity' ? 'Quantità' : 'Valore (€)'}><input className={cx(input, 'num')} value={form.amount} onChange={set('amount')} inputMode="decimal" placeholder="0" /></Field>
             <Field label="Broker"><input className={input} value={form.broker} onChange={set('broker')} maxLength={40} placeholder="facoltativo" /></Field>
             <Field label="Nota"><input className={input} value={form.note} onChange={set('note')} maxLength={200} placeholder="facoltativa" /></Field>
             <div className="flex gap-2">
-              <button type="submit" disabled={busy} className={button}>{busy ? <Loader2 size={12} className="animate-spin" /> : editing ? 'Salva' : 'Aggiungi'}</button>
-              {editing && <button type="button" onClick={() => { setEditing(null); setForm(EMPTY_POSITION); }} className={ghost}>Annulla</button>}
+              <Submit busy={busy} primary icon={editing ? undefined : Plus}>{editing ? 'Salva' : 'Aggiungi'}</Submit>
+              {editing && <Button className={TALL} onClick={() => { setEditing(null); setForm(EMPTY_POSITION); }}>Annulla</Button>}
             </div>
           </form>
           {(local || error) && <Notice tone="error" text={local || error} />}
@@ -153,46 +171,42 @@ export const CandidatesPanel = ({ onChanged }: PanelProps) => {
   const settings = useSettings();
   const [symbol, setSymbol] = useState('');
   const [amount, setAmount] = useState<string | null>(null);
-  const shownAmount = amount ?? (settings.values?.contribution_eur !== undefined ? String(settings.values.contribution_eur) : '');
+  const shownAmount = amount ?? typed(settings.values?.contribution_eur);
 
   return (
-    <Panel title="ETF candidati al prossimo versamento"
+    <Panel title="ETF candidati al prossimo versamento" icon={ListPlus}
       note={<>Sigla come su Yahoo Finance (VWCE.DE, EIMI.L) o di un ETF americano (VT, IEMG). La scheda confronta i candidati con il portafoglio di
         oggi: quanto di ciascuno finisce in società non ancora possedute e come cambia la concentrazione dopo il versamento.</>}>
       {list.state === 'loading' && <Loading />}
       {list.state === 'error' && <Notice tone="error" text={list.message} />}
       {list.state === 'ok' && (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {list.items.length === 0 && <span className="text-[11px] text-[#8a8a8a]">Nessun candidato: si confrontano gli ETF già in portafoglio.</span>}
+            {list.items.length === 0 && <Quiet>Nessun candidato: si confrontano gli ETF già in portafoglio.</Quiet>}
             {list.items.map((c) => (
-              <span key={c.id} className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.02] px-2 py-1 text-[11px] font-bold text-white">
-                {c.symbol}
-                <button type="button" title="Rimuovi" aria-label={`Rimuovi ${c.symbol}`} disabled={busy}
-                  onClick={async () => { const v = await remove(c.id); if (v !== null) onChanged('candidates', v); }}
-                  className="text-[#8a8a8a] hover:text-[#ff3e3e]"><Trash2 size={11} /></button>
-              </span>
+              <Chip key={c.id} label={c.symbol} busy={busy}
+                onRemove={async () => { const v = await remove(c.id); if (v !== null) onChanged('candidates', v); }} />
             ))}
           </div>
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
             <form className="flex items-end gap-2" onSubmit={async (e) => {
               e.preventDefault();
               if (!symbol.trim()) return;
               const v = await add({ symbol: symbol.trim() });
               if (v !== null) { setSymbol(''); onChanged('candidates', v); }
             }}>
-              <Field label="Nuovo candidato" className="w-40"><input className={input} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="EIMI.L" maxLength={24} /></Field>
-              <button type="submit" disabled={busy || !symbol.trim()} className={button}>Aggiungi</button>
+              <Field label="Nuovo candidato" className="w-40"><input className={cx(input, 'num')} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="EIMI.L" maxLength={24} /></Field>
+              <Submit busy={busy} missing={!symbol.trim() && 'Scrivi prima il simbolo del candidato'} primary icon={Plus}>Aggiungi</Submit>
             </form>
-            <form className="flex items-end gap-2 md:ml-6" onSubmit={async (e) => {
+            <form className="flex items-end gap-2" onSubmit={async (e) => {
               e.preventDefault();
               const x = number(shownAmount);
               if (!(x >= 0)) return;
               const v = await settings.save({ contribution_eur: x });
               if (v !== null) { setAmount(null); onChanged('settings', v); }
             }}>
-              <Field label="Versamento (€)" className="w-36"><input className={input} value={shownAmount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="500" /></Field>
-              <button type="submit" disabled={settings.busy || amount === null} className={ghost}>Salva</button>
+              <Field label="Versamento (€)" className="w-36"><input className={cx(input, 'num')} value={shownAmount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="500" /></Field>
+              <Submit busy={settings.busy} missing={amount === null && 'Cambia prima la cifra del versamento'}>Salva</Submit>
             </form>
           </div>
           {(error || settings.error) && <Notice tone="error" text={error || settings.error} />}
@@ -209,8 +223,8 @@ type Stored = Item & { purpose: string; target?: string; filename: string; size:
 const MAX_FILE = 700_000;
 
 // Un file caricato per uno scopo: la composizione di un ETF (NA 1, con la sigla dell'ETF) o una tabella di legami (NA 2).
-const FileUpload = ({ purpose, title, note, withTarget, tooLarge, onChanged }: PanelProps & {
-  purpose: 'na1_holdings' | 'na2_links'; title: string; note: ReactNode; withTarget: boolean; tooLarge: string;
+const FileUpload = ({ purpose, title, note, withTarget, tooLarge, primary, onChanged }: PanelProps & {
+  purpose: 'na1_holdings' | 'na2_links'; title: string; note: ReactNode; withTarget: boolean; tooLarge: string; primary?: boolean;
 }) => {
   const { list, busy, error, add, remove } = useInputList<Stored>('files');
   const [target, setTarget] = useState('');
@@ -233,34 +247,32 @@ const FileUpload = ({ purpose, title, note, withTarget, tooLarge, onChanged }: P
   const items = list.state === 'ok' ? list.items.filter((f) => f.purpose === purpose) : [];
 
   return (
-    <Panel title={title} note={note}>
+    <Panel title={title} icon={FilePlus2} note={note}>
       {list.state === 'loading' && <Loading />}
       {list.state === 'error' && <Notice tone="error" text={list.message} />}
       {list.state === 'ok' && (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {items.length > 0 && (
-            <ul className="space-y-1 text-[11px]">
+            <ul className="text-14">
               {items.map((f) => (
-                <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/[0.04] py-1">
-                  {withTarget && <b className="text-white">{f.target}</b>}
-                  <span className={clsx('break-all', withTarget ? 'text-[#c9c9c9]' : 'font-bold text-white')}>{f.filename}</span>
-                  <span className="text-[#707070]">{f.size < 1000 ? 'meno di 1' : grouped(f.size / 1000)} kB · {when(f.created_at)}</span>
-                  <span className="ml-auto"><RowActions busy={busy} onRemove={async () => { const v = await remove(f.id); if (v !== null) onChanged('files', v); }} /></span>
+                <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-1">
+                  {withTarget && <b className="num font-semibold text-t1">{f.target}</b>}
+                  <span className={cx('break-all', withTarget ? 'text-t2' : 'font-semibold text-t1')}>{f.filename}</span>
+                  <span className="text-12 text-t3">{f.size < 1000 ? 'meno di 1' : grouped(f.size / 1000)} kB · {when(f.created_at)}</span>
+                  <span className="ml-auto"><RowActions busy={busy} what={f.filename} onRemove={async () => { const v = await remove(f.id); if (v !== null) onChanged('files', v); }} /></span>
                 </li>
               ))}
             </ul>
           )}
           <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
             {withTarget && (
-              <Field label="ETF" className="w-36"><input className={input} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="SWDA.MI" maxLength={24} /></Field>
+              <Field label="ETF" className="w-36"><input className={cx(input, 'num')} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="SWDA.MI" maxLength={24} /></Field>
             )}
-            <Field label="File" className="w-72 max-w-full">
+            <Field label="File" className="w-80 max-w-full">
               <input key={key} type="file" accept=".csv,.xlsx,.txt,.tsv" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="text-[11px] text-[#c9c9c9] file:mr-2 file:border file:border-white/15 file:bg-transparent file:px-2 file:py-1 file:text-[10px] file:font-bold file:uppercase file:tracking-widest file:text-[#bdbdbd]" />
+                className="h-9 text-14 text-t2 file:mr-3 file:h-9 file:cursor-pointer max-md:h-11 max-md:file:h-11 file:rounded file:border file:border-solid file:border-line2 file:bg-transparent file:px-3 file:text-14 file:font-medium file:text-t1" />
             </Field>
-            <button type="submit" disabled={busy} className={button}>
-              {busy ? <Loader2 size={12} className="animate-spin" /> : <span className="inline-flex items-center gap-1.5"><Upload size={11} /> Carica</span>}
-            </button>
+            <Submit busy={busy} primary={primary} icon={Upload}>Carica</Submit>
           </form>
           {(local || error) && <Notice tone="error" text={local || error} />}
         </div>
@@ -292,36 +304,34 @@ const SecContactPanel = ({ onChanged, secContact }: PanelProps) => {
   };
 
   return (
-    <Panel title="Indirizzo dichiarato alla SEC"
+    <Panel title="Indirizzo dichiarato alla SEC" icon={Mail}
       note={<>La SEC risponde alle letture automatiche dei suoi archivi solo se chi legge dichiara un indirizzo email. Serve per la composizione
         dei fondi (NA 1) e per i bilanci annuali (NA 2). L'indirizzo resta sul server e viene inviato soltanto alla SEC; questa pagina ne mostra
         l'iniziale e il dominio.</>}>
       {settings.values === null && (settings.error ? <Notice tone="error" text={settings.error} /> : <Loading />)}
       {settings.values !== null && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-14">
             {hint ? (
               <>
-                <span className="text-[#8a8a8a]">Impostato:</span>
-                <b className="text-white break-all">{hint}</b>
-                <RowActions busy={settings.busy} onRemove={() => set('')} />
+                <span className="text-t2">Impostato:</span>
+                <b className="break-all font-semibold text-t1">{hint}</b>
+                <RowActions busy={settings.busy} what="l'indirizzo" onRemove={() => set('')} />
               </>
             ) : secContact ? (
-              <span className="text-[#c9c9c9]">Nessun indirizzo scritto qui: il servizio usa quello del file .env del server.</span>
+              <span className="text-t2">Nessun indirizzo scritto qui: il servizio usa quello impostato sul server.</span>
             ) : (
-              <span className="text-[#e8cf8a]">Non impostato: i passi che leggono la SEC si fermano e lo dicono.</span>
+              <span className="text-warn">Non impostato: i passi che leggono la SEC si fermano e lo dicono.</span>
             )}
           </div>
           <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (email.trim()) set(email.trim()); }}>
-            <Field label={hint ? 'Nuovo indirizzo' : 'Indirizzo email'} className="w-72 max-w-full">
+            <Field label={hint ? 'Nuovo indirizzo' : 'Indirizzo email'} className="w-80 max-w-full">
               <input className={input} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@esempio.it"
                 maxLength={120} autoComplete="off" autoCapitalize="none" spellCheck={false} />
             </Field>
-            <button type="submit" disabled={settings.busy || !email.trim()} className={button}>
-              {settings.busy ? <Loader2 size={12} className="animate-spin" /> : 'Salva'}
-            </button>
+            <Submit busy={settings.busy} missing={!email.trim() && "Scrivi prima l'indirizzo"} primary={!hint && !secContact}>Salva</Submit>
           </form>
-          {settings.error && <Notice tone="error" text={settings.error.replace(/^sec_contact_email: /, '').replace(/^./, (c) => c.toUpperCase())} />}
+          {settings.error && <Notice tone="error" text={settings.error} />}
         </div>
       )}
     </Panel>
@@ -330,7 +340,7 @@ const SecContactPanel = ({ onChanged, secContact }: PanelProps) => {
 
 /** Scheda Controllo di NA 1: l'indirizzo per la SEC e i file caricati a mano. */
 export const ControlPanel = (p: PanelProps) => (
-  <div className="space-y-4">
+  <div className="flex flex-col gap-4">
     <SecContactPanel {...p} />
     <FilesPanel {...p} />
   </div>
@@ -340,7 +350,7 @@ export const ControlPanel = (p: PanelProps) => (
 // NA 2 · legami aggiunti con un file
 // --------------------------------------------------------------------------------------------
 export const LinksPanel = ({ onChanged }: PanelProps) => (
-  <FileUpload purpose="na2_links" withTarget={false} onChanged={onChanged} title="Legami aggiunti a mano"
+  <FileUpload purpose="na2_links" withTarget={false} primary onChanged={onChanged} title="Legami aggiunti a mano"
     tooLarge="dividerlo in più file."
     note={<>Per un legame che nessun bilancio dichiara: un file CSV o XLSX (fino a 700 kB) con una riga di intestazione <b>source, target, type</b> e,
       se serve, <b>note</b>; poi una riga per legame, con i ticker come li scrive UGT e il tipo customer, supplier o competitor. I file si sommano:
@@ -363,6 +373,9 @@ export const ForecastsPanel = ({ onChanged }: PanelProps) => {
   const [form, setForm] = useState(EMPTY_FORECAST);
   const [local, setLocal] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  // sul telefono il modulo è lungo: resta chiuso dietro il suo tasto finché non serve
+  const phone = useIsMobile();
+  const [writing, setWriting] = useState(false);
   const set = (k: keyof typeof EMPTY_FORECAST) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   const items = list.state === 'ok' ? list.items.slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1)) : [];
   const authors = [...new Set(items.map((f) => f.author))].sort();
@@ -391,17 +404,21 @@ export const ForecastsPanel = ({ onChanged }: PanelProps) => {
     if (v !== null) { setForm({ ...EMPTY_FORECAST, author: form.author, platform: form.platform }); onChanged('forecasts', v); }
   };
 
+  const formShown = !phone || writing;
   return (
-    <Panel title="Nuova previsione letta"
-      note={<>Data e prezzo d'ingresso si registrano da soli: vale la prima chiusura successiva al momento della previsione. Il punteggio usa solo
+    // sul telefono la spiegazione dei campi compare insieme ai campi: prima c'è solo il tasto, poi i risultati
+    <Panel title="Nuova previsione letta" icon={ListPlus}
+      note={formShown ? <>Data e prezzo d'ingresso si registrano da soli: vale la prima chiusura successiva al momento della previsione. Il punteggio usa solo
         prezzi venuti dopo la registrazione: una previsione scritta qui quando il suo prezzo d'ingresso c'era già vale dalla registrazione in poi
         e, se era passata più di metà del suo orizzonte, resta fuori dal punteggio. In «Ripete la fonte» va il nome di chi ha detto la stessa cosa
-        per primo: le previsioni che ripetono la stessa fonte contano una volta sola.</>}>
+        per primo: le previsioni che ripetono la stessa fonte contano una volta sola.</> : undefined}>
       {list.state === 'loading' && <Loading />}
       {list.state === 'error' && <Notice tone="error" text={list.message} />}
       {list.state === 'ok' && (
-        <div className="space-y-3">
-          <form onSubmit={submit} className="grid grid-cols-6 max-lg:grid-cols-2 gap-2 items-end">
+        <div className="flex flex-col gap-3">
+          {!formShown && <Button primary large icon={Plus} className="w-full" onClick={() => setWriting(true)}>Aggiungi una previsione letta</Button>}
+          {formShown && (
+          <form onSubmit={submit} className="grid grid-cols-6 items-end gap-2 max-lg:grid-cols-2">
             <Field label="Autore">
               <input className={input} value={form.author} onChange={set('author')} list="smwa1-authors" maxLength={60} placeholder="nome o canale" />
               <datalist id="smwa1-authors">{authors.map((a) => <option key={a} value={a} />)}</datalist>
@@ -410,50 +427,51 @@ export const ForecastsPanel = ({ onChanged }: PanelProps) => {
               <select className={input} value={form.platform} onChange={set('platform')}>{PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}</select>
             </Field>
             <Field label="Asset">
-              <input className={input} value={form.asset} onChange={set('asset')} list="smwa1-assets" maxLength={24} placeholder="BTC, NVDA, SPX" />
+              <input className={cx(input, 'num')} value={form.asset} onChange={set('asset')} list="smwa1-assets" maxLength={24} placeholder="BTC, NVDA, SPX" />
               <datalist id="smwa1-assets">{assets.map((a) => <option key={a} value={a} />)}</datalist>
             </Field>
-            <Field label="Direzione">
-              <div className="flex">
-                {([['up', 'Su'], ['down', 'Giù']] as const).map(([id, label]) => (
-                  <button key={id} type="button" onClick={() => setForm({ ...form, direction: id })}
-                    className={clsx('flex-1 border px-2 py-1.5 text-[11px] font-bold uppercase tracking-widest',
-                      form.direction === id ? (id === 'up' ? 'border-neoGreen bg-neoGreen/15 text-neoGreen' : 'border-[#ff3e3e] bg-[#ff3e3e]/15 text-[#ff3e3e]') : 'border-white/10 text-[#8a8a8a] hover:text-white')}>
-                    {label}
-                  </button>
+            {/* gruppi di tasti, non campi: l'etichetta non è una <label>, che passerebbe il tocco al primo tasto */}
+            <div role="group" aria-label="Direzione" className="flex min-w-0 flex-col gap-1">
+              <span className="text-12 text-t2">Direzione</span>
+              <div className="flex gap-1">
+                {([['up', 'Su', ArrowUp], ['down', 'Giù', ArrowDown]] as const).map(([id, label, icon]) => (
+                  <Button key={id} icon={icon} pressed={form.direction === id} className={cx(TALL, 'flex-1 px-2')} onClick={() => setForm({ ...form, direction: id })}>{label}</Button>
                 ))}
               </div>
-            </Field>
-            <Field label="Orizzonte (giorni)">
+            </div>
+            <div role="group" aria-label="Orizzonte in giorni" className="flex min-w-0 flex-col gap-1">
+              <span className="text-12 text-t2">Orizzonte (giorni)</span>
               <div className="flex gap-1">
                 {HORIZONS.map((h) => (
-                  <button key={h} type="button" onClick={() => setForm({ ...form, horizon: String(h) })}
-                    className={clsx('flex-1 border px-1 py-1.5 text-[11px] font-bold', form.horizon === String(h) ? 'border-neoGreen bg-neoGreen/15 text-neoGreen' : 'border-white/10 text-[#8a8a8a] hover:text-white')}>
-                    {h}
-                  </button>
+                  <Button key={h} pressed={form.horizon === String(h)} className={cx(TALL, 'num flex-1 px-1')} onClick={() => setForm({ ...form, horizon: String(h) })}>{h}</Button>
                 ))}
               </div>
-            </Field>
+            </div>
             <Field label="Detta il (vuoto: adesso)"><input type="datetime-local" className={input} value={form.said} onChange={set('said')} /></Field>
             <Field label="Ripete la fonte" className="col-span-2 max-lg:col-span-1"><input className={input} value={form.source} onChange={set('source')} maxLength={120} placeholder="facoltativo" /></Field>
             <Field label="Link" className="col-span-2 max-lg:col-span-1"><input className={input} value={form.url} onChange={set('url')} maxLength={300} placeholder="facoltativo" /></Field>
             <Field label="Nota"><input className={input} value={form.note} onChange={set('note')} maxLength={300} placeholder="facoltativa" /></Field>
-            <button type="submit" disabled={busy} className={button}>{busy ? <Loader2 size={12} className="animate-spin" /> : 'Registra'}</button>
+            <Submit busy={busy} primary>Registra</Submit>
           </form>
+          )}
           {(local || error) && <Notice tone="error" text={local || error} />}
           {items.length > 0 && (
-            <div className="text-[11px]">
-              <button type="button" onClick={() => setOpen(!open)} className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8a8a8a] hover:text-white">
-                {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />} Voci del registro ({items.length}): rimuovere una voce sbagliata
+            <div className="text-14">
+              <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex min-h-[32px] items-center gap-1.5 rounded text-left text-t2 hover:text-t1">
+                {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />} Voci del registro ({items.length}): rimuovere una voce sbagliata
               </button>
               {open && (
-                <ul className="mt-2 space-y-1">
+                <ul className="mt-1">
                   {items.slice(0, 200).map((f) => (
-                    <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/[0.04] py-1">
-                      <span className="text-[#707070] whitespace-nowrap">{when(f.said_at)}</span>
-                      <b className="text-white">{f.author}</b>
-                      <span className={f.direction === 'up' ? 'text-neoGreen' : 'text-[#ff3e3e]'}>{f.asset} {f.direction === 'up' ? 'su' : 'giù'} a {f.horizon_days} g</span>
-                      <span className="ml-auto"><RowActions busy={busy} onRemove={async () => { const v = await remove(f.id); if (v !== null) onChanged('forecasts', v); }} /></span>
+                    <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-1">
+                      <span className="num whitespace-nowrap text-12 text-t3">{when(f.said_at)}</span>
+                      <b className="font-semibold text-t1">{f.author}</b>
+                      <span className="inline-flex items-center gap-1 text-t2">
+                        <span className="num">{f.asset}</span>
+                        {f.direction === 'up' ? <ArrowUp size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />}
+                        {f.direction === 'up' ? 'su' : 'giù'} a {f.horizon_days} g
+                      </span>
+                      <span className="ml-auto"><RowActions busy={busy} what="la voce" onRemove={async () => { const v = await remove(f.id); if (v !== null) onChanged('forecasts', v); }} /></span>
                     </li>
                   ))}
                 </ul>
@@ -476,22 +494,18 @@ export const TokensPanel = ({ onChanged }: PanelProps) => {
   const [symbol, setSymbol] = useState('');
 
   return (
-    <Panel title="Token da seguire"
+    <Panel title="Token da seguire" icon={ListPlus}
       note={<>Sigla del token come su Binance (PEPE, WIF). I token della watchlist delle notizie e le cripto tra le posizioni sono già seguiti:
         qui si aggiungono gli altri. Di ogni token seguito la scheda legge ogni notte i prezzi al minuto degli ultimi 30 giorni.</>}>
       {list.state === 'loading' && <Loading />}
       {list.state === 'error' && <Notice tone="error" text={list.message} />}
       {list.state === 'ok' && (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {list.items.length === 0 && <span className="text-[11px] text-[#8a8a8a]">Nessun token aggiunto a mano.</span>}
+            {list.items.length === 0 && <Quiet>Nessun token aggiunto a mano.</Quiet>}
             {list.items.map((t) => (
-              <span key={t.id} className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.02] px-2 py-1 text-[11px] font-bold text-white">
-                {t.symbol}
-                <button type="button" title="Rimuovi" aria-label={`Rimuovi ${t.symbol}`} disabled={busy}
-                  onClick={async () => { const v = await remove(t.id); if (v !== null) onChanged('tokens', v); }}
-                  className="text-[#8a8a8a] hover:text-[#ff3e3e]"><Trash2 size={11} /></button>
-              </span>
+              <Chip key={t.id} label={t.symbol} busy={busy}
+                onRemove={async () => { const v = await remove(t.id); if (v !== null) onChanged('tokens', v); }} />
             ))}
           </div>
           <form className="flex items-end gap-2" onSubmit={async (e) => {
@@ -500,8 +514,8 @@ export const TokensPanel = ({ onChanged }: PanelProps) => {
             const v = await add({ symbol: symbol.trim() });
             if (v !== null) { setSymbol(''); onChanged('tokens', v); }
           }}>
-            <Field label="Nuovo token" className="w-40"><input className={input} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="PEPE" maxLength={24} /></Field>
-            <button type="submit" disabled={busy || !symbol.trim()} className={button}>Aggiungi</button>
+            <Field label="Nuovo token" className="w-40"><input className={cx(input, 'num')} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="PEPE" maxLength={24} /></Field>
+            <Submit busy={busy} missing={!symbol.trim() && 'Scrivi prima il simbolo del token'} primary icon={Plus}>Aggiungi</Submit>
           </form>
           {error && <Notice tone="error" text={error} />}
         </div>

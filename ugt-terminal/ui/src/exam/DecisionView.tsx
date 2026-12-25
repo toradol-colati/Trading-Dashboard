@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
-import { clsx } from 'clsx';
-import { ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts';
-import { day, dayShort, num, decisionRecord, type Summary, type AssetSummary } from './data';
-import { Panel, Notice, Chips, Legend, chartTooltip, axis } from './ui';
+import { Gauge, LineChart as LineIcon, Scale, Table2 } from 'lucide-react';
+import { ComposedChart, Line, ReferenceLine, Scatter, Tooltip, XAxis, YAxis } from 'recharts';
+import { cx } from '../components/ui';
+import { day, num, decisionRecord, MINUS, MODEL_MUTED, type Summary, type AssetSummary } from './data';
+import { Chart, MARGIN, timeAxis } from './charts';
+import { PacAction } from './Overview';
+import { C, Chips, Legend, Notice, Panel, T, axis, chartTooltip, TableBox } from './ui';
 
 // Parte 5: decisione settimanale sul PAC. P(settimana alta) dal posterior predictive della
 // regressione della Parte 1; regola di Bayes con perdite l1 (mantenere in una settimana alta) e
@@ -15,10 +18,15 @@ const ratio = (k: number) => {
     : `ridurre senza motivo costa ${num(k / (1 - k), 1)} volte mantenere in una settimana alta`;
 };
 
+// colori dei due grafici della scheda
+const P_COLOR = 'var(--series-1)';
+const HIGH_COLOR = 'var(--series-2)';
+
+/** La probabilità come barra, con la tacca della soglia: ambra quando la supera, cioè quando la regola riduce. */
 const ProbBar = ({ p, k }: { p: number; k: number }) => (
-  <span className="relative block h-2 w-full min-w-[4rem] bg-white/5">
-    <span className={clsx('absolute inset-y-0 left-0', p > k ? 'bg-[#ffb800]/70' : 'bg-cyberBlue/50')} style={{ width: `${p * 100}%` }} />
-    <span className="absolute -inset-y-0.5 w-px bg-white/70" style={{ left: `${k * 100}%` }} title={`soglia ${num(k, 2)}`} />
+  <span className="relative block h-2 w-full min-w-[4rem] rounded-sm bg-s3">
+    <span className="absolute inset-y-0 left-0 rounded-sm" style={{ width: `${p * 100}%`, background: p > k ? C.warn : P_COLOR }} />
+    <span className="absolute -inset-y-0.5 w-0.5 bg-t1" style={{ left: `${k * 100}%` }} title={`soglia ${num(k, 2)}`} />
   </span>
 );
 
@@ -54,96 +62,100 @@ export const DecisionView = ({ summary }: { summary: Summary }) => {
     return out;
   }, [A]);
 
-  const tick = (d: string) => `${d.slice(5, 7)}/${d.slice(2, 4)}`;
+  const bin = (b: { lo: number; hi: number }) => `${num(b.lo, 1)}–${num(b.hi, 1)}`;
 
   return (
-    <div className="space-y-4">
-      <Panel title="Regola di decisione">
-        <div className="grid grid-cols-[1fr_22rem] max-lg:grid-cols-1 gap-6 items-start">
-          <p className="text-[12px] leading-relaxed text-[#a8a8a8]">
+    <div className="flex flex-col gap-4">
+      <Panel title="Regola di decisione" icon={Scale}>
+        <div className="grid grid-cols-[1fr_22rem] items-start gap-6 max-lg:grid-cols-1">
+          <p className="max-w-[90ch] text-14 text-t2">
             Ogni settimana, l'ultimo giorno di borsa prima del lunedì (domenica per le cripto, venerdì per gli altri), la regressione della
             Parte 1 simula la varianza realizzata dei giorni successivi dal suo posterior predictive. Ne viene la probabilità che la settimana sia
-            <b className="text-white"> alta</b>, cioè con varianza realizzata sopra l'80° percentile delle settimane passate. Le azioni sono due:
+            <b className="font-semibold text-t1"> alta</b>, cioè con varianza realizzata sopra l'80° percentile delle settimane passate. Le azioni sono due:
             mantenere l'acquisto del PAC o ridurlo. La perdita è ℓ1 se si mantiene e la settimana è alta, ℓ2 se si riduce e la settimana è
-            normale, zero altrimenti; la regola di Bayes riduce quando <b className="text-white">P(alta) &gt; ℓ2/(ℓ1 + ℓ2)</b>.
+            normale, zero altrimenti; la regola di Bayes riduce quando <b className="font-semibold text-t1">P(alta) &gt; ℓ2/(ℓ1 + ℓ2)</b>.
           </p>
-          <div className="border border-white/10 bg-white/[0.02] p-3">
-            <div className="flex items-baseline justify-between">
-              <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#606060]">Soglia ℓ2/(ℓ1 + ℓ2)</span>
-              <span className="text-xl font-bold text-neoGreen tabular-nums">{num(k, 2)}</span>
+          <div className="rounded-sm bg-s2 p-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <label htmlFor="soglia-pac" className="text-12 text-t2">Soglia ℓ2/(ℓ1 + ℓ2)</label>
+              <span className="num text-20 font-semibold text-t1">{num(k, 2)}</span>
             </div>
-            <input type="range" min={0.05} max={0.95} step={0.05} value={k} onChange={(e) => setK(Number(e.target.value))}
-              aria-label="Soglia della regola di decisione" className="w-full mt-2" style={{ accentColor: '#00ff41' }} />
-            <div className="flex justify-between text-[9px] text-[#606060] uppercase tracking-wider">
+            <input id="soglia-pac" type="range" min={0.05} max={0.95} step={0.05} value={k} onChange={(e) => setK(Number(e.target.value))}
+              className="mt-2 h-6 w-full accent-accent" />
+            <div className="flex justify-between text-12 text-t3">
               <span>riduce spesso</span><span>riduce di rado</span>
             </div>
-            <p className="mt-2 text-[11px] leading-snug text-[#9a9a9a]">Con questa soglia {ratio(k)}.</p>
+            <p className="mt-2 text-12 text-t2">Con questa soglia {ratio(k)}.</p>
           </div>
         </div>
       </Panel>
 
-      <Panel title="Questa settimana e storico della regola"
-        note={<>P(alta): la barra è gialla quando supera la soglia (linea bianca). Storico: settimane già osservate dal 2021; quota di settimane alte;
-          Brier, errore quadratico medio delle probabilità, contro quello di una probabilità fissa di 0.2; perdita media per settimana con
-          ℓ1 + ℓ2 = 1 della regola di Bayes e delle due regole fisse (in verde la più bassa).</>}>
+      <Panel title="Questa settimana e storico della regola" icon={Table2}
+        note={<>P(alta): la barra è ambra quando supera la soglia (la tacca chiara). Storico: settimane già osservate dal 2021; quota di settimane alte;
+          Brier, errore quadratico medio delle probabilità, contro quello di una probabilità fissa di 0,2 (in grassetto se più basso); perdita media per
+          settimana con ℓ1 + ℓ2 = 1 della regola di Bayes e delle due regole fisse (in grassetto la più bassa). Una riga sceglie l'asset del grafico sotto.</>}>
         {!hasHistory && <div className="mb-3"><Notice tone="info" text="Lo storico delle decisioni compare dopo la prossima esecuzione del servizio." /></div>}
-        <div className="overflow-x-auto max-md:hidden">
-          <table className="w-full text-[11px]">
+        <TableBox className="max-md:hidden">
+          <table className={T.table}>
             <thead>
-              <tr className="text-[9px] text-[#606060] uppercase tracking-widest text-left border-b border-white/5">
-                <th className="py-2 pr-3 font-bold">Asset</th>
-                <th className="py-2 pr-3 font-bold">Settimana dal</th>
-                <th className="py-2 pr-3 font-bold min-w-[10rem]">P(alta)</th>
-                <th className="py-2 pr-3 font-bold">Azione</th>
-                <th className="py-2 pr-3 font-bold text-right">Settimane</th>
-                <th className="py-2 pr-3 font-bold text-right">Alte</th>
-                <th className="py-2 pr-3 font-bold text-right">Brier</th>
-                <th className="py-2 pr-3 font-bold text-right">Regola di Bayes</th>
-                <th className="py-2 pr-3 font-bold text-right">Sempre mantenere</th>
-                <th className="py-2 pr-1 font-bold text-right">Sempre ridurre</th>
+              <tr className={T.head}>
+                <th className={T.th}>Asset</th>
+                <th className={T.th}>Settimana dal</th>
+                <th className={cx(T.th, 'min-w-[10rem]')}>P(alta)</th>
+                <th className={T.th}>Azione</th>
+                <th className={cx(T.th, T.right)}>Settimane</th>
+                <th className={cx(T.th, T.right)}>Alte</th>
+                <th className={cx(T.th, T.right)}>Brier</th>
+                <th className={cx(T.th, T.right)}>Regola di Bayes</th>
+                <th className={cx(T.th, T.right)}>Sempre mantenere</th>
+                <th className={cx(T.th, T.right)}>Sempre ridurre</th>
               </tr>
             </thead>
             <tbody>
               {A.map((x) => {
-                const r = recs.get(x.asset); const p = x.decision.p_high; const red = p > k;
+                const r = recs.get(x.asset); const p = x.decision.p_high;
                 const minLoss = r ? Math.min(r.lossBayes, r.lossKeep, r.lossReduce) : NaN;
-                const cls = (v: number) => clsx('py-2 pr-3 text-right tabular-nums', Math.abs(v - minLoss) < 1e-12 ? 'text-neoGreen font-bold' : 'text-[#9a9a9a]');
+                const loss = (v: number | undefined) => (
+                  <td className={cx(T.n, typeof v === 'number' && Math.abs(v - minLoss) < 1e-12 ? 'font-semibold' : 'text-t2')}>{typeof v === 'number' ? num(v, 3) : MINUS}</td>
+                );
+                const on = x.asset === a.asset;
                 return (
-                  <tr key={x.asset} onClick={() => setAsset(x.asset)}
-                    className={clsx('border-b border-white/[0.04] cursor-pointer hover:bg-white/[0.03]', x.asset === a.asset && 'bg-white/[0.03]')}>
-                    <td className="py-2 pr-3 font-bold text-white">{x.asset}</td>
-                    <td className="py-2 pr-3 text-[#8a8a8a]">{day(x.decision.week_from)}</td>
-                    <td className="py-2 pr-3"><div className="flex items-center gap-2"><span className="w-9 text-right tabular-nums">{num(p * 100, 0)}%</span><ProbBar p={p} k={k} /></div></td>
-                    <td className={clsx('py-2 pr-3 font-bold text-[10px]', red ? 'text-[#ffb800]' : 'text-neoGreen')}>{red ? 'RIDURRE' : 'MANTENERE'}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums text-[#9a9a9a]">{r ? r.weeks : '—'}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums text-[#9a9a9a]">{r ? `${num(r.highShare * 100, 0)}%` : '—'}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {r ? <><span className={r.brier < r.brierClim ? 'text-neoGreen' : 'text-[#ff6b6b]'}>{num(r.brier, 3)}</span> <span className="text-[#606060]">/ {num(r.brierClim, 3)}</span></> : '—'}
+                  <tr key={x.asset} onClick={() => setAsset(x.asset)} className={cx(T.row, 'cursor-pointer hover:bg-s2', on && 'bg-s2')}>
+                    <td className={T.first}>
+                      <button type="button" aria-pressed={on} onClick={() => setAsset(x.asset)} className="num rounded-sm hover:underline">{x.asset}</button>
                     </td>
-                    <td className={cls(r?.lossBayes ?? NaN)}>{r ? num(r.lossBayes, 3) : '—'}</td>
-                    <td className={cls(r?.lossKeep ?? NaN)}>{r ? num(r.lossKeep, 3) : '—'}</td>
-                    <td className={clsx(cls(r?.lossReduce ?? NaN), 'pr-1')}>{r ? num(r.lossReduce, 3) : '—'}</td>
+                    <td className={cx(T.td, 'num whitespace-nowrap')}>{day(x.decision.week_from)}</td>
+                    <td className="py-2 pr-4"><div className="flex items-center gap-2"><span className="num w-10 shrink-0 text-right text-t1">{num(p * 100, 0)}%</span><ProbBar p={p} k={k} /></div></td>
+                    <td className="py-2 pr-4"><PacAction reduce={p > k} /></td>
+                    <td className={cx(T.n, 'text-t2')}>{r ? r.weeks : MINUS}</td>
+                    <td className={cx(T.n, 'text-t2')}>{r ? `${num(r.highShare * 100, 0)}%` : MINUS}</td>
+                    <td className={T.n}>
+                      {r ? <><span className={r.brier < r.brierClim ? 'font-semibold' : 'text-t2'}>{num(r.brier, 3)}</span> <span className="text-t3">/ {num(r.brierClim, 3)}</span></> : MINUS}
+                    </td>
+                    {loss(r?.lossBayes)}
+                    {loss(r?.lossKeep)}
+                    {loss(r?.lossReduce)}
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </div>
-        <div className="md:hidden grid gap-2">
+        </TableBox>
+        <div className="grid gap-2 md:hidden">
           {A.map((x) => {
-            const r = recs.get(x.asset); const p = x.decision.p_high; const red = p > k;
+            const r = recs.get(x.asset); const p = x.decision.p_high; const on = x.asset === a.asset;
             return (
-              <button key={x.asset} type="button" onClick={() => setAsset(x.asset)}
-                className={clsx('text-left border p-3', x.asset === a.asset ? 'border-neoGreen/40 bg-white/[0.03]' : 'border-white/5 bg-white/[0.02]')}>
-                <div className="flex items-baseline justify-between">
-                  <span className="font-bold text-white">{x.asset}</span>
-                  <span className={clsx('text-[10px] font-bold', red ? 'text-[#ffb800]' : 'text-neoGreen')}>{red ? 'RIDURRE' : 'MANTENERE'}</span>
+              <button key={x.asset} type="button" aria-pressed={on} onClick={() => setAsset(x.asset)}
+                className={cx('rounded border p-3 text-left', on ? 'border-accent bg-s2' : 'border-line bg-s1')}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="num text-16 font-semibold text-t1">{x.asset}</span>
+                  <PacAction reduce={p > k} />
                 </div>
-                <div className="mt-2 flex items-center gap-2 text-[11px]">
-                  <span className="text-[#6f6f6f] shrink-0">P(alta) {num(p * 100, 0)}%</span><ProbBar p={p} k={k} />
+                <div className="mt-2 flex items-center gap-2 text-12">
+                  <span className="shrink-0 text-t2">P(alta) <span className="num text-t1">{num(p * 100, 0)}%</span></span><ProbBar p={p} k={k} />
                 </div>
                 {r && (
-                  <div className="mt-2 text-[10px] text-[#8a8a8a] leading-relaxed">
+                  <div className="mt-2 text-12 text-t2">
                     {r.weeks} settimane · perdita media: Bayes {num(r.lossBayes, 3)}, sempre mantenere {num(r.lossKeep, 3)}, sempre ridurre {num(r.lossReduce, 3)}
                   </div>
                 )}
@@ -154,64 +166,62 @@ export const DecisionView = ({ summary }: { summary: Summary }) => {
       </Panel>
 
       {hasHistory && (
-        <div className="grid gap-4 grid-cols-[2fr_1fr] max-xl:grid-cols-1">
-          <Panel title={`Probabilità di settimana alta: ${a.asset}`}
-            right={<span className="text-[9px] uppercase tracking-widest text-[#606060] max-sm:hidden">dal {day(rows[0]?.date)}</span>}
-            note="Ogni punto è una decisione: rosso se la settimana poi è stata alta, grigio se normale. La linea tratteggiata è la soglia scelta sopra: i punti sopra la linea sono settimane in cui la regola riduce.">
-            <div className="mb-2"><Chips items={A.map((x) => ({ id: x.asset, label: x.asset }))} active={a.asset} onChange={setAsset} /></div>
-            <div className="h-[220px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={rows}>
-                  <XAxis dataKey="date" {...axis} tickFormatter={tick} minTickGap={40} />
-                  <YAxis {...axis} width={30} domain={[0, 1]} ticks={[0, 0.2, 0.4, 0.6, 0.8, 1]} />
-                  <Tooltip {...chartTooltip} labelFormatter={(d: string) => `decisione del ${dayShort(d)}/${d.slice(2, 4)}`} formatter={(v: number) => num(v, 2)} />
-                  <ReferenceLine y={k} stroke="#ffb800" strokeDasharray="4 3" />
-                  <Line dataKey="p" name="P(alta)" stroke="#00d4ff" strokeOpacity={0.5} dot={false} strokeWidth={1} isAnimationActive={false} />
-                  <Scatter dataKey="normal" name="settimana normale" fill="#6a6a6a" isAnimationActive={false} />
-                  <Scatter dataKey="high" name="settimana alta" fill="#ff3e3e" isAnimationActive={false} />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-            <Legend items={[{ label: 'P(alta)', color: '#00d4ff' }, { label: 'settimana alta', color: '#ff3e3e' },
-              { label: 'settimana normale', color: '#8a8a8a' }, { label: 'soglia', color: '#ffb800', dashed: true }]} />
+        <div className="grid grid-cols-[2fr_1fr] gap-4 max-xl:grid-cols-1">
+          <Panel title={<>Probabilità di settimana alta: <span className="num">{a.asset}</span></>} icon={LineIcon}
+            meta={rows[0] ? <>dal <span className="num">{day(rows[0].date)}</span></> : undefined}
+            note="Ogni punto è una decisione: arancio se la settimana poi è stata alta, grigio se normale. La linea tratteggiata è la soglia scelta sopra: i punti sopra la linea sono settimane in cui la regola riduce.">
+            <div className="mb-3"><Chips label="Asset del grafico" items={A.map((x) => ({ id: x.asset, label: <span className="num">{x.asset}</span> }))} active={a.asset} onChange={setAsset} /></div>
+            <Chart height={220}>
+              <ComposedChart data={rows} margin={MARGIN}>
+                <XAxis dataKey="date" {...axis} {...timeAxis(rows, true)} />
+                <YAxis {...axis} width={34} domain={[0, 1]} ticks={[0, 0.2, 0.4, 0.6, 0.8, 1]} tickFormatter={(v: number) => num(v, 1)} />
+                <Tooltip {...chartTooltip} labelFormatter={(d: string) => `decisione del ${day(d)}`} formatter={(v: number) => num(v, 2)} />
+                <ReferenceLine y={k} stroke={C.text2} strokeDasharray="4 3" />
+                <Line dataKey="p" name="P(alta)" stroke={P_COLOR} strokeOpacity={0.6} dot={false} strokeWidth={1} isAnimationActive={false} />
+                <Scatter dataKey="normal" name="settimana normale" fill={MODEL_MUTED} isAnimationActive={false} />
+                <Scatter dataKey="high" name="settimana alta" fill={HIGH_COLOR} isAnimationActive={false} />
+              </ComposedChart>
+            </Chart>
+            <Legend items={[{ label: 'P(alta)', color: P_COLOR }, { label: 'settimana alta', color: HIGH_COLOR, square: true },
+              { label: 'settimana normale', color: MODEL_MUTED, square: true }, { label: 'soglia', color: C.text2, dash: '4 3' }]} />
           </Panel>
 
-          <Panel title="Calibrazione delle probabilità"
+          <Panel title="Calibrazione delle probabilità" icon={Gauge}
             note="Tutti gli asset insieme, settimane già osservate. Se le probabilità sono calibrate, in ogni classe la quota di settimane alte è vicina alla probabilità media prevista.">
-            <table className="w-full text-[11px]">
+            <table className={T.table}>
               <thead>
-                <tr className="text-[9px] text-[#606060] uppercase tracking-widest text-left border-b border-white/5">
-                  <th className="py-2 pr-2 font-bold">P(alta)</th>
-                  <th className="py-2 pr-2 font-bold text-right">Sett.</th>
-                  <th className="py-2 pr-2 font-bold text-right">Prevista</th>
-                  <th className="py-2 font-bold text-right">Osservata</th>
+                <tr className={T.head}>
+                  <th className={T.th}>P(alta)</th>
+                  <th className={cx(T.th, T.right)}>Sett.</th>
+                  <th className={cx(T.th, T.right)}>Prevista</th>
+                  <th className={cx(T.th, T.right, 'pr-0')}>Osservata</th>
                 </tr>
               </thead>
               <tbody>
                 {calib.map((b) => {
                   const mp = b.n ? b.sp / b.n : NaN, f = b.n ? b.sh / b.n : NaN;
                   return (
-                    <tr key={b.lo} className="border-b border-white/[0.04]">
-                      <td className="py-1.5 pr-2 text-[#9a9a9a] whitespace-nowrap">{num(b.lo, 1)}–{num(b.hi, 1)}</td>
-                      <td className="py-1.5 pr-2 text-right tabular-nums text-[#9a9a9a]">{b.n}</td>
-                      <td className="py-1.5 pr-2 text-right tabular-nums text-cyberBlue">{b.n ? `${num(mp * 100, 0)}%` : '—'}</td>
-                      <td className="py-1.5 text-right tabular-nums text-white">{b.n ? `${num(f * 100, 0)}%` : '—'}</td>
+                    <tr key={b.lo} className={T.row}>
+                      <td className={cx(T.td, 'num whitespace-nowrap')}>{bin(b)}</td>
+                      <td className={cx(T.n, 'text-t2')}>{b.n}</td>
+                      <td className={cx(T.n, 'text-t2')}>{b.n ? `${num(mp * 100, 0)}%` : MINUS}</td>
+                      <td className={cx(T.n, 'pr-0')}>{b.n ? `${num(f * 100, 0)}%` : MINUS}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            <div className="mt-3 space-y-1">
+            <div className="mt-3 flex flex-col gap-1">
               {calib.filter((b) => b.n > 0).map((b) => (
-                <div key={b.lo} className="grid grid-cols-[3.2rem_1fr] gap-2 items-center text-[9px] text-[#6f6f6f]">
-                  <span>{num(b.lo, 1)}–{num(b.hi, 1)}</span>
-                  <span className="relative h-2.5 bg-white/5">
-                    <span className="absolute inset-y-0 left-0 bg-white/40" style={{ width: `${(b.sh / b.n) * 100}%` }} />
-                    <span className="absolute -inset-y-0.5 w-0.5 bg-cyberBlue" style={{ left: `${(b.sp / b.n) * 100}%` }} />
+                <div key={b.lo} className="grid grid-cols-[4rem_1fr] items-center gap-2 text-12 text-t2">
+                  <span className="num">{bin(b)}</span>
+                  <span className="relative h-2.5 rounded-sm bg-s3">
+                    <span className="absolute inset-y-0 left-0 rounded-sm" style={{ width: `${(b.sh / b.n) * 100}%`, background: MODEL_MUTED }} />
+                    <span className="absolute -inset-y-0.5 w-0.5" style={{ left: `${(b.sp / b.n) * 100}%`, background: P_COLOR }} />
                   </span>
                 </div>
               ))}
-              <Legend items={[{ label: 'osservata', color: '#9a9a9a' }, { label: 'prevista', color: '#00d4ff' }]} />
+              <Legend items={[{ label: 'osservata', color: MODEL_MUTED, square: true }, { label: 'prevista', color: P_COLOR }]} />
             </div>
           </Panel>
         </div>

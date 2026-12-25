@@ -272,7 +272,7 @@ class Weekly(World):
             rows, contact, pending = self.update()
         finally:
             self.patches[0].start()
-        self.assertIn("SEC_USER_AGENT", contact)
+        self.assertIn("scheda Controllo di NA 1", contact)
         self.assertEqual(pending, 0)
         self.assertEqual({t: r["state"] for t, r in rows.items()}, {"AAPL": "letto", "MSFT": "letto", "INTC": "letto", "TSM": "letto",
                                                                    "WMT": "non letto", "AMD": "non letto", "CAT": "non letto"})
@@ -340,7 +340,7 @@ class Weekly(World):
             self.patches[0].start()
         summary = read_json(config.work("na2") / "summary.json", None)
         self.assertEqual((summary["counts"]["links"], summary["counts"]["reports"]), (0, 0))
-        self.assertIn("SEC_USER_AGENT", summary["contact"])
+        self.assertIn("scheda Controllo di NA 1", summary["contact"])
         # the SEC answers, and for each company something else goes wrong: the first reason is the one given
         self.pages = {sec.TICKERS: self.pages[sec.TICKERS]}
         with self.assertRaisesRegex(StepError, "nessun bilancio letto: la SEC non ha il documento richiesto") as caught:
@@ -357,7 +357,7 @@ class Weekly(World):
             self.patches[0].start()
         res = self.result("na2_links")
         self.assertEqual(res["message"], "4 bilanci letti, 7 legami: 2 clienti, 2 fornitori, 3 concorrenti")
-        self.assertIn("SEC_USER_AGENT", res["warnings"][0])
+        self.assertIn("scheda Controllo di NA 1", res["warnings"][0])
         self.assertIn("nessun bilancio nuovo letto", res["warnings"][0])
 
     def test_sectors_are_the_major_groups_of_the_sic(self):
@@ -509,7 +509,7 @@ class Daily(World):
 
         tab = self.tab("na2", "notizie")
         self.assertEqual([self.kpi(tab, k) for k in ("Notizie lette", "Su una società con legami", "Toccano il portafoglio solo per un legame", "Quota collegata più alta")],
-                         ["5", "3", "1", "7.0%"])
+                         ["5", "3", "1", "7,0%"])
         rows = self.table(tab, "Le notizie di oggi")["rows"]
         self.assertEqual([(r["company"], r["direct"], r["indirect"], [c["label"] for c in r["partners"]]) for r in rows], [
             ("TSMC", 2.0, 7.0, ["Apple · cliente", "Intel · cliente"]),
@@ -518,9 +518,9 @@ class Daily(World):
         self.assertEqual(rows[1]["title"], {"href": "https://example.org/0", "label": "Apple unveils a new phone"})
         # for Apple, TSMC is a supplier twice: Apple says so and TSMC names Apple as a customer; Intel sells to Apple
         self.assertEqual(rows[1]["_detail"], [
-            {"label": "TSMC · fornitore · 2.00%", "text": f"Secondo il bilancio di Apple (10-K {il_day(filed['AAPL'], 'di')}): «{WROTE['AAPL'][0]}»", "href": self.docs["AAPL"]},
-            {"label": "TSMC · fornitore · 2.00%", "text": f"Secondo il bilancio di TSMC (20-F {il_day(filed['TSM'], 'di')}): «{WROTE['TSM'][0]}»", "href": self.docs["TSM"]},
-            {"label": "Intel · fornitore · 1.00%", "text": f"Secondo il bilancio di Intel (10-K {il_day(filed['INTC'], 'di')}): «{WROTE['INTC'][2]}»", "href": self.docs["INTC"]}])
+            {"label": "TSMC · fornitore · 2,00%", "text": f"Secondo il bilancio di Apple (10-K {il_day(filed['AAPL'], 'di')}): «{WROTE['AAPL'][0]}»", "href": self.docs["AAPL"]},
+            {"label": "TSMC · fornitore · 2,00%", "text": f"Secondo il bilancio di TSMC (20-F {il_day(filed['TSM'], 'di')}): «{WROTE['TSM'][0]}»", "href": self.docs["TSM"]},
+            {"label": "Intel · fornitore · 1,00%", "text": f"Secondo il bilancio di Intel (10-K {il_day(filed['INTC'], 'di')}): «{WROTE['INTC'][2]}»", "href": self.docs["INTC"]}])
         week = self.table(tab, "Le società più nominate")["rows"]
         self.assertEqual([(r["company"], r["day"], r["week"], r["links"], r["held"], r["indirect"]) for r in week],
                          [("Apple", 1, 2, 3, 2, 3.0), ("TSMC", 1, 1, 2, 2, 7.0), ("Advanced Micro Devices", 1, 1, 1, 1, 1.0)])   # same news: larger share first
@@ -542,7 +542,7 @@ class Daily(World):
                          (("letto, testo breve (48 caratteri)", 1), ("non in elenco alla SEC", None), ("nessun bilancio annuale alla SEC", None)))
         self.assertIn("non ha il documento", states["AMD"][0])
         self.assertEqual({r["ticker"]: r.get("_tone") for r in companies["rows"]}["TSM"], "warn")
-        self.assertIn("«Testo breve»: il documento letto ha meno di 30\u202f000 caratteri", companies["note"])
+        self.assertIn("«Testo breve»: il documento letto ha meno di 30.000 caratteri", companies["note"])
         with mock.patch.object(na2_pages, "SHORT_TEXT", 40):
             na2_daily.main()
         companies = self.table(self.tab("na2", "verifica"), "Le società dell'elenco")
@@ -638,7 +638,7 @@ class Daily(World):
         self.assertIn("I bilanci non sono ancora stati letti", self.blocks(tab, "notice")[0]["text"])
         rows = self.table(self.tab("na2", "notizie"), "Le notizie di oggi")["rows"]
         apple = next(r for r in rows if r["company"] == "Apple")
-        self.assertEqual(apple["_detail"], [{"label": "TSMC · fornitore · 2.00%", "text": "Secondo il file legami.csv.", "href": None}])
+        self.assertEqual(apple["_detail"], [{"label": "TSMC · fornitore · 2,00%", "text": "Secondo il file legami.csv.", "href": None}])
         tab = self.tab("na2", "rete")
         assert_blocks(self, tab["blocks"])
         self.assertEqual((self.kpi(tab, "Società in rete"), self.kpi(tab, "Concorrenza ricambiata"), tab["data_through"]), ("6", "n.d.", None))

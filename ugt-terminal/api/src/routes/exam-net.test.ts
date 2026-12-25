@@ -301,6 +301,32 @@ describe('values entered by hand', () => {
     expect((await app.inject({ method: 'GET', url: '/api/exam/input/tokens' })).json().items).toEqual([]);
   });
 
+  it('does not take the same token or the same candidate twice', async () => {
+    for (const kind of ['tokens', 'candidates']) {
+      const url = `/api/exam/input/${kind}`;
+      const first = await post(url, { symbol: 'wif' });
+      expect(first.statusCode).toBe(201);
+      const again = await post(url, { symbol: ' WIF ' });           // the same symbol, however it is typed
+      expect(again.statusCode).toBe(409);
+      expect(again.json()).toEqual({ error: 'duplicate', message: "WIF è già nell'elenco" });
+      const other = await post(url, { symbol: 'BONK' });
+      expect(other.statusCode).toBe(201);
+      // an edit cannot make two lines equal, and an edit that keeps the symbol is not a duplicate of itself
+      const put = (id: string, symbol: string) => app.inject({ method: 'PUT', url: `${url}/${id}`, payload: { symbol } });
+      expect((await put(other.json().item.id, 'WIF')).statusCode).toBe(409);
+      expect((await put(other.json().item.id, 'BONK')).statusCode).toBe(200);
+      const before = (await app.inject({ method: 'GET', url })).json();
+      expect(before.items.map((i: any) => i.symbol)).toEqual(['WIF', 'BONK']);
+      // once removed, the symbol can be written again
+      expect((await app.inject({ method: 'DELETE', url: `${url}/${first.json().item.id}` })).statusCode).toBe(200);
+      expect((await post(url, { symbol: 'WIF' })).statusCode).toBe(201);
+    }
+    // a position can repeat: the same ETF at two brokers
+    for (const broker of ['Uno', 'Due']) {
+      expect((await post('/api/exam/input/positions', { symbol: 'VWCE.DE', kind: 'etf', quantity: 1, broker })).statusCode).toBe(201);
+    }
+  });
+
   it('never writes over a list it cannot read, and leaves no piece of a file behind', async () => {
     expect((await post('/api/exam/input/positions', position)).statusCode).toBe(201);
     const path = join(dir, 'input', 'positions.json');

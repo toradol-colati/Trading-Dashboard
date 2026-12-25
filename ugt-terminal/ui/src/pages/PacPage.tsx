@@ -1,129 +1,207 @@
-import { useState, useEffect } from 'react';
-import { clsx } from 'clsx';
-import { 
-  CalendarClock, 
-  CheckCircle2, 
-  Clock 
-} from 'lucide-react';
-import { TerminalCard, StatItem } from '../components/Shared';
+import { CalendarClock, Maximize2, TriangleAlert } from 'lucide-react';
+import { Card, CardBar, Empty, Failure, IconLink, Loading, Notice, PageBar, Tag, cx } from '../components/ui';
+import { useApi } from '../lib/api';
+import { count, dayTime, isoDay, localIsoDay, money, pct } from '../lib/format';
+import { useNow } from '../lib/prices';
+import { dueIn, dueWords, nextSevenDays, overdue, plansOf, targetsOf, type ApiPlan, type Outflow, type Plan } from './pac/data';
 
-export const PacPage = ({ isWidget }: { isWidget?: boolean }) => {
-  const [plans, setPlans] = useState<any[]>([]);
+// PAC. I piani sono un promemoria: UGT ne conserva importo, cadenza, prossima data e ripartizione,
+// ma non invia ordini ai broker e non segna da solo i versamenti come fatti. La pagina dice
+// quindi solo quello che segue dalle date; un piano con la data passata viene segnalato.
 
-  useEffect(() => {
-    fetch('/api/pac/plans')
-      .then(res => {
-        if (!res.ok) throw new Error('API Error');
-        return res.json();
-      })
-      .then(setPlans)
-      .catch(err => {
-        console.error('API Fetch failed, using MOCK data:', err);
-        setPlans([
-          { label: "Crypto Core Accumulation", frequency: "WEEKLY", contribution_amount: "500", contribution_currency: "EUR", next_execution_date: new Date(Date.now() + 1000 * 60 * 60 * 24 * 3).toISOString() },
-          { label: "DeFi Yield Reserve", frequency: "MONTHLY", contribution_amount: "2000", contribution_currency: "EUR", next_execution_date: new Date(Date.now() + 1000 * 60 * 60 * 24 * 12).toISOString() }
-        ]);
-      });
-  }, []);
+type Execution = { id?: string; executed_at: string; amount: string | number | null; asset_allocation_actual_json: Record<string, unknown> | string | null };
+type PlanStatus = { plan: ApiPlan; executions: Execution[] };
 
+const REFRESH = 5 * 60_000;
+
+const usePlans = () => useApi<ApiPlan[]>('/api/pac/plans', { refreshMs: REFRESH });
+const useToday = (): string => localIsoDay(new Date(useNow(60_000)));
+
+const amountOf = (p: Plan): string => (p.amount === null ? 'importo non indicato' : money(p.amount, p.currency, Number.isInteger(p.amount) ? 0 : 2));
+
+function outflowText(out: Outflow[]): string {
+  if (out.length === 0) return 'nessun versamento';
+  return out.map((o) => money(o.total, o.currency, Number.isInteger(o.total) ? 0 : 2)).join(' e ');
+}
+
+/** "prossimo 27/12", oppure la data passata, segnalata. */
+function NextDate({ plan, today, long }: { plan: Plan; today: string; long?: boolean }) {
+  const days = dueIn(plan, today);
+  if (!plan.active) return <span className="text-t2">sospeso</span>;
+  if (days === null) return <span className="text-t2">data non indicata</span>;
+  if (days < 0) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-warn">
+        <TriangleAlert size={14} className="shrink-0" aria-hidden />
+        <span>data passata {long ? `il ${isoDay(plan.day)}, ${dueWords(days)}` : <>il <span className="num">{isoDay(plan.day, false)}</span></>}</span>
+      </span>
+    );
+  }
   return (
-    <div className={clsx("h-full overflow-y-auto custom-scrollbar bg-black/20 font-mono flex flex-col", isWidget ? "p-2" : "p-6 max-md:p-3")}>
-      {!isWidget && (
-        <header className="flex justify-between items-center bg-white/[0.03] p-6 border border-white/5 mb-6 max-md:flex-col max-md:items-start max-md:gap-4 max-md:p-4">
-          <div className="flex items-center gap-6 max-md:gap-4">
-            <div className="p-4 bg-neoGreen/10 border border-neoGreen/30 rounded-sm">
-               <CalendarClock className="text-neoGreen animate-pulse" size={28} />
-            </div>
-            <div>
-              <h1 className="text-2xl max-md:text-base max-md:break-all font-bold tracking-tighter text-white uppercase">SAVINGS_ENGINE_v1.2</h1>
-              <span className="text-[10px] font-bold text-[#606060] uppercase tracking-[0.3em] max-md:tracking-[0.12em] max-md:break-all">AUTOMATED_EXECUTION_ADVISORY</span>
-            </div>
-          </div>
-          <button className="px-6 py-2 bg-neoGreen text-black font-bold text-[10px] uppercase tracking-widest hover:bg-white transition-all shadow-[0_0_15px_rgba(0,255,65,0.2)]">
-            + DEPLOY_NEW_PLAN
-          </button>
-        </header>
+    <span className="text-t2">
+      prossimo <span className="num text-t1">{isoDay(plan.day, !!long)}</span>{long ? `, ${dueWords(days)}` : ''}
+    </span>
+  );
+}
+
+// ── scheda della dashboard ───────────────────────────────────────────────────
+
+export function PacCard({ draggable, phone }: { draggable?: boolean; phone?: boolean }) {
+  const plans = usePlans();
+  const today = useToday();
+  const list = plans.data ? plansOf(plans.data) : null;
+  const active = list ? list.filter((p) => p.active) : [];
+  return (
+    <Card label="PAC" className={phone ? undefined : 'h-full'}>
+      <CardBar icon={CalendarClock} title="PAC" draggable={draggable}
+        meta={list && list.length ? <span>{count(active.length, 'piano', 'piani')}</span> : null}
+        action={<IconLink icon={Maximize2} label="Apri i piani di accumulo a tutta pagina" href="#/pac" />} />
+      {plans.error ? (
+        <Failure compact error={plans.error} onRetry={plans.reload} />
+      ) : !list ? (
+        <Loading compact what="Lettura dei piani" />
+      ) : list.length === 0 ? (
+        <Empty compact icon={CalendarClock} title="Nessun piano">Nessun piano di accumulo è registrato in UGT.</Empty>
+      ) : (
+        <>
+          <ul className={cx('min-h-0 flex-1 px-3', !phone && 'overflow-y-auto')}>
+            {list.map((p) => (
+              <li key={p.id} className="border-b border-line py-3 last:border-b-0">
+                <p className={cx('truncate text-14 font-semibold', p.active ? 'text-t1' : 'text-t2')} title={p.label}>{p.label}</p>
+                <p className="mt-0.5 text-14 text-t2"><span className="num">{amountOf(p)}</span> {p.every}</p>
+                <p className="mt-0.5 text-14"><NextDate plan={p} today={today} /></p>
+              </li>
+            ))}
+          </ul>
+          <p className="shrink-0 border-t border-line px-3 py-2 text-14 text-t2">
+            Prossimi 7 giorni <span className="num text-t1">{outflowText(nextSevenDays(list, today))}</span>
+          </p>
+        </>
       )}
+    </Card>
+  );
+}
 
-      <div className={clsx("grid gap-6 flex-1", isWidget ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-3")}>
-        <div className={clsx("space-y-6", isWidget ? "" : "lg:col-span-2")}>
-          <TerminalCard title="ACTIVE_RECURRING_PLANS">
-             <div className="space-y-4">
-               {plans.length === 0 && (
-                 <div className="p-12 text-center border border-dashed border-white/5 bg-white/[0.02]">
-                   <div className="text-white/20 text-xs font-bold tracking-[0.4em] uppercase mb-2">[ SYSTEM_STANDBY ]</div>
-                   <div className="text-[10px] text-[#444] font-bold uppercase">NO_ACTIVE_PAC_DETECTED</div>
-                 </div>
-               )}
-               {plans.map((plan, i) => (
-                 <div key={i} className="bg-white/[0.02] p-5 max-md:p-4 border border-white/5 flex justify-between items-center max-md:gap-3 group hover:border-neoGreen/30 transition-all">
-                    <div className="flex flex-col gap-1">
-                       <span className="text-base font-bold text-white group-hover:text-neoGreen transition-colors">{plan.label}</span>
-                       <span className="text-[9px] font-bold text-[#444] uppercase tracking-widest leading-none">FREQ: {plan.frequency} | AMT: {plan.contribution_amount} {plan.contribution_currency}</span>
-                    </div>
-                    <div className="text-right flex flex-col gap-1 border-l border-white/5 pl-6 max-md:pl-3 max-md:shrink-0">
-                       <span className="text-[9px] font-bold text-[#444] uppercase tracking-widest">NEXT_WINDOW</span>
-                       <span className="text-xs font-bold text-cyberBlue">{new Date(plan.next_execution_date).toLocaleDateString()}</span>
-                    </div>
-                 </div>
-               ))}
-             </div>
-          </TerminalCard>
+// ── pagina ───────────────────────────────────────────────────────────────────
 
-          <TerminalCard title="EXECUTION_LOGS_L3">
-             <div className="space-y-2">
-                {[
-                  { date: "2024-03-01", plan: "Crypto Core", status: "COMPLETED", advice: "Deploy €500 (60% BTC, 40% ETH)" },
-                  { date: "2024-02-15", plan: "Crypto Core", status: "COMPLETED", advice: "Deploy €500 (60% BTC, 40% ETH)" },
-                ].map((exec, i) => (
-                  <div key={i} className="flex items-center gap-4 py-3 border-b border-white/[0.02] last:border-0 hover:bg-white/[0.03] transition-colors group px-2">
-                     <CheckCircle2 size={12} className="text-neoGreen opacity-50 group-hover:opacity-100" />
-                     <div className="flex-1 flex justify-between items-center text-[10px] font-bold">
-                        <span className="text-[#606060]">{exec.date}</span>
-                        <span className="text-white/40 group-hover:text-white transition-colors">{exec.advice}</span>
-                        <span className="text-neoGreen px-1 bg-neoGreen/5 border border-neoGreen/20">OK</span>
-                     </div>
-                  </div>
-                ))}
-             </div>
-          </TerminalCard>
+function Targets({ plan }: { plan: Plan }) {
+  if (plan.targets.length === 0) return <p className="text-14 text-t2">Il piano non ha una ripartizione leggibile.</p>;
+  const off = Math.abs(plan.targetsSum - 1) > 0.005;
+  return (
+    <div>
+      <ul className="flex flex-col gap-1.5">
+        {plan.targets.map((t) => (
+          <li key={t.symbol} className="flex items-center gap-3 text-14">
+            <span className="w-16 shrink-0"><Tag>{t.symbol}</Tag></span>
+            <span className="h-1.5 min-w-0 flex-1 rounded-sm bg-s3" aria-hidden>
+              <span className="block h-full rounded-sm bg-t2" style={{ width: `${Math.min(100, Math.max(0, t.share * 100))}%` }} />
+            </span>
+            <span className="num w-14 shrink-0 text-right text-t1">{pct(t.share, 0)}</span>
+            {plan.amount !== null ? <span className="num w-24 shrink-0 text-right text-t2">{money(plan.amount * t.share, plan.currency)}</span> : null}
+          </li>
+        ))}
+      </ul>
+      {off ? <p className="mt-2 text-12 text-warn">Le quote sommano a {pct(plan.targetsSum, 0)}, non al 100%.</p> : null}
+    </div>
+  );
+}
+
+function Executions({ id }: { id: string }) {
+  const status = useApi<PlanStatus>(`/api/pac/plans/${encodeURIComponent(id)}/status`, { refreshMs: REFRESH });
+  if (status.error) return <Failure compact error={status.error} onRetry={status.reload} />;
+  if (!status.data) return <Loading compact what="Lettura dei versamenti" />;
+  const rows = status.data.executions ?? [];
+  if (rows.length === 0) return <p className="text-14 text-t2">Nessun versamento registrato.</p>;
+  return (
+    <table className="w-full text-14">
+      <caption className="sr-only">Versamenti registrati: data, importo e ripartizione</caption>
+      <thead>
+        <tr className="border-b border-line text-12 text-t2">
+          <th scope="col" className="py-1.5 text-left font-medium">Data</th>
+          <th scope="col" className="py-1.5 pl-3 text-right font-medium">Importo</th>
+          <th scope="col" className="py-1.5 pl-3 text-left font-medium">Ripartizione</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.slice(0, 12).map((e, i) => {
+          const { targets } = targetsOf(e.asset_allocation_actual_json);
+          const amount = typeof e.amount === 'string' ? Number(e.amount) : e.amount;
+          return (
+            <tr key={e.id ?? i} className="border-b border-line last:border-b-0">
+              <td className="num py-1.5 text-t2">{dayTime(e.executed_at)}</td>
+              <td className="num py-1.5 pl-3 text-right text-t1">{money(amount, status.data?.plan?.contribution_currency ?? 'EUR')}</td>
+              <td className="num py-1.5 pl-3 text-t2">{targets.length ? targets.map((t) => `${t.symbol} ${pct(t.share, 0)}`).join(', ') : 'n.d.'}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function PlanCard({ plan, today }: { plan: Plan; today: string }) {
+  const head = 'text-12 text-t2';
+  return (
+    <Card label={`Piano ${plan.label}`}>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line bg-s2 px-4 py-2">
+        <h2 className={cx('text-16 font-semibold', plan.active ? 'text-t1' : 'text-t2')}>{plan.label}</h2>
+        <span className="text-14 text-t2"><span className="num">{amountOf(plan)}</span> {plan.every}</span>
+        <span className="ml-auto text-14"><NextDate plan={plan} today={today} long /></span>
+      </div>
+      <div className="grid gap-x-8 gap-y-4 p-4 md:grid-cols-2">
+        <div>
+          <h3 className={cx(head, 'mb-2')}>Ripartizione di ogni versamento</h3>
+          <Targets plan={plan} />
         </div>
+        <div>
+          <h3 className={cx(head, 'mb-2')}>Versamenti registrati</h3>
+          <Executions id={plan.id} />
+        </div>
+      </div>
+    </Card>
+  );
+}
 
-        <div className="space-y-6">
-           <TerminalCard title="PERFORMANCE_GRID">
-              <div className="space-y-6 p-2">
-                <StatItem label="TOTAL_DEPLOYED" value="12,500" unit="EUR" trend={1.2} />
-                <StatItem label="ROI_TIME_WEIGHTED" value="15.4" unit="%" trend={0.5} />
-                <StatItem label="NEXT_BATCH_ETA" value="12" unit="DAYS" />
-              </div>
-           </TerminalCard>
-
-           <TerminalCard title="UPCOMING_VECTOR">
-              <div className="p-5 bg-white/[0.03] border-l-4 border-neoGreen group">
-                <div className="flex justify-between items-center mb-6">
-                  <h4 className="text-[10px] font-bold text-white tracking-widest group-hover:text-neoGreen transition-colors uppercase">TARGET: CRYPTO_CORE</h4>
-                  <Clock size={12} className="text-[#444]" />
-                </div>
-                <div className="space-y-4">
-                  {[
-                    { symbol: "BTC", weight: 60, color: "bg-neoGreen" },
-                    { symbol: "ETH", weight: 40, color: "bg-cyberBlue" }
-                  ].map(asset => (
-                    <div key={asset.symbol} className="space-y-1">
-                      <div className="flex justify-between text-[9px] font-bold uppercase">
-                        <span className="text-white/60">{asset.symbol}</span>
-                        <span className="text-white">{asset.weight}%</span>
-                      </div>
-                      <div className="w-full h-1 bg-white/5">
-                        <div className={clsx("h-full transition-all duration-1000", asset.color)} style={{ width: `${asset.weight}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-           </TerminalCard>
+export function PacPage({ phone }: { phone: boolean }) {
+  const plans = usePlans();
+  const today = useToday();
+  const list = plans.data ? plansOf(plans.data) : null;
+  const late = list ? overdue(list, today) : [];
+  return (
+    <div className="flex h-full flex-col">
+      <PageBar phone={phone} back={phone ? '#/portafoglio' : '#/'} backLabel={phone ? 'Portafoglio' : 'Dashboard'} title={phone ? 'PAC' : 'Piani di accumulo'}
+        right={list && list.length && !phone ? <span className="text-14 text-t2">Prossimi 7 giorni <span className="num text-t1">{outflowText(nextSevenDays(list, today))}</span></span> : null} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-[1100px] flex-col gap-3 p-3">
+          {plans.error ? (
+            <Card label="Piani"><Failure error={plans.error} onRetry={plans.reload} /></Card>
+          ) : !list ? (
+            <Card label="Piani"><Loading what="Lettura dei piani" /></Card>
+          ) : list.length === 0 ? (
+            <Card label="Piani">
+              <Empty icon={CalendarClock} title="Nessun piano">
+                Nessun piano di accumulo è registrato in UGT. Questa pagina li mostra, ma non ha ancora un modulo per crearne.
+              </Empty>
+            </Card>
+          ) : (
+            <>
+              {late.length ? (
+                <Notice tone="warn" title={late.length === 1 ? 'Un piano ha la data già passata' : `${late.length} piani hanno la data già passata`}>
+                  UGT non esegue i versamenti e non sposta la data da solo: finché il piano non viene aggiornato resta quella vecchia.
+                </Notice>
+              ) : (
+                <Notice>
+                  I piani sono un promemoria: UGT ne conserva importo, cadenza e ripartizione, ma non invia ordini ai broker.
+                </Notice>
+              )}
+              {phone ? (
+                <p className="px-1 text-14 text-t2">Prossimi 7 giorni <span className="num text-t1">{outflowText(nextSevenDays(list, today))}</span></p>
+              ) : null}
+              {list.map((p) => <PlanCard key={p.id} plan={p} today={today} />)}
+            </>
+          )}
         </div>
       </div>
     </div>
   );
-};
+}

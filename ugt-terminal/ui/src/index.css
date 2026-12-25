@@ -1,94 +1,177 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+@import './design/tokens.css';
+/* gli stili della griglia della dashboard entrano qui, prima di tutto il resto: le regole di UGT che li
+   correggono, in fondo a questo file, vengono dopo e a parità di peso vincono */
+@import 'react-grid-layout/css/styles.css';
+@import 'react-resizable/css/styles.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #121212;
-  --bg-tertiary: #1a1a1a;
-  
-  --accent-primary: #00ff41; /* Neo-Matrix Green */
-  --accent-secondary: #00d4ff; /* Cyber Blue */
-  
-  --text-primary: #ffffff;
-  --text-secondary: #a0a0a0;
-  --text-dim: #606060;
-  
-  --border-color: #2a2a2a;
-  --danger: #ff3e3e;
-  --warning: #ffb800;
-  
-  --font-main: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-14 text-t1 antialiased;
+    margin: 0;
+    /* l'interfaccia occupa la finestra: scorrono le singole aree, non la pagina */
+    overflow: hidden;
+    font-feature-settings: 'cv11', 'ss03';
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* numeri, ticker e codici: cifre della stessa larghezza, così le colonne non ballano */
+  .num {
+    @apply font-mono;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* il fuoco della tastiera si vede sempre: nessun elemento lo toglie senza sostituirlo */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* dentro un'area che scorre il contorno del fuoco sta all'interno, altrimenti verrebbe tagliato */
+  .focus-inset:focus-visible {
+    outline-offset: -2px;
+  }
+
+  button,
+  [role='button'],
+  a,
+  summary,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Sul telefono i campi scrivono a 16 px: sotto questa misura Safari su iPhone ingrandisce la pagina
+     quando si entra in un campo, e poi va rimpicciolita a mano */
+  @media (max-width: 767px) {
+    :is(input, select, textarea):not([type='range'], [type='file'], [type='checkbox'], [type='radio']) {
+      font-size: 16px;
+    }
+  }
+
+  ::selection {
+    background: var(--accent-bg);
+    color: var(--text);
+  }
+
+  /* Tabelle dei progetti d'esame (exam/ui.tsx, TableBox): quella che a grandezza normale non entra
+     nel suo riquadro passa al carattere piccolo e a colonne più strette; scorre di lato solo se non basta */
+  [data-dense='true'] :is(td, th) {
+    font-size: 12px;
+  }
+  [data-dense='true'] :is(td, th).pr-4 {
+    padding-right: 10px;
+  }
+  /* un'intestazione lunga va a capo invece di allargare la colonna */
+  [data-dense='true'] th {
+    white-space: normal;
+  }
+
+  /* pedici delle formule: mai sotto la misura più piccola dell'interfaccia */
+  sub,
+  sup {
+    font-size: 11px;
+    line-height: 0;
+  }
+
+  /* barre di scorrimento sottili, negli stessi colori */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-3) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--surface-3);
+    border-radius: var(--radius);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--border-strong);
+  }
+
+  /* chi ha chiesto al sistema meno movimento non vede né lampi né punti che battono */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-body {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: var(--font-main);
-  margin: 0;
-  overflow: hidden; /* Terminal feel */
+/* Griglia della dashboard (react-grid-layout): segnaposto e maniglia nei colori di UGT.
+   Fuori dai livelli di Tailwind: queste classi le mette la libreria mentre la pagina gira, e una regola
+   scritta dentro un livello viene tolta dal file finale se il nome della classe non compare nel codice. */
+.react-grid-item.react-grid-placeholder {
+  background: var(--accent-bg);
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+  opacity: 1;
+}
+.react-grid-item > .react-resizable-handle {
+  background-image: none;
+}
+.react-grid-item > .react-resizable-handle::after {
+  border-right: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  width: 7px;
+  height: 7px;
+  right: 4px;
+  bottom: 4px;
 }
 
-/* Rigid Grid System */
-.terminal-grid {
-  display: grid;
-  gap: 1px; /* Matrix-like spacing */
-  background-color: var(--border-color);
-  border: 1px solid var(--border-color);
+/* Cursori (campi di tipo range): binario e maniglia nei colori di UGT, uguali in ogni browser.
+   Fuori dai livelli per lo stesso motivo: sono regole su parti del campo, non su classi. */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
 }
-
-.terminal-card {
-  background-color: var(--bg-secondary);
-  padding: 1rem;
-  border: 1px solid transparent;
-  transition: all 0.2s ease;
-}
-
-.terminal-card:hover {
-  background-color: var(--bg-tertiary);
-  border-color: var(--accent-primary);
-}
-
-/* Typography Overrides */
-h1, h2, h3 {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.mono {
-  font-family: var(--font-mono);
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 4px;
+input[type='range']::-webkit-slider-runnable-track {
   height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
 }
-::-webkit-scrollbar-track {
-  background: var(--bg-primary);
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
 }
-::-webkit-scrollbar-thumb {
-  background: var(--border-color);
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--accent);
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-primary);
-}
-
-/* Animations */
-@keyframes blink {
-  0% { opacity: 1; }
-  50% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
-.cursor-blink {
-  display: inline-block;
-  width: 8px;
-  height: 1.2em;
-  background-color: var(--accent-primary);
-  animation: blink 1s step-end infinite;
+input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--accent);
 }

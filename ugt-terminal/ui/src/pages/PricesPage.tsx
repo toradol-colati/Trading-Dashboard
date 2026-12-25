@@ -1,182 +1,368 @@
-import { useState, useEffect } from 'react';
-import { clsx } from 'clsx';
-import { 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  ResponsiveContainer 
-} from 'recharts';
-import { TerminalCard } from '../components/Shared';
-import { useStream } from '../hooks/useStream';
+import { useEffect, useRef, useState } from 'react';
+import { Area, AreaChart, CartesianGrid, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
+import { ArrowDown, ArrowUp, ChevronDown, CircleAlert, Clock, CloudOff, LineChart, Maximize2, RefreshCw } from 'lucide-react';
+import { Button, Card, CardBar, Choices, Dot, Empty, IconLink, Loading, PageBar, cx, useSize } from '../components/ui';
+import { currencySymbol, duration, hm, hms, num, pairLabel, price, quantity, signedMoney, signedPct, splitPair } from '../lib/format';
+import { spread, usePrice, type Book, type MinutePoint, type PriceStatus, type PriceView, type Tick } from '../lib/prices';
 
-export const PricesPage = ({ isWidget }: { isWidget?: boolean }) => {
-  const [selectedSymbol, setSelectedSymbol] = useState('BTCEUR');
-  const [ticks, setTicks] = useState<any[]>([]);
-  const { data } = useStream(['prices']);
+// Prezzo. Il numero in grande è l'ultimo scambio arrivato dal flusso; lo stato dice quanto è
+// fresco: in diretta, in ritardo (resta l'ultimo dato vero, in grigio, con da quanto), non
+// raggiungibile (nessun numero). Libro degli ordini e ultimi scambi sono quelli del flusso, della
+// coppia scelta. Niente è scritto a mano.
 
+const MINUTE = 60_000;
+const STORAGE_KEY = 'ugt.price.symbol';
+
+function rememberedSymbol(): string | null {
+  try {
+    const v = window.localStorage.getItem(STORAGE_KEY);
+    return v && /^[A-Z0-9]{2,20}$/.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function remember(symbol: string): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, symbol);
+  } catch {
+    /* senza memoria la scelta vale fino alla chiusura della pagina */
+  }
+}
+
+// ── stato ────────────────────────────────────────────────────────────────────
+
+export function StatusLine({ status }: { status: PriceStatus }) {
+  if (status.kind === 'live') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-t2">
+        <Dot />
+        In diretta <span className="num text-t3">{hms(status.at)}</span>
+      </span>
+    );
+  }
+  if (status.kind === 'late') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-warn" title={status.reason ?? `Ultimo dato alle ${hms(status.at)}`}>
+        <Clock size={14} aria-hidden />
+        In ritardo di {duration(status.lateMs)}
+      </span>
+    );
+  }
+  if (status.kind === 'unreachable') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-loss">
+        <CircleAlert size={14} aria-hidden />
+        Non raggiungibile
+      </span>
+    );
+  }
+  if (status.kind === 'empty') return <span>Nessun prezzo</span>;
+  return <span>Lettura</span>;
+}
+
+// ── scelta della coppia ──────────────────────────────────────────────────────
+
+function PairSelect({ value, options, onChange }: { value: string | null; options: string[]; onChange: (symbol: string) => void }) {
+  const list = value && !options.includes(value) ? [value, ...options] : options;
+  return (
+    <label className="relative inline-flex h-9 shrink-0 items-center rounded border border-line2 hover:bg-s2 max-md:h-11">
+      <span className="sr-only">Coppia</span>
+      <select value={value ?? ''} onChange={(e) => onChange(e.target.value)} disabled={list.length === 0}
+        className="num h-full cursor-pointer appearance-none rounded bg-transparent pl-3 pr-8 text-14 font-medium text-t1">
+        {list.length === 0 ? <option value="">nessuna coppia</option> : null}
+        {list.map((s) => <option key={s} value={s}>{pairLabel(s)}</option>)}
+      </select>
+      <ChevronDown size={16} className="pointer-events-none absolute right-2 text-t2" aria-hidden />
+    </label>
+  );
+}
+
+// ── prezzo in grande ─────────────────────────────────────────────────────────
+
+/** Una chiave che cambia quando il valore cambia, ma al più una volta al secondo: fa partire il lampo. */
+function useFlash(value: number | null): number {
+  const [key, setKey] = useState(0);
+  const last = useRef({ value, at: 0 });
   useEffect(() => {
-    fetch(`/api/prices/ticks?symbol=${selectedSymbol}&limit=50`)
-      .then(res => {
-        if (!res.ok) throw new Error('API Error');
-        return res.json();
-      })
-      .then(data => {
-        if (Array.isArray(data)) {
-            setTicks(data.reverse());
-        }
-      })
-      .catch(err => {
-        console.error('API Fetch failed, using MOCK data:', err);
-        // Generate mock ticks based on selected symbol
-        let basePrice = selectedSymbol === 'BTCEUR' ? 65000 : selectedSymbol === 'ETHEUR' ? 3500 : selectedSymbol === 'SOLEUR' ? 140 : 100;
-        const mockTicks = Array.from({ length: 50 }).map((_, i) => {
-          basePrice = basePrice + (Math.random() - 0.5) * (basePrice * 0.005);
-          return {
-            time: new Date(Date.now() - (50 - i) * 1000).toISOString(),
-            price: basePrice,
-            volume: Math.random() * 2,
-            symbol: selectedSymbol
-          };
-        });
-        setTicks(mockTicks);
-      });
-  }, [selectedSymbol]);
+    if (value === null || value === last.current.value) return;
+    const now = Date.now();
+    last.current.value = value;
+    if (now - last.current.at < 1000) return;
+    last.current.at = now;
+    setKey((k) => k + 1);
+  }, [value]);
+  return key;
+}
 
-  useEffect(() => {
-    if (data.prices && data.prices.data) {
-      const dataArray = Array.isArray(data.prices.data) ? data.prices.data : [data.prices.data];
-      const newTicks = dataArray.filter((t: any) => t && t.symbol === selectedSymbol);
-      if (newTicks.length > 0) {
-        setTicks(prev => {
-            const updated = [...prev, ...newTicks].slice(-50);
-            return updated;
-        });
-      }
-    }
-  }, [data.prices, selectedSymbol]);
+const windowLabel = (minutes: number): string => (minutes === 60 ? "nell'ultima ora" : `nelle ultime ${minutes / 60} ore`);
 
-  const latestPrice = ticks.length > 0 ? (ticks[ticks.length - 1]?.price || 0) : 0;
-  const prevPrice = ticks.length > 1 ? (ticks[ticks.length - 2]?.price || latestPrice) : latestPrice;
-  const change = latestPrice - prevPrice;
-  const volume = ticks.length > 0 ? (ticks[ticks.length - 1]?.volume || 0) : 0;
+function Headline({ view, minutes, onSymbol, compact }: { view: PriceView; minutes: number; onSymbol: (s: string) => void; compact?: boolean }) {
+  const { status, state, change, symbol } = view;
+  const quote = symbol ? splitPair(symbol).quote : null;
+  const unit = quote ? currencySymbol(quote) : '';
+  const live = status.kind === 'live';
+  const shown = live || status.kind === 'late';
+  const flash = useFlash(shown && state.last ? state.last.price : null);
+  const tone = !live || !change ? 'text-t3' : change.abs > 0 ? 'text-gain' : change.abs < 0 ? 'text-loss' : 'text-t2';
+  return (
+    <div className="shrink-0">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <PairSelect value={symbol} options={view.symbols} onChange={onSymbol} />
+        {shown && state.last ? (
+          <span key={flash} className={cx('num rounded px-1 font-semibold tracking-tight', compact ? 'text-24' : 'text-32', live ? 'animate-flash text-t1' : 'text-t3')}>
+            {price(state.last.price)}{unit ? `\u00a0${unit}` : ''}
+          </span>
+        ) : status.kind === 'unreachable' || status.kind === 'empty' ? (
+          <span className={cx('num font-medium text-t3', compact ? 'text-16' : 'text-20')}>non disponibile</span>
+        ) : null}
+        {shown && change ? (
+          <span className="text-14 text-t3">
+            <span className={cx('num', tone)}>
+              {change.abs > 0 ? <ArrowUp size={14} className="mr-1 inline align-[-2px]" aria-hidden /> : change.abs < 0 ? <ArrowDown size={14} className="mr-1 inline align-[-2px]" aria-hidden /> : null}
+              {signedMoney(change.abs, quote ?? '', Math.abs(change.abs) >= 100 ? 0 : 2)} ({signedPct(change.frac)})
+            </span>{' '}
+            {change.whole ? windowLabel(minutes) : `dalle ${hm(change.from)}`}
+          </span>
+        ) : null}
+      </div>
+      {status.kind === 'late' && status.reason ? <p className="mt-1 text-12 text-warn">{status.reason}</p> : null}
+    </div>
+  );
+}
+
+// ── grafico ──────────────────────────────────────────────────────────────────
+
+function axisDecimals(points: MinutePoint[]): number {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const p of points) {
+    if (p.price < lo) lo = p.price;
+    if (p.price > hi) hi = p.price;
+  }
+  const range = hi - lo;
+  if (!Number.isFinite(range)) return 2;
+  if (hi >= 1000 || range >= 50) return 0;
+  if (hi >= 1) return 2;
+  return 4;
+}
+
+function timeTicks(start: number, end: number, minutes: number): number[] {
+  const step = (minutes <= 60 ? 15 : minutes <= 360 ? 60 : 240) * MINUTE;
+  // i segni cadono sulle ore tonde dell'orologio del dispositivo
+  const offset = new Date(start).getTimezoneOffset() * MINUTE;
+  const ticks: number[] = [];
+  for (let t = Math.ceil((start - offset) / step) * step + offset; t <= end; t += step) ticks.push(t);
+  return ticks;
+}
+
+function ChartTip({ active, payload, unit }: { active?: boolean; payload?: { payload: MinutePoint }[]; unit: string }) {
+  const p = active ? payload?.[0]?.payload : null;
+  if (!p) return null;
+  return (
+    <div className="num rounded border border-line2 bg-s3 px-2 py-1 text-12 text-t1">
+      <span className="text-t2">{hm(p.time)}</span> {price(p.price)}{unit ? `\u00a0${unit}` : ''}
+    </div>
+  );
+}
+
+function PriceChart({ points, minutes, late, unit }: { points: MinutePoint[]; minutes: number; late: boolean; unit: string }) {
+  const { ref, width, height } = useSize<HTMLDivElement>();
+  const end = Date.now();
+  const start = end - minutes * MINUTE;
+  const decimals = axisDecimals(points);
+  const tail = points[points.length - 1];
+  const tick = { fill: 'var(--text-muted)', fontSize: 12 };
+  return (
+    <div ref={ref} className="num min-h-[140px] flex-1" role="img"
+      aria-label={points.length ? `Andamento del prezzo, ${points.length} punti da ${hm(points[0].time)} a ${hm(tail.time)}` : 'Andamento del prezzo: nessun punto'}>
+      {width > 0 && height > 0 ? (
+        points.length < 2 ? (
+          <div className="flex h-full items-center justify-center px-4 text-center text-14 text-t3">
+            Il grafico parte quando ci sono almeno due minuti di prezzi.
+          </div>
+        ) : (
+          <AreaChart width={width} height={height} data={points} margin={{ top: 8, right: 0, bottom: 0, left: 8 }}>
+            <CartesianGrid vertical={false} stroke="var(--border)" />
+            <XAxis dataKey="time" type="number" scale="time" domain={[start, end]} ticks={timeTicks(start, end, minutes)}
+              tickFormatter={(t: number) => hm(t)} tick={tick} tickLine={false} axisLine={{ stroke: 'var(--border)' }} height={28} tickMargin={8} />
+            <YAxis orientation="right" domain={['auto', 'auto']} tickFormatter={(v: number) => num(v, decimals)} tick={tick}
+              tickLine={false} axisLine={false} width={decimals === 0 ? 64 : 76} tickCount={6} />
+            <Tooltip content={<ChartTip unit={unit} />} cursor={{ stroke: 'var(--border-strong)' }} isAnimationActive={false} />
+            <Area dataKey="price" type="linear" stroke={late ? 'var(--text-muted)' : 'var(--text)'} strokeWidth={2} strokeLinejoin="round"
+              fill={late ? 'var(--area-muted)' : 'var(--area)'} fillOpacity={1} isAnimationActive={false} dot={false} activeDot={{ r: 3, fill: 'var(--text)', stroke: 'none' }} />
+            {tail ? <ReferenceDot x={tail.time} y={tail.price} r={4.5} fill={late ? 'var(--text-muted)' : 'var(--text)'} stroke="var(--surface-1)" strokeWidth={2} isFront /> : null}
+          </AreaChart>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+// ── corpo: grafico, oppure perché non c'è ────────────────────────────────────
+
+function Body({ view, minutes }: { view: PriceView; minutes: number }) {
+  const { status, points, symbol } = view;
+  if (status.kind === 'loading') return <Loading what="Lettura dei prezzi" />;
+  if (status.kind === 'unreachable') {
+    return (
+      <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+        <CloudOff size={28} className="text-loss" aria-hidden />
+        <p className="max-w-sm text-14 text-t1">{status.message} Nessun prezzo viene mostrato finché il collegamento non torna.</p>
+        <Button icon={RefreshCw} onClick={view.retry}>Riprova</Button>
+      </div>
+    );
+  }
+  if (status.kind === 'empty') return <Empty title="Nessun prezzo">{status.reason}</Empty>;
+  const quote = symbol ? splitPair(symbol).quote : null;
+  return <PriceChart points={points} minutes={minutes} late={status.kind === 'late'} unit={quote ? currencySymbol(quote) : ''} />;
+}
+
+// ── scheda della dashboard ───────────────────────────────────────────────────
+
+export function PriceCard({ draggable, phone }: { draggable?: boolean; phone?: boolean }) {
+  const [symbol, setSymbol] = useState<string | null>(rememberedSymbol);
+  const view = usePrice(symbol, 60);
+  const choose = (s: string) => {
+    setSymbol(s);
+    remember(s);
+  };
+  return (
+    <Card label="Prezzo" className={phone ? 'h-[380px]' : 'h-full'}>
+      <CardBar icon={LineChart} title="Prezzo" draggable={draggable} meta={<StatusLine status={view.status} />}
+        action={<IconLink icon={Maximize2} label="Apri il prezzo a tutta pagina" href={view.symbol ? `#/prezzi/${view.symbol}` : '#/prezzi'} />} />
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+        <Headline view={view} minutes={60} onSymbol={choose} compact={phone} />
+        <Body view={view} minutes={60} />
+      </div>
+    </Card>
+  );
+}
+
+// ── pagina ───────────────────────────────────────────────────────────────────
+
+function BookTable({ book, unit }: { book: Book | null; unit: string }) {
+  if (!book || (book.bids.length === 0 && book.asks.length === 0)) {
+    return <p className="p-3 text-14 text-t3">Il libro degli ordini non è ancora arrivato per questa coppia.</p>;
+  }
+  const most = Math.max(...book.bids.map((l) => l[1]), ...book.asks.map((l) => l[1]), 0);
+  const gap = spread(book);
+  const row = (level: [number, number], side: 'ask' | 'bid', i: number) => (
+    <tr key={`${side}${i}`}>
+      <td className="py-1 pl-3 text-t2">{side === 'ask' ? 'Lettera' : 'Denaro'}</td>
+      <td className="num py-1 text-right text-t1">{price(level[0])}</td>
+      <td className="num py-1 pl-3 text-right text-t2">{quantity(level[1])}</td>
+      <td className="w-20 py-1 pl-3 pr-3">
+        <span className="block h-1.5 rounded-sm bg-s3"><span className="block h-full rounded-sm bg-t3" style={{ width: `${most > 0 ? Math.max(2, (level[1] / most) * 100) : 0}%` }} /></span>
+      </td>
+    </tr>
+  );
+  return (
+    <table className="w-full text-14">
+      <caption className="sr-only">Libro degli ordini: cinque livelli in lettera e cinque in denaro, con prezzo e quantità</caption>
+      <thead>
+        <tr className="text-12 text-t3">
+          <th scope="col" className="py-1.5 pl-3 text-left font-medium">Lato</th>
+          <th scope="col" className="py-1.5 text-right font-medium">Prezzo{unit ? ` (${unit})` : ''}</th>
+          <th scope="col" className="py-1.5 pl-3 text-right font-medium">Quantità</th>
+          <th scope="col" className="py-1.5 pl-3 pr-3"><span className="sr-only">Quantità, in proporzione</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {[...book.asks].reverse().map((l, i) => row(l, 'ask', i))}
+        <tr className="border-y border-line">
+          <td className="py-1.5 pl-3 text-t2">Spread</td>
+          <td className="num py-1.5 text-right font-semibold text-t1">{gap === null ? 'n.d.' : price(gap)}</td>
+          <td colSpan={2} className="py-1.5 pl-3 pr-3 text-right text-12 text-t3">lettera meno denaro</td>
+        </tr>
+        {book.bids.map((l, i) => row(l, 'bid', i))}
+      </tbody>
+    </table>
+  );
+}
+
+function TradesTable({ trades, unit }: { trades: Tick[]; unit: string }) {
+  if (trades.length === 0) return <p className="p-3 text-14 text-t3">Nessuno scambio ricevuto per questa coppia.</p>;
+  return (
+    <table className="w-full text-14">
+      <caption className="sr-only">Ultimi scambi: ora, verso, prezzo e quantità</caption>
+      <thead>
+        <tr className="text-12 text-t3">
+          <th scope="col" className="py-1.5 pl-3 text-left font-medium">Ora</th>
+          <th scope="col" className="py-1.5 text-left font-medium">Verso</th>
+          <th scope="col" className="py-1.5 text-right font-medium">Prezzo{unit ? ` (${unit})` : ''}</th>
+          <th scope="col" className="py-1.5 pl-3 pr-3 text-right font-medium">Quantità</th>
+        </tr>
+      </thead>
+      <tbody>
+        {trades.map((t, i) => {
+          const buy = t.side === 'buy';
+          const sell = t.side === 'sell';
+          return (
+            <tr key={`${t.time}-${i}`} className="border-t border-line">
+              <td className="num py-1 pl-3 text-t2">{hms(t.time)}</td>
+              <td className={cx('py-1', buy ? 'text-gain' : sell ? 'text-loss' : 'text-t3')}>
+                {buy ? <ArrowUp size={14} className="mr-1 inline align-[-2px]" aria-hidden /> : sell ? <ArrowDown size={14} className="mr-1 inline align-[-2px]" aria-hidden /> : null}
+                {buy ? 'acquisto' : sell ? 'vendita' : 'n.d.'}
+              </td>
+              <td className="num py-1 text-right text-t1">{price(t.price)}</td>
+              <td className="num py-1 pl-3 pr-3 text-right text-t2">{t.volume === null ? 'n.d.' : quantity(t.volume)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+const WINDOWS = [
+  { id: '60', label: '1 ora' },
+  { id: '360', label: '6 ore' },
+  { id: '1440', label: '24 ore' },
+] as const;
+
+export function PricesPage({ symbol, phone, go }: { symbol: string | null; phone: boolean; go: (path: string) => void }) {
+  const [minutes, setMinutes] = useState<'60' | '360' | '1440'>('60');
+  const wanted = symbol && /^[A-Za-z0-9]{2,20}$/.test(symbol) ? symbol.toUpperCase() : rememberedSymbol();
+  const view = usePrice(wanted, Number(minutes));
+  const choose = (s: string) => {
+    remember(s);
+    go(`prezzi/${s}`);
+  };
+  const quote = view.symbol ? splitPair(view.symbol).quote : null;
+  const unit = quote ? currencySymbol(quote) : '';
+  const shown = view.status.kind === 'live' || view.status.kind === 'late';
+  const windows = <Choices label="Intervallo del grafico" items={[...WINDOWS]} value={minutes} onChange={setMinutes} large={phone} />;
 
   return (
-    <div className={clsx("flex flex-col h-full bg-black/40 font-mono", isWidget ? "p-2" : "p-6 max-md:p-3")}>
-      <div className="grid grid-cols-12 gap-6 h-full overflow-hidden max-md:overflow-y-auto">
-        {/* Chart and Main Display */}
-        <div className={clsx("flex flex-col gap-6", isWidget ? "col-span-12" : "col-span-12 lg:col-span-9")}>
-          <header className="flex justify-between items-end border-b border-white/5 pb-4">
-            <div className="flex gap-6 items-baseline max-md:flex-wrap max-md:gap-3 max-md:min-w-0">
-              <div className="relative group">
-                <select 
-                  value={selectedSymbol} 
-                  onChange={(e) => setSelectedSymbol(e.target.value)}
-                  className="bg-neoGreen/5 border border-neoGreen/20 text-neoGreen text-2xl font-bold px-3 py-1 outline-none appearance-none cursor-pointer hover:bg-neoGreen/10 transition-colors pr-8"
-                >
-                  <option value="BTCEUR">BTC/EUR</option>
-                  <option value="ETHEUR">ETH/EUR</option>
-                  <option value="SOLEUR">SOL/EUR</option>
-                </select>
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-neoGreen/50 text-[10px]">▼</div>
-              </div>
-              <div className="flex flex-col">
-                <div className="flex items-baseline gap-3 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1">
-                  <span className="text-4xl max-md:text-3xl font-bold tracking-tighter text-white">€{latestPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-                  <span className={`text-sm font-bold ${change >= 0 ? 'text-neoGreen' : 'text-[#ff3e3e]'}`}>
-                    {change >= 0 ? '▲' : '▼'} {Math.abs(change).toFixed(2)} ({((change / (prevPrice || 1)) * 100).toFixed(2)}%)
-                  </span>
-                </div>
-              </div>
-            </div>
-            {!isWidget && (
-              <div className="hidden lg:flex gap-4 text-[#444] text-[10px] uppercase font-bold">
-                <div className="flex flex-col items-end"><span className="text-white/40">24H_VOL</span><span>1.2B</span></div>
-                <div className="flex flex-col items-end"><span className="text-white/40">MKT_DOM</span><span>52.1%</span></div>
-                <div className="flex flex-col items-end"><span className="text-black bg-neoGreen px-1">STABLE</span></div>
-              </div>
-            )}
-          </header>
-
-          <div className="flex-1 min-h-[250px] relative">
-            <div className="absolute top-2 left-2 text-[8px] text-neoGreen/30 font-bold z-10">[ HISTORICAL_PRICE_STREAM_ACTIVE ]</div>
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={ticks}>
-                <defs>
-                  <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="2" result="blur" />
-                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                  </filter>
-                </defs>
-                <XAxis dataKey="time" hide />
-                <YAxis domain={['auto', 'auto']} orientation="right" axisLine={false} tickLine={false} tick={{ fill: '#333', fontSize: 10 }} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#0a0a0a', border: '1px solid #1a1a1a', borderRadius: '0px', padding: '10px' }}
-                  itemStyle={{ color: '#00ff41', fontSize: '10px', textTransform: 'uppercase' }}
-                  labelStyle={{ display: 'none' }}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="price" 
-                  stroke="#00ff41" 
-                  strokeWidth={2} 
-                  dot={false} 
-                  isAnimationActive={false}
-                  filter="url(#glow)"
-                />
-              </LineChart>
-            </ResponsiveContainer>
+    <div className="flex h-full flex-col">
+      <PageBar phone={phone} back="#/" backLabel="Dashboard" title="Prezzo" right={<span className="text-14"><StatusLine status={view.status} /></span>}>
+        {windows}
+      </PageBar>
+      <div className={cx('flex min-h-0 flex-1 gap-3 p-3', phone ? 'flex-col overflow-y-auto' : 'flex-row')}>
+        <Card label="Andamento del prezzo" className={phone ? 'h-[420px] shrink-0' : 'min-w-0 flex-1'}>
+          <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+            <Headline view={view} minutes={Number(minutes)} onSymbol={choose} compact={phone} />
+            {phone ? windows : null}
+            <Body view={view} minutes={Number(minutes)} />
           </div>
-        </div>
-
-        {/* Sidebars: Book and Ticks */}
-        {!isWidget && (
-          <div className="col-span-12 lg:col-span-3 flex flex-col gap-6 overflow-hidden border-l border-white/5 pl-6 max-md:border-l-0 max-md:pl-0 max-md:overflow-visible">
-             <div className="flex flex-col h-1/2 overflow-hidden max-md:h-auto max-md:shrink-0">
-               <div className="text-[10px] font-bold text-white/40 mb-3 border-b border-white/5 pb-1">ORDER_BOOK_L2</div>
-               <div className="flex-1 max-md:flex-none font-mono text-[9px] space-y-0.5 overflow-hidden">
-                  <div className="text-[#ff3e3e]/70 space-y-0.5">
-                    {[65050, 65040, 65030, 65020, 65010].map((p, i) => (
-                      <div key={i} className="flex justify-between items-center px-1 hover:bg-[#ff3e3e05] transition-colors">
-                        <span>{p.toFixed(2)}</span>
-                        <span className="text-white/50">{(Math.random() * 2).toFixed(4)}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="text-center py-2 border-y border-neoGreen/20 my-1 text-white font-bold bg-neoGreen/5 flex justify-between px-2">
-                    <span className="text-neoGreen">SPREAD</span>
-                    <span>{latestPrice.toFixed(2)}</span>
-                  </div>
-                  <div className="text-neoGreen/70 space-y-0.5">
-                    {[65000, 64990, 64980, 64970, 64960].map((p, i) => (
-                      <div key={i} className="flex justify-between items-center px-1 hover:bg-neoGreen/5 transition-colors">
-                        <span>{p.toFixed(2)}</span>
-                        <span className="text-white/50">{(Math.random() * 2).toFixed(4)}</span>
-                      </div>
-                    ))}
-                  </div>
-               </div>
-             </div>
-
-             <div className="flex flex-col h-1/2 overflow-hidden max-md:h-auto max-md:shrink-0">
-                <div className="text-[10px] font-bold text-white/40 mb-3 border-b border-white/5 pb-1">EXECUTION_HISTORY</div>
-                <div className="flex-1 overflow-y-auto space-y-1.5 pr-2 custom-scrollbar">
-                   {ticks.slice().reverse().map((t, i) => (
-                     <div key={i} className="flex justify-between text-[9px] font-bold group border-b border-white/[0.02] pb-1">
-                       <span className={t.price >= prevPrice ? 'text-neoGreen' : 'text-[#ff3e3e]'}>
-                         {t.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                       </span>
-                       <span className="text-[#444] group-hover:text-white transition-colors">
-                         {t.volume.toFixed(4)}
-                       </span>
-                     </div>
-                   ))}
-                </div>
-             </div>
+        </Card>
+        {shown ? (
+          <div className={cx('flex min-h-0 flex-col gap-3', phone ? 'shrink-0' : 'w-[380px] shrink-0')}>
+            <Card label="Libro degli ordini" className="shrink-0">
+              <CardBar icon={LineChart} title="Libro degli ordini"
+                meta={view.state.book ? <span>alle <span className="num">{hms(view.state.book.time)}</span></span> : null} />
+              <BookTable book={view.state.book} unit={unit} />
+            </Card>
+            <Card label="Ultimi scambi" className={phone ? 'shrink-0' : 'min-h-0 flex-1'}>
+              <CardBar icon={Clock} title="Ultimi scambi" meta={view.state.trades.length ? <span>{view.state.trades.length} più recenti</span> : null} />
+              <div className={cx(!phone && 'min-h-0 flex-1 overflow-y-auto')}>
+                <TradesTable trades={view.state.trades} unit={unit} />
+              </div>
+            </Card>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
-};
+}

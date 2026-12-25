@@ -51,8 +51,7 @@ def _get(url: str, name: str | None, max_age_hours: float = 0.0, valid=None) -> 
         return cached(url, "sec", max_age_hours, name=name, valid=valid, headers=sec_headers(), timeout=120, retries=3)
     except HttpError as e:
         if e.status == 403:
-            raise SecError("la SEC rifiuta la richiesta (403): il contatto dichiarato (scheda Controllo di NA 1, oppure "
-                           "SEC_USER_AGENT) non è accettato") from None
+            raise SecError("la SEC rifiuta la richiesta (403): il contatto dichiarato nella scheda Controllo di NA 1 non è accettato") from None
         if e.status == 404:
             raise SecError(f"la SEC non ha il documento richiesto ({url.rsplit('/', 2)[-2]})") from None
         if name is not None:

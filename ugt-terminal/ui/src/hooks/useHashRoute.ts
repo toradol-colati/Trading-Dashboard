@@ -18,9 +18,15 @@ export function useHashRoute() {
       window.removeEventListener('popstate', on);
     };
   }, []);
-  const go = useCallback((path: string) => {
+  const go = useCallback((path: string, opts?: { replace?: boolean }) => {
     const next = path ? `#/${path.replace(/^\/+/, '')}` : '';
     if (window.location.hash === next) return;
+    if (opts?.replace) {
+      // correzione di un indirizzo sbagliato: prende il suo posto nella cronologia, così "indietro" non ci torna
+      window.history.replaceState(null, '', window.location.pathname + window.location.search + next);
+      setParts(read());
+      return;
+    }
     if (next) window.location.hash = next;
     else {
       // ritorno alla dashboard: indirizzo senza # residuo

@@ -244,7 +244,7 @@ class Client(DataCase):
         with self.assertRaisesRegex(StepError, "non ha il documento"):
             sec.latest("IVV")                                     # no list of filings served: 404
         config.SEC_USER_AGENT = ""
-        with self.assertRaisesRegex(Waiting, "SEC_USER_AGENT"):        # not a failure: the address has to be typed
+        with self.assertRaisesRegex(Waiting, "scheda Controllo di NA 1"):        # not a failure: the address has to be typed
             sec.fund_ids("QQQ")
 
 

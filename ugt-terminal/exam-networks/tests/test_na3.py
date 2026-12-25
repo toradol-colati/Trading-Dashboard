@@ -222,11 +222,11 @@ class Steps(Patched):
         self.assertEqual(item["default_variant"], "25")
         blocks = next(v for v in item["variants"] if v["id"] == "25")["blocks"]
         kpis = {k["label"]: k for b in blocks if b["type"] == "kpis" for k in b["items"]}
-        self.assertEqual(kpis["Perdita diretta"]["value"], "175.0 mln\u202f$")
-        self.assertEqual(kpis["Perdita al secondo giro"]["value"], "125.0 mln\u202f$")
-        self.assertIn("stima severa: 375.0 mln", kpis["Perdita al secondo giro"]["sub"])
+        self.assertEqual(kpis["Perdita diretta"]["value"], "175,0 mln\u00a0$")
+        self.assertEqual(kpis["Perdita al secondo giro"]["value"], "125,0 mln\u00a0$")
+        self.assertIn("stima severa: 375,0 mln", kpis["Perdita al secondo giro"]["sub"])
         self.assertEqual(kpis["Protocolli che perdono almeno il 5%"]["value"], 3)
-        self.assertEqual(kpis["Debito non più coperto"]["value"], "0\u202f$")
+        self.assertEqual(kpis["Debito non più coperto"]["value"], "0\u00a0$")
         tokens = {r["token"]: r for b in blocks if b["type"] == "table" and b["title"].startswith("Token") for r in b["rows"]}
         self.assertAlmostEqual(tokens["DAI"]["loss"], 25.0, places=6)
         self.assertAlmostEqual(tokens["DAI"]["alt"], 75.0, places=6)
@@ -244,7 +244,7 @@ class Steps(Patched):
         self.assertIn("USDC", prot["Pool X"]["_detail"][0]["text"])
         full = next(v for v in item["variants"] if v["id"] == "100")["blocks"]
         unpaid = next(k for b in full if b["type"] == "kpis" for k in b["items"] if k["label"].startswith("Debito"))
-        self.assertEqual(unpaid["value"], "400.0 mln\u202f$")                             # USDC at zero: collateral 400 against 800 owed
+        self.assertEqual(unpaid["value"], "400,0 mln\u00a0$")                             # USDC at zero: collateral 400 against 800 owed
 
         rete, ver = self.tab("na3", "rete"), self.tab("na3", "verifica")
         self.assertEqual(self.kpi(rete, "Protocolli"), 12)
@@ -280,7 +280,7 @@ class Steps(Patched):
         self.assertEqual(rows["GONE Dollar (GONE)"]["state"]["label"], "senza prezzo")
         self.assertEqual(rows["USDT Dollar (USDT)"]["state"]["label"], "in parità")
         titles = [b.get("title") for b in par["blocks"]]
-        self.assertIn("Se DAI restasse a 0.9900", titles)
+        self.assertIn("Se DAI restasse a 0,9900", titles)
         self.assertTrue(any(t and t.startswith("Protocolli colpiti se DAI resta") for t in titles))   # DAI drags SDAI: worth its tables
         sc = self.tab("na3", "scenario")
         self.assertEqual(sc["picker"]["default"], m.tokens["USDC"]["id"])
