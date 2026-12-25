@@ -43,11 +43,14 @@ export function NewsCard({ draggable, phone }: { draggable?: boolean; phone?: bo
         <Loading what="Lettura delle notizie" />
       ) : (
         <>
-          <div className="flex shrink-0 items-center gap-2 border-b border-line py-2 pl-3 pr-1">
-            <Choices label="Sezioni delle notizie" className="flex-1" value={current} onChange={setTab}
-              items={tabs.map((t) => ({ id: t.id, label: t.label }))} />
-            <IconButton icon={RefreshCw} label="Rileggi le notizie" onClick={feed.reload} spinning={feed.loading} />
-          </div>
+          {/* sul telefono la scheda va subito all'elenco: sezioni e rilettura stanno nella pagina */}
+          {phone ? null : (
+            <div className="flex shrink-0 items-center gap-2 border-b border-line py-2 pl-3 pr-1">
+              <Choices label="Sezioni delle notizie" className="flex-1" value={current} onChange={setTab}
+                items={tabs.map((t) => ({ id: t.id, label: t.label }))} />
+              <IconButton icon={RefreshCw} label="Rileggi le notizie" onClick={feed.reload} spinning={feed.loading} />
+            </div>
+          )}
           {articles.length === 0 ? (
             <Empty title="Nessuna notizia selezionata">Per il {isoDay(data.day)} nessun articolo è entrato nelle sezioni.</Empty>
           ) : (
@@ -151,9 +154,9 @@ export function NewsPage({ day: asked, id, phone, go }: PageProps) {
 
   const pane = opened ? (
     opened.kind === 'article' ? (
-      <ArticlePane article={opened.article} tab={current} phone={phone} onChanged={feed.reload} />
+      <ArticlePane article={opened.article} tab={current} phone={phone} back={data ? `#/news/${data.day}` : undefined} onChanged={feed.reload} />
     ) : (
-      <SavedPane saved={opened.saved} phone={phone} />
+      <SavedPane saved={opened.saved} phone={phone} back={data ? `#/news/${data.day}` : undefined} />
     )
   ) : null;
 
@@ -164,14 +167,8 @@ export function NewsPage({ day: asked, id, phone, go }: PageProps) {
 
   // ── telefono: l'elenco, oppure l'articolo con il ritorno all'elenco ──
   if (phone) {
-    if (id && pane && data) {
-      return (
-        <div className="flex h-full flex-col">
-          <PageBar phone back={`#/news/${data.day}`} backLabel="Notizie" title="Notizie" />
-          <div className="min-h-0 flex-1 overflow-y-auto">{pane}</div>
-        </div>
-      );
-    }
+    // l'articolo porta la sua barra: ritorno all'elenco e salvataggio
+    if (id && pane && data) return pane;
     return (
       <div className="flex h-full flex-col">
         {feed.error ? (

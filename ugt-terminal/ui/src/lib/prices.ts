@@ -272,6 +272,10 @@ export type PriceView = {
   retry: () => void;
 };
 
+// La coppia mostrata quando nessuna è stata scelta: è quella che l'API ha indicato l'ultima volta. Resta
+// scritta nella scheda anche quando l'API smette di rispondere (il prezzo no: quello sparisce).
+let lastDefault: string | null = null;
+
 /**
  * Tutto quello che serve a una scheda del prezzo. `symbol` nullo: la prima coppia che l'API ha
  * visto nel flusso.
@@ -282,15 +286,16 @@ export function usePrice(symbol: string | null, minutes = 60): PriceView {
   const query = `/api/prices/recent?minutes=${minutes}${symbol ? `&symbol=${encodeURIComponent(symbol)}` : ''}`;
   // con il collegamento dal vivo aperto la lettura serve solo a riallineare i minuti; senza, fa da flusso
   const recent = useApi<Recent>(query, { refreshMs: linkState === 'open' ? 30_000 : 5_000, retryMs: 5_000 });
-  const key = (symbol || recent.data?.symbol || '').toUpperCase() || null;
+  const key = (symbol || recent.data?.symbol || lastDefault || '').toUpperCase() || null;
 
   useEffect(() => {
     const r = recent.data;
     if (!r) return;
     const k = r.symbol.toUpperCase();
+    if (!symbol) lastDefault = k;
     states.set(k, withRecent(states.get(k) ?? EMPTY, r, Date.now()));
     emit();
-  }, [recent.data]);
+  }, [recent.data, symbol]);
 
   // il collegamento è aperto ma muto, mentre l'API dice che i prezzi arrivano: è rimasto appeso
   useEffect(() => {

@@ -17,10 +17,11 @@ const PARTS = [
   { n: 5, title: 'Decisione', text: "Probabilità che la prossima settimana sia ad alta volatilità e regola di Bayes per l'acquisto settimanale del PAC.", tab: 'pac', link: 'Decisione PAC' },
 ];
 
-/** La regola del PAC per un asset: "Ridurre" è un avviso, "Mantenere" no. */
-export const PacAction = ({ reduce, className }: { reduce: boolean; className?: string }) => (
-  <span className={cx('font-medium', reduce ? 'text-warn' : 'text-t2', className)}>{reduce ? 'Ridurre' : 'Mantenere'}</span>
-);
+/** La regola del PAC per un asset: "Ridurre" è un avviso, "Mantenere" no. `inline` la scrive minuscola, dentro una frase. */
+export const PacAction = ({ reduce, inline }: { reduce: boolean; inline?: boolean }) => {
+  const word = reduce ? 'Ridurre' : 'Mantenere';
+  return <span className={cx('font-medium', reduce ? 'text-warn' : 'text-t2')}>{inline ? word.toLowerCase() : word}</span>;
+};
 
 /** Un numero con la sua barra, per confrontare a colpo d'occhio le righe di una colonna. */
 const VolBar = ({ value, max }: { value: number | undefined; max: number }) => (

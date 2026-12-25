@@ -135,7 +135,7 @@ export const AssetView = ({ summary, asset, select }: { summary: Summary; asset?
           <Kpi label="Ultimo rendimento" value={signedPct(a.last_return)} sub={day(a.data_through)} tone={a.last_return > 0 ? 'gain' : a.last_return < 0 ? 'loss' : undefined} />
           <Kpi label="Vol realizzata" value={pct(a.last_realized_vol)} sub="√RV dell'ultimo giorno" />
           <Kpi label="P(settimana alta)" value={`${num(a.decision.p_high * 100, 0)}%`}
-            sub={<>PAC: <PacAction reduce={a.decision.action_equal_losses === 'reduce'} className="lowercase" /></>}
+            sub={<>PAC: <PacAction reduce={a.decision.action_equal_losses === 'reduce'} inline /></>}
             tone={a.decision.action_equal_losses === 'reduce' ? 'warn' : undefined} />
         </div>
       </section>

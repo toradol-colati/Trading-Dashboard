@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Bookmark, BookmarkCheck, ExternalLink, Star, ThumbsDown, ThumbsUp, X } from 'lucide-react';
-import { Button, IconButton, Notice, Sentiment, Tag, cx, useReturnFocus } from '../../components/ui';
+import { Button, IconButton, Notice, PageBar, Sentiment, Tag, cx, useReturnFocus } from '../../components/ui';
 import { ApiError, sendJson } from '../../lib/api';
 import { dayTime, dm, dmyHm, hm } from '../../lib/format';
 import { otherSources, paragraphs, parseWatchlist, sectionForFeedback, sourceLabel, type Article, type Saved } from './data';
@@ -86,9 +86,28 @@ type PaneProps = {
   /** scheda aperta nell'elenco: il giudizio viene attribuito a quella sezione */
   tab: string;
   phone?: boolean;
+  /** sul telefono: l'indirizzo dell'elenco a cui porta la freccia della barra in alto */
+  back?: string;
   /** dopo un giudizio o un salvataggio l'elenco va riletto */
   onChanged: () => void;
 };
+
+/** Sul telefono l'articolo ha la sua barra: ritorno all'elenco a sinistra, salvataggio a destra. */
+function PhoneArticle({ back, action, children }: { back?: string; action: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex h-full flex-col">
+      <PageBar phone back={back ?? '#/news'} backLabel="Notizie" title="Notizie" right={action} />
+      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+    </div>
+  );
+}
+
+/** Il segno di una notizia già salvata: è uno stato, non un tasto. */
+const SavedMark = () => (
+  <span role="img" aria-label="Notizia salvata" title="Notizia salvata" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-accent">
+    <BookmarkCheck size={20} aria-hidden />
+  </span>
+);
 
 const RATINGS: { value: -1 | 1 | 2; label: string; icon: typeof ThumbsUp; hint: string }[] = [
   { value: -1, label: 'Poco', icon: ThumbsDown, hint: "Poco utile: la notizia esce dall'elenco" },
@@ -96,7 +115,7 @@ const RATINGS: { value: -1 | 1 | 2; label: string; icon: typeof ThumbsUp; hint: 
   { value: 2, label: 'Molto', icon: Star, hint: 'Molto utile' },
 ];
 
-export function ArticlePane({ article: a, tab, phone, onChanged }: PaneProps) {
+export function ArticlePane({ article: a, tab, phone, back, onChanged }: PaneProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [rating, setRating] = useState<number | null>(a.feedback_rating);
@@ -153,7 +172,7 @@ export function ArticlePane({ article: a, tab, phone, onChanged }: PaneProps) {
     </div>
   );
 
-  return (
+  const content = (
     <article className={cx('mx-auto w-full max-w-[760px]', phone ? 'px-4 pb-6 pt-4' : 'px-10 py-8')}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-14 font-semibold text-t1">{sourceLabel(a.source)}</span>
@@ -192,9 +211,8 @@ export function ArticlePane({ article: a, tab, phone, onChanged }: PaneProps) {
         <div className="mt-6">
           <p className="mb-2 text-14 text-t2">Quanto ti è utile?</p>
           {ratings}
-          <div className="mt-3 flex flex-col gap-3">
+          <div className="mt-3 flex flex-col">
             <Original url={a.url} large />
-            <Button icon={saved ? BookmarkCheck : Bookmark} large onClick={save} disabled={saved || busy !== null}>{saved ? 'Salvata' : 'Salva'}</Button>
           </div>
           {note ? <p role="status" className={cx('mt-3 text-14', note.tone === 'error' ? 'text-loss' : 'text-t2')}>{note.text}</p> : null}
         </div>
@@ -221,11 +239,17 @@ export function ArticlePane({ article: a, tab, phone, onChanged }: PaneProps) {
       ) : null}
     </article>
   );
+  if (!phone) return content;
+  return (
+    <PhoneArticle back={back} action={saved ? <SavedMark /> : <IconButton large icon={Bookmark} label="Salva la notizia" onClick={save} disabled={busy !== null} />}>
+      {content}
+    </PhoneArticle>
+  );
 }
 
 /** Una notizia salvata: di lei restano titolo, riassunto e collegamento. */
-export function SavedPane({ saved, phone }: { saved: Saved; phone?: boolean }) {
-  return (
+export function SavedPane({ saved, phone, back }: { saved: Saved; phone?: boolean; back?: string }) {
+  const content = (
     <article className={cx('mx-auto w-full max-w-[760px]', phone ? 'px-4 pb-6 pt-4' : 'px-10 py-8')}>
       <div className="flex flex-wrap items-baseline gap-x-3">
         <span className="text-14 font-semibold text-t1">{sourceLabel(saved.source)}</span>
@@ -238,6 +262,7 @@ export function SavedPane({ saved, phone }: { saved: Saved; phone?: boolean }) {
       </div>
     </article>
   );
+  return phone ? <PhoneArticle back={back} action={<SavedMark />}>{content}</PhoneArticle> : content;
 }
 
 // ── watchlist ────────────────────────────────────────────────────────────────

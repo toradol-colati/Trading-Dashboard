@@ -106,8 +106,8 @@ function Landing({ groups, next }: { groups: Group[]; next: string | null }) {
               <a key={r.id} href={`#/esami/${r.path}`} className={cx(COLS, 'focus-inset min-h-[65px] border-b border-line px-4 py-2.5 transition-colors last:border-b-0 hover:bg-s2')}>
                 <div className="min-w-0">
                   <p className="text-14 font-semibold text-t1">{r.title}</p>
-                  {/* una riga sola: la domanda per intero è nella pagina del progetto */}
-                  <p className="truncate text-12 text-t2" title={r.question}>{r.question}</p>
+                  {/* al più due righe: la domanda per intero è nella pagina del progetto */}
+                  <p className="line-clamp-2 text-12 text-t2" title={r.question}>{r.question}</p>
                 </div>
                 <Result row={r} className="text-14" />
                 <span className="num text-right text-12 text-t2">{clockOrDay(r.updated) ?? <span aria-label="nessun risultato">–</span>}</span>

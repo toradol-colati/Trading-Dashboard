@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { Responsive, type Layout, type Layouts as GridLayouts } from 'react-grid-layout';
-import 'react-grid-layout/css/styles.css';
-import 'react-resizable/css/styles.css';
 import { SectionBoundary } from '../components/SectionBoundary';
 import { useSize } from '../components/ui';
 import { BASE_ROWS, COLS, WIDGETS, saveLayouts, useLayouts, type Item, type WidgetId } from '../lib/layout';

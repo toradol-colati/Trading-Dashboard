@@ -68,8 +68,8 @@ export default function App() {
     page = phone && !second ? (
       <Stack>
         <SectionBoundary name="Portafoglio"><PortfolioCard phone /></SectionBoundary>
-        <SectionBoundary name="PAC"><PacCard phone /></SectionBoundary>
         <SectionBoundary name="Decisione"><DecisionCard phone /></SectionBoundary>
+        <SectionBoundary name="PAC"><PacCard phone /></SectionBoundary>
       </Stack>
     ) : <PortfolioPage phone={phone} />;
   } else if (first === 'pac') {

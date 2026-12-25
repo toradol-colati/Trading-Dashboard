@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BarChart3, Check, ChevronDown, ChevronRight, ChevronUp, Clock, FileText, LineChart as LineIcon, Search, Share2, Table2, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Button, cx } from '../../components/ui';
+import { Button, cx, useSize } from '../../components/ui';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { MINUS, ND, num as itNum } from '../../lib/format';
 import { day, when } from '../data';
@@ -445,17 +445,21 @@ const SeriesView = ({ b }: { b: SeriesBlock }) => {
 // rete: coordinate calcolate in R (igraph), qui solo il disegno
 // --------------------------------------------------------------------------------------------
 const W = 1000, H = 600, PAD = 36;
+// Sotto questa larghezza il disegno non si restringe più e scorre di lato (è la classe min-w-[720px] dell'svg).
+const MIN_W = 720;
 
 // Posto dei nomi: a destra del nodo, altrimenti a sinistra, sopra o sotto (al centro, poi di lato), nel primo
 // punto in cui il nome non esce dal disegno e non copre un altro nome né il cerchio di un nodo con nome. I nodi più
 // grandi scelgono per primi. Dove i nodi sono fitti un nome può coprire il cerchio di un nodo più piccolo, mai
 // quello di uno più grande; un nome che non trova posto nemmeno così non viene scritto (resta nel riquadro che
 // compare sul nodo), tranne quello del nodo scelto.
-const LABEL_PX = 12, CHAR_W = 7.3;
+// Le misure dei nomi sono in px dello schermo. Il disegno è largo 1000 unità: quando sullo schermo è più stretto,
+// `k` (unità per px) le riporta alla grandezza scritta, così un nome non scende mai sotto il corpo più piccolo.
+const LABEL_PX = 12, CAPTION_PX = 11, CHAR_W = 7.3;
 type Placed = { id: string; text: string; x: number; y: number; anchor: 'start' | 'end' | 'middle' };
 type Box = [number, number, number, number];
 const cross = (a: Box, o: Box) => a[0] < o[2] && o[0] < a[2] && a[1] < o[3] && o[1] < a[3];
-const placeLabels = (wanted: NetNode[], pos: Map<string, { x: number; y: number; r: number }>, first: string | null): Placed[] => {
+const placeLabels = (wanted: NetNode[], pos: Map<string, { x: number; y: number; r: number }>, first: string | null, k: number): Placed[] => {
   const order = [...wanted].filter((n) => pos.has(n.id))
     .sort((a, z) => (a.id === first ? -1 : z.id === first ? 1 : pos.get(z.id)!.r - pos.get(a.id)!.r));
   const circles: Box[] = order.map((n) => { const p = pos.get(n.id)!; return [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]; });
@@ -464,11 +468,11 @@ const placeLabels = (wanted: NetNode[], pos: Map<string, { x: number; y: number;
   order.forEach((n, k) => {
     const p = pos.get(n.id)!;
     const text = n.label.length > 34 ? `${n.label.slice(0, 33)}…` : n.label;
-    const w = text.length * CHAR_W, h = LABEL_PX + 2;
-    const above = p.y - p.r - 5, below = p.y + p.r + LABEL_PX + 2;
+    const w = text.length * CHAR_W * k, h = (LABEL_PX + 2) * k;
+    const above = p.y - p.r - 5 * k, below = p.y + p.r + (LABEL_PX + 2) * k;
     const options: Placed[] = [
-      { id: n.id, text, x: p.x + p.r + 4, y: p.y + 4, anchor: 'start' },
-      { id: n.id, text, x: p.x - p.r - 4, y: p.y + 4, anchor: 'end' },
+      { id: n.id, text, x: p.x + p.r + 4, y: p.y + 4 * k, anchor: 'start' },
+      { id: n.id, text, x: p.x - p.r - 4, y: p.y + 4 * k, anchor: 'end' },
       { id: n.id, text, x: p.x, y: above, anchor: 'middle' },
       { id: n.id, text, x: p.x, y: below, anchor: 'middle' },
       { id: n.id, text, x: p.x + 2, y: above, anchor: 'start' },
@@ -478,7 +482,7 @@ const placeLabels = (wanted: NetNode[], pos: Map<string, { x: number; y: number;
     ];
     const box = (o: Placed): Box => {
       const x0 = o.anchor === 'start' ? o.x : o.anchor === 'end' ? o.x - w : o.x - w / 2;
-      return [x0, o.y - h + 3, x0 + w, o.y + 3];
+      return [x0, o.y - h + 3 * k, x0 + w, o.y + 3 * k];
     };
     const inside = (b: Box) => b[0] >= 2 && b[2] <= W - 2 && b[1] >= 2 && b[3] <= H - 2;
     // upTo: quanti cerchi contano, tutti quelli dei nodi con nome oppure solo quelli dei nodi più grandi di questo
@@ -518,16 +522,18 @@ const NetworkView = ({ b }: { b: NetworkBlock }) => {
   const selected = sel ? nodes.find((n) => n.id === sel) : null;
   const marker = `arrow-${(b.id || b.title).replace(/[^a-zA-Z0-9]/g, '')}`;
   // con un nodo scelto si leggono i nomi dei vicini, ma solo se sono pochi
+  const frame = useSize<HTMLDivElement>();
+  const k = frame.width > 0 ? Math.max(1, W / Math.max(frame.width, MIN_W)) : 1;
   const labels = useMemo(() => {
     const wanted = nodes.filter((n) => (near ? near.has(n.id) && (n.id === sel || near.size <= 25 || n.show) : n.show));
-    return placeLabels(wanted, pos, sel);
-  }, [nodes, near, pos, sel]);
+    return placeLabels(wanted, pos, sel, k);
+  }, [nodes, near, pos, sel, k]);
 
   if (nodes.length === 0) return <Panel title={b.title} icon={Share2} note={b.note || undefined}><Quiet>Nessun nodo da disegnare.</Quiet></Panel>;
   return (
     <Panel title={b.title} icon={Share2} note={b.note || undefined} meta={`${grouped(nodes.length)} nodi · ${grouped(edges.length)} archi`}>
       {/* su uno schermo stretto il disegno resta largo quanto basta a leggere i nomi, e scorre di lato */}
-      <div className="overflow-x-auto">
+      <div ref={frame.ref} className="overflow-x-auto">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full min-w-[720px] select-none" role="img" aria-label={b.title} onClick={() => setSel(null)}>
         {b.directed && (
           <defs>
@@ -565,13 +571,20 @@ const NetworkView = ({ b }: { b: NetworkBlock }) => {
           })}
         </g>
         <g pointerEvents="none" className="num">
-          {captions.map((c, i) => (
-            <text key={`c${i}`} x={PAD + c.x * (W - 2 * PAD)} y={PAD + (1 - c.y) * (H - 2 * PAD)} fontSize={11} textAnchor="middle"
-              fill={finite(c.group) ? groupColor(c.group) : C.text2} stroke={C.surface} strokeWidth={3} paintOrder="stroke" opacity={near ? 0.35 : 1}>{c.text}</text>
-          ))}
+          {/* il nome di un gruppo è testo e si legge come testo: il colore del gruppo sta nel trattino sotto */}
+          {captions.map((c, i) => {
+            const x = PAD + c.x * (W - 2 * PAD), y = PAD + (1 - c.y) * (H - 2 * PAD);
+            return (
+              <g key={`c${i}`}>
+                {/* con un nodo scelto i nomi dei gruppi passano in secondo piano, ma restano leggibili */}
+                <text x={x} y={y} fontSize={CAPTION_PX * k} textAnchor="middle" fill={near ? C.muted : C.text2} stroke={C.surface} strokeWidth={3 * k} paintOrder="stroke">{c.text}</text>
+                {finite(c.group) && <line x1={x - 9 * k} x2={x + 9 * k} y1={y + 5 * k} y2={y + 5 * k} stroke={groupColor(c.group)} strokeWidth={2 * k} strokeLinecap="round" opacity={near ? 0.35 : 1} />}
+              </g>
+            );
+          })}
           {labels.map((l) => (
-            <text key={l.id} x={l.x} y={l.y} fontSize={LABEL_PX} textAnchor={l.anchor}
-              fill={C.text} fontWeight={l.id === sel ? 700 : 400} stroke={C.surface} strokeWidth={3.5} paintOrder="stroke">{l.text}</text>
+            <text key={l.id} x={l.x} y={l.y} fontSize={LABEL_PX * k} textAnchor={l.anchor}
+              fill={C.text} fontWeight={l.id === sel ? 700 : 400} stroke={C.surface} strokeWidth={3.5 * k} paintOrder="stroke">{l.text}</text>
           ))}
         </g>
       </svg>

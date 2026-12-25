@@ -406,11 +406,12 @@ export const ForecastsPanel = ({ onChanged }: PanelProps) => {
 
   const formShown = !phone || writing;
   return (
+    // sul telefono la spiegazione dei campi compare insieme ai campi: prima c'è solo il tasto, poi i risultati
     <Panel title="Nuova previsione letta" icon={ListPlus}
-      note={<>Data e prezzo d'ingresso si registrano da soli: vale la prima chiusura successiva al momento della previsione. Il punteggio usa solo
+      note={formShown ? <>Data e prezzo d'ingresso si registrano da soli: vale la prima chiusura successiva al momento della previsione. Il punteggio usa solo
         prezzi venuti dopo la registrazione: una previsione scritta qui quando il suo prezzo d'ingresso c'era già vale dalla registrazione in poi
         e, se era passata più di metà del suo orizzonte, resta fuori dal punteggio. In «Ripete la fonte» va il nome di chi ha detto la stessa cosa
-        per primo: le previsioni che ripetono la stessa fonte contano una volta sola.</>}>
+        per primo: le previsioni che ripetono la stessa fonte contano una volta sola.</> : undefined}>
       {list.state === 'loading' && <Loading />}
       {list.state === 'error' && <Notice tone="error" text={list.message} />}
       {list.state === 'ok' && (

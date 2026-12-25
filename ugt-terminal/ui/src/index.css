@@ -1,4 +1,8 @@
 @import './design/tokens.css';
+/* gli stili della griglia della dashboard entrano qui, prima di tutto il resto: le regole di UGT che li
+   correggono, in fondo a questo file, vengono dopo e a parità di peso vincono */
+@import 'react-grid-layout/css/styles.css';
+@import 'react-resizable/css/styles.css';
 
 @tailwind base;
 @tailwind components;
@@ -115,23 +119,59 @@
   }
 }
 
-@layer components {
-  /* griglia della dashboard (react-grid-layout): segnaposto e maniglia nei colori di UGT */
-  .react-grid-item.react-grid-placeholder {
-    background: var(--accent-bg);
-    border: 1px dashed var(--accent);
-    border-radius: var(--radius);
-    opacity: 1;
-  }
-  .react-grid-item > .react-resizable-handle {
-    background-image: none;
-  }
-  .react-grid-item > .react-resizable-handle::after {
-    border-right: 2px solid var(--border-strong);
-    border-bottom: 2px solid var(--border-strong);
-    width: 7px;
-    height: 7px;
-    right: 4px;
-    bottom: 4px;
-  }
+/* Griglia della dashboard (react-grid-layout): segnaposto e maniglia nei colori di UGT.
+   Fuori dai livelli di Tailwind: queste classi le mette la libreria mentre la pagina gira, e una regola
+   scritta dentro un livello viene tolta dal file finale se il nome della classe non compare nel codice. */
+.react-grid-item.react-grid-placeholder {
+  background: var(--accent-bg);
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+  opacity: 1;
+}
+.react-grid-item > .react-resizable-handle {
+  background-image: none;
+}
+.react-grid-item > .react-resizable-handle::after {
+  border-right: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  width: 7px;
+  height: 7px;
+  right: 4px;
+  bottom: 4px;
+}
+
+/* Cursori (campi di tipo range): binario e maniglia nei colori di UGT, uguali in ogni browser.
+   Fuori dai livelli per lo stesso motivo: sono regole su parti del campo, non su classi. */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--accent);
 }
