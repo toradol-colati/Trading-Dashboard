@@ -48,14 +48,19 @@ class Schedule(DataCase):
         v = {"positions": 3, "step:feed": 5, "pages": runner.PAGES_VERSION}
         before = {"start": iso(at(2026, 12, 24, 2, 31)), "end": iso(at(2026, 12, 24, 2, 33)), "ok": True, "seen": dict(v)}     # written by the service before the update
         self.assertEqual(runner.is_due(SELF, before, t, v), "nuova forma delle pagine")
-        self.assertIsNone(runner.is_due(SELF, dict(before, pages=runner.PAGES_VERSION), t, v))
+        written = {"pages": runner.PAGES_VERSION, "pages_start": before["start"]}      # what a run of this version records
+        self.assertIsNone(runner.is_due(SELF, dict(before, **written), t, v))
         # whatever its schedule and its last outcome: a weekly step in the middle of its week, one that only follows others,
         # one whose retries are over, one that waits for something
         for step in (runner.Step("x", "common", "Prova", lane="heavy", period="weekly"), runner.Step("y", "common", "Prova", period="after", triggers=("step:feed",))):
             for st in (before, dict(before, ok=False, fails=9), dict(before, ok=False, waits=True, fails=0)):
                 self.assertEqual(runner.is_due(step, st, t, v), "nuova forma delle pagine", (step.name, st))
-                self.assertNotEqual(runner.is_due(step, dict(st, pages=runner.PAGES_VERSION), t, v), "nuova forma delle pagine")
+                self.assertNotEqual(runner.is_due(step, dict(st, **written), t, v), "nuova forma delle pagine")
         self.assertEqual(runner.is_due(SELF, {}, t, v), "prima esecuzione")                      # a new installation has nothing to rewrite
+        # the older version put back for a night runs the step again and knows nothing of the form of the pages:
+        # it leaves the record as it was, so the record no longer belongs to the last run
+        put_back = dict(before, **written, start=iso(at(2026, 12, 25, 2, 31)), end=iso(at(2026, 12, 25, 2, 33)))
+        self.assertEqual(runner.is_due(SELF, put_back, at(2026, 12, 25, 12, 0), v), "nuova forma delle pagine")
         self.assertEqual(runner.versions({})["pages"], runner.PAGES_VERSION)
 
     def test_a_step_that_follows_others_has_no_time_of_its_own(self):
@@ -256,6 +261,7 @@ class Running(DataCase):
         for mode in ("ok", "fail"):                        # a run that fails is not started again for this reason: its pauses apply
             st = self.run_mode(mode, after)
             self.assertEqual(st["pages"], runner.PAGES_VERSION)
+            self.assertEqual(st["pages_start"], st["start"])
             self.assertNotEqual(runner.is_due(after, st, runner.now(), runner.versions(runner.State().data)), "nuova forma delle pagine")
         old = dict(st, ok=True, fails=0)
         del old["pages"]                                   # what the service wrote before the update

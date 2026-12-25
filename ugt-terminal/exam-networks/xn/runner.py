@@ -156,7 +156,8 @@ def is_due(step: Step, st: dict, t: datetime, v: dict[str, int]) -> str | None:
     start = parse_ts(st.get("start"))
     if start is None:
         return "prima esecuzione"
-    if v.get("pages", 0) > int(st.get("pages", 1)):      # a run made before the last change of the pages
+    if "pages" in v and (v["pages"] > int(st.get("pages", 1)) or st.get("pages_start") != st.get("start")):
+        # the last run was made before the last change of the pages, or by an older version put back for a while
         return "nuova forma delle pagine"
     if step.period != "after" and start < last_boundary(step.period, t):
         return "esecuzione programmata"
@@ -304,6 +305,7 @@ def run_step(step: Step, state: State, reason: str) -> bool:
         v = versions(state.data)
         st["seen"] = {k: v.get(k, 0) for k in step.triggers}
         st["pages"] = v["pages"]
+        st["pages_start"] = st["start"]              # an older version leaves this behind when it runs the step
         if step.sec:
             st["contact"] = bool(v.get("sec_contact"))
         state.running[step.lane] = step.name
