@@ -34,7 +34,12 @@ export function toNumber(v: unknown): number | null {
 /** 1.234,50 */
 export function num(v: number | null | undefined, decimals = 2, maxDecimals = decimals): string {
   if (!ok(v)) return ND;
-  return minus(formatter({ minimumFractionDigits: decimals, maximumFractionDigits: Math.max(decimals, maxDecimals) }).format(v));
+  const max = Math.min(Math.max(decimals, maxDecimals), 20);
+  // L'arrotondamento è quello di toFixed, sul valore com'è in memoria: 1,005 scritto con due decimali è
+  // 1,00 e non 1,01 (il numero in memoria sta appena sotto). Chi scrive il numero poi non arrotonda più,
+  // e uno zero non porta il segno.
+  const rounded = Number(v.toFixed(max));
+  return minus(formatter({ minimumFractionDigits: decimals, maximumFractionDigits: max }).format(rounded === 0 ? 0 : rounded));
 }
 
 /** Numero intero: 2.682.988 */

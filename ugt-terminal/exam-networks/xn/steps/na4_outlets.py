@@ -274,6 +274,11 @@ def _wire(name: str | None) -> str:
     return WIRE_LABEL.get(name or "", name or "")
 
 
+def _slashed(day: str) -> str:
+    """A day as the cells of the page write it: 17/12/2026."""
+    return "/".join(reversed(day[:10].split("-")))
+
+
 def _period(days: list[str]) -> str:
     return f"{len(days)} giorni, {il_day(days[0], 'da')} {il_day(days[-1], 'a')}" if len(days) > 1 else il_day(days[0])
 
@@ -486,7 +491,7 @@ def tab_verifica(r: dict, hand: dict | None) -> list[dict]:
     if not hand:
         out.append(B.notice("Il controllo a mano dei gruppi non è ancora stato registrato.", "warn"))
     out.append(B.table("Dati del periodo", [B.col("what", "Voce"), B.col("value", "Valore", "mono", align="right")], [
-        {"what": "Giorni analizzati", "value": f"{len(d['days'])} ({d['days'][0]} - {d['days'][-1]})"},
+        {"what": "Giorni analizzati", "value": f"{len(d['days'])} ({_slashed(d['days'][0])} – {_slashed(d['days'][-1])})"},
         {"what": "Testate (siti) con articoli in inglese o italiano", "value": fmt_num(d["sites"])},
         {"what": "Articoli", "value": fmt_num(d["articles"])},
         {"what": "Testi usciti su almeno due testate (gruppi di copie)", "value": fmt_num(d["groups"])},
@@ -515,7 +520,7 @@ def tab_verifica(r: dict, hand: dict | None) -> list[dict]:
           "share": 100 * (c.get("valid") or 0) / c["pairs"] if c.get("pairs") else None} for c in net["classes"]],
         sortable=False,
         note=f"Per ogni coppia di testate si calcola la probabilità di avere per caso almeno tanti testi in comune (distribuzione "
-             f"ipergeometrica, dentro ogni classe di ampiezza). Il legame è tenuto se la probabilità è sotto {r['params']['alpha']} diviso "
+             f"ipergeometrica, dentro ogni classe di ampiezza). Il legame è tenuto se la probabilità è sotto {fmt_num(r['params']['alpha'], 2)} diviso "
              f"per il numero di confronti possibili ({fmt_num(net['n_tests'])}). Con la soglia meno severa del tasso di falsi positivi i legami "
              f"sarebbero {fmt_num(net['n_fdr'])}."))
     nu = net["null"]

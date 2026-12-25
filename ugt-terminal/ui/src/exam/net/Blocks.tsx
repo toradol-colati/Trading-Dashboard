@@ -230,6 +230,14 @@ const TableView = ({ b }: { b: TableBlock }) => {
       {rows.length === 0 ? (
         <Quiet>{all.length === 0 ? (b.empty || 'Nessuna riga.') : 'Nessuna riga con questi filtri.'}</Quiet>
       ) : asList ? (
+        <>
+        {/* le intestazioni delle due voci che nell'elenco non hanno un'etichetta accanto: il titolo della riga e ciò che sta alla sua destra */}
+        {columns[0]?.label || side?.label ? (
+          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5 text-12 text-t3">
+            <span>{columns[0]?.label}</span>
+            {side?.label ? <span>{side.label}</span> : null}
+          </div>
+        ) : null}
         <ul className="flex flex-col">
           {visible.map(({ row, i }) => {
             const detail = Array.isArray(row._detail) ? row._detail : [];
@@ -279,6 +287,7 @@ const TableView = ({ b }: { b: TableBlock }) => {
             );
           })}
         </ul>
+        </>
       ) : (
         <TableBox onFit={phone ? (over) => { if (over) setTooWide(true); } : undefined}>
           <table className={T.table}>
