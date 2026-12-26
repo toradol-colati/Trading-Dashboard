@@ -37,7 +37,7 @@ from xn import config, edgar, http, links, na2, na2_net, na2_pages, prices, rscr
 from xn import na2_study as S
 from xn.sec import SecError
 from xn.steps import na2_daily, na2_links, na2_study
-from xn.util import StepError, Waiting, clean, il_day, iso, now, read_json, write_json, write_jsonl
+from xn.util import StepError, Waiting, clean, il_day, iso, now, parse_ts, read_json, write_json, write_jsonl
 
 TICKERS = ("AAPL", "AMD", "CAT", "INTC", "MSFT", "TSM", "WMT")
 CIK = {"AAPL": 320193, "AMD": 2488, "INTC": 50863, "MSFT": 789019, "TSM": 1046179, "WMT": 104169}
@@ -694,7 +694,10 @@ class Prices(World):
         self.asked: list[str] = []
         self.error = None
 
+        self.downloads = 0
+
         def spark(symbols, span="6mo", max_age_hours=16.0):
+            self.downloads += 1
             self.asked_span = span
             self.asked_symbols = list(symbols)
             found = {x: prices.Series(x, "yahoo", dates=list(self.days), close=list(self.closes[x]), adj=list(self.closes[x])) for x in symbols if x in self.closes}
@@ -754,6 +757,7 @@ class Prices(World):
 
     def test_without_prices_the_step_fails_and_the_result_of_before_stays(self):
         na2_study.main()
+        self.kept_since(days=7)                         # old enough to be made again
         before = read_json(config.work("na2") / "study.json", None)
         self.closes, self.error = {}, "Yahoo rifiuta le richieste (HTTP 429)"
         with self.assertRaisesRegex(StepError, "prezzi non disponibili: Yahoo rifiuta le richieste"):
@@ -776,8 +780,119 @@ class Prices(World):
 
     def test_without_links_there_is_nothing_to_test(self):
         shutil.rmtree(config.work("na2"))
-        with self.assertRaisesRegex(Waiting, "nessun legame su cui fare la prova"):
+        with self.assertRaisesRegex(Waiting, r"nessun legame su cui fare la prova: servono i bilanci .* o un file caricato nella scheda Legami \(il passo riparte ogni notte\)"):
             na2_study.main()
+        self.assertEqual(self.downloads, 0)
+
+    # --- the step starts every night: when it computes again and when it keeps what it has ---
+    def kept_since(self, **ago) -> None:
+        """The result on disk was made that long ago."""
+        path = config.work("na2") / "study.json"
+        body = read_json(path, None)
+        body["generated"] = iso(now() - timedelta(**ago))
+        path.write_text(json.dumps(body))
+
+    def test_a_night_with_the_same_links_keeps_the_result_and_asks_no_price(self):
+        na2_study.main()
+        first, made = self.result("na2_study"), read_json(config.work("na2") / "study.json", None)
+        self.assertEqual((self.downloads, len(made["basis"]), made["price_error"]), (1, 16, None))
+        na2_study.main()
+        again = self.result("na2_study")
+        self.assertEqual(self.downloads, 1)                                         # nothing asked to the source of the prices
+        self.assertEqual(read_json(config.work("na2") / "study.json", None), made)  # and the result is the one of before, with its date
+        self.assertEqual(again["message"], f"{first['message']}; prova {il_day(made['generated'], 'di')}, non rifatta perché i legami sono gli stessi")
+        self.assertEqual((again["data_through"], again["warnings"]), (first["data_through"], first["warnings"]))
+
+    def test_a_kept_result_repeats_its_warnings(self):
+        self.closes["WMT"] = np.full(301, 50.0)
+        na2_study.main()
+        na2_study.main()
+        self.assertEqual((self.downloads, self.result("na2_study")["warnings"]), (1, ["1 società fuori dal confronto per serie incompleta o prezzo fermo: WMT"]))
+
+    def test_the_prices_are_read_again_after_six_days(self):
+        na2_study.main()
+        self.kept_since(days=5, hours=23)
+        na2_study.main()
+        self.assertEqual(self.downloads, 1)
+        self.kept_since(days=6, minutes=1)
+        na2_study.main()
+        self.assertEqual(self.downloads, 2)
+        self.assertNotIn("non rifatta", self.result("na2_study")["message"])
+        self.assertLess(now() - parse_ts(read_json(config.work("na2") / "study.json", None)["generated"]), timedelta(minutes=5))
+        self.kept_since(hours=-2)                                                   # a date ahead of the clock is not trusted
+        na2_study.main()
+        self.assertEqual(self.downloads, 3)
+
+    def test_the_links_of_an_uploaded_file_enter_the_test_at_the_next_run(self):
+        na2_study.main()
+        before = read_json(config.work("na2") / "study.json", None)
+        self.upload("source,target,type\nMSFT,WMT,customer\n")
+        # until the step runs the tab says that the test is older than the links
+        write_news()
+        with mock.patch.object(na2_net, "network", return_value=None):
+            na2_daily.main()
+        behind = [b["text"] for b in self.blocks(self.tab("na2", "verifica"), "notice") if "dopo la prova sui prezzi" in b["text"]]
+        self.assertEqual(behind, ["I legami, o le società dell'elenco, sono cambiati dopo la prova sui prezzi qui sotto: il passo «Legami e prezzi (Yahoo)» "
+                                  "la rifà nella notte."])
+        na2_study.main()
+        after = read_json(config.work("na2") / "study.json", None)
+        self.assertEqual((self.downloads, after["links"]), (2, before["links"] + 1))
+        self.assertNotEqual(after["basis"], before["basis"])
+        self.assertNotIn("non rifatta", self.result("na2_study")["message"])
+        with mock.patch.object(na2_net, "network", return_value=None):
+            na2_daily.main()
+        tab = self.tab("na2", "verifica")
+        self.assertEqual([b for b in self.blocks(tab, "notice") if "dopo la prova sui prezzi" in b["text"]], [])
+        self.assertIn(f"I legami sono quelli noti {il_day(after['generated'], 'a')}, dai bilanci letti e dai file caricati", self.table(tab, "Quando una società si muove molto")["note"])
+
+    def test_a_file_that_adds_no_link_changes_nothing(self):
+        na2_study.main()
+        known = links.all_links()[0]
+        self.upload(f"source,target,type\n{known['source']},{known['target']},{known['kind']}\n")      # a link a report already states
+        self.upload("Bezeichnung;ISIN;Gewichtung\nSAP SE;DE0007164600;60,0 %\n", purpose="na1_holdings", ident="f2", name="fondo.csv")   # a file of NA 1
+        na2_study.main()
+        self.assertEqual(self.downloads, 1)
+        self.assertIn("non rifatta", self.result("na2_study")["message"])
+
+    def test_a_result_on_part_of_the_prices_is_made_again_the_night_after(self):
+        self.error = "Yahoo rifiuta le richieste (HTTP 429)"
+        na2_study.main()
+        self.assertEqual(self.result("na2_study")["warnings"], ["prezzi letti solo in parte: Yahoo rifiuta le richieste (HTTP 429)"])
+        self.error = None
+        na2_study.main()
+        self.assertEqual((self.downloads, self.result("na2_study")["warnings"]), (2, []))
+        self.assertNotIn("non rifatta", self.result("na2_study")["message"])
+
+    def test_a_result_of_another_design_or_damaged_is_made_again(self):
+        na2_study.main()
+        with mock.patch.object(S, "THRESHOLD", 2.5):                                 # another threshold: another test
+            na2_study.main()
+        self.assertEqual(self.downloads, 2)
+        with mock.patch.object(na2_study, "FORM", na2_study.FORM + 1):               # the result is written in another way
+            na2_study.main()
+        self.assertEqual(self.downloads, 3)
+        (config.work("na2") / "study.json").write_text("{ not json")
+        na2_study.main()
+        self.assertEqual(self.downloads, 4)
+        self.assertEqual(len(read_json(config.work("na2") / "study.json", None)["rows"]), 12)
+        whole = read_json(config.work("na2") / "study.json", None)
+        for n, cut in enumerate(({"rows": None}, {"rows": [{"kind": "customer"}]}, {"events": None}, {"left_out": [{}]}), 5):   # a result with a piece missing
+            (config.work("na2") / "study.json").write_text(json.dumps(dict(whole, **cut)))
+            na2_study.main()
+            self.assertEqual(self.downloads, n, cut)
+
+    def test_the_fingerprint_reads_the_links_not_their_order(self):
+        every = links.all_links()
+        sector = {"AAPL": "35", "MSFT": "73"}
+        a = na2_study.basis(self.universe, every, sector)
+        self.assertEqual(a, na2_study.basis(dict(reversed(list(self.universe.items()))), list(reversed(every)), dict(reversed(list(sector.items())))))
+        self.assertNotEqual(a, na2_study.basis(self.universe, every[1:], sector))
+        self.assertNotEqual(a, na2_study.basis(self.universe, every, dict(sector, MSFT="36")))
+        self.assertNotEqual(a, na2_study.basis({t: n for t, n in self.universe.items() if t != "WMT"}, every, sector))
+        flipped = [dict(every[0], source=every[0]["target"], target=every[0]["source"])] + every[1:]
+        self.assertNotEqual(a, na2_study.basis(self.universe, flipped, sector))
+        # what a link carries besides who, whom and what (the sentence, the date of the report) does not make another test
+        self.assertEqual(a, na2_study.basis(self.universe, [dict(x, sentence="altro", filed="2020-01-01") for x in every], sector))
 
 
 def day_of(text: str):

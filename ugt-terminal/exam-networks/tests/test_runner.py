@@ -75,6 +75,25 @@ class Schedule(DataCase):
         self.assertEqual(runner.is_due(after, failed, at(2026, 12, 20, 5, 34), {"step:feed": 5}), "nuovo tentativo")
         self.assertIsNone(runner.next_boundary("after", t))
 
+    def test_the_test_on_prices_of_na2_starts_every_night_and_after_the_reports(self):
+        # an uploaded file of links cannot start it (heavy lane, see the order below): it starts every night and decides
+        # by itself whether there is something to compute, so the links of a file wait one night at most
+        study = runner.BY_NAME["na2_study"]
+        self.assertEqual((study.lane, study.period, study.triggers), ("heavy", "daily", ("step:na2_links",)))
+        v = {"step:na2_links": 2}
+        done = {"start": iso(at(2026, 12, 24, 2, 31)), "end": iso(at(2026, 12, 24, 2, 33)), "ok": True, "seen": dict(v)}
+        self.assertIsNone(runner.is_due(study, done, at(2026, 12, 24, 12, 0), v))
+        self.assertEqual(runner.is_due(study, done, at(2026, 12, 25, 2, 30), v), "esecuzione programmata")
+        self.assertEqual(runner.is_due(study, done, at(2026, 12, 24, 12, 0), {"step:na2_links": 3}), "aggiornamento di step:na2_links")
+        # while it waits for the first links (no report read, no file) it is tried again every night, without the pauses of a failure
+        waiting = dict(done, ok=False, waits=True, fails=0)
+        self.assertIsNone(runner.is_due(study, waiting, at(2026, 12, 24, 23, 0), v))
+        self.assertEqual(runner.is_due(study, waiting, at(2026, 12, 25, 2, 30), v), "esecuzione programmata")
+        self.assertEqual(runner.next_try(study, waiting, at(2026, 12, 24, 12, 0)), at(2026, 12, 25, 2, 30))
+        # in its lane it comes after the reading of the reports: on the night of the weekly reading it finds the new links
+        heavy = [s.name for s in runner.STEPS if s.lane == "heavy"]
+        self.assertLess(heavy.index("na2_links"), heavy.index("na2_study"))
+
     def test_failed_step_waits_longer_each_time_then_stops(self):
         t = at(2026, 12, 24, 12, 0)
         failed = {"start": iso(at(2026, 12, 24, 11, 0)), "end": iso(at(2026, 12, 24, 11, 0)), "ok": False, "fails": 1, "seen": {}}

@@ -86,9 +86,11 @@ def _main_rule(sc: dict) -> dict:
 
 
 def matters(sc: dict) -> bool:
-    """A scenario worth its tables: something beyond the direct loss, or a protocol that loses 5%."""
+    """A scenario worth its tables: something beyond the direct loss, or a protocol that loses 5%.
+    An amount under a dollar is the residue of the sums (pages.MIN_EFFECT_USD), not an effect: tables of
+    zeros say less than the sentence."""
     r = _main_rule(sc)
-    return r["indirect"] > 0 or r["protocols_over"] > 0 or r["unpaid"] > 0
+    return r["indirect"] >= pages.MIN_EFFECT_USD or r["protocols_over"] > 0 or r["unpaid"] >= pages.MIN_EFFECT_USD
 
 
 def small_effect(sc: dict) -> str:
